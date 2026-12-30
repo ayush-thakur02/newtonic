@@ -1,0 +1,294 @@
+/// A world of rigid spheres and fixed planes with restitution and Coulomb friction.
+///
+/// Free flight is exact for constant gravity. Fast impacts, which close more than a fiftieth of the
+/// radius in one step, stop the step at the moment of touch, so nothing passes through anything
+/// whatever `dt` is. Slower contacts are resolved at the end of the step with sequential impulses,
+/// and their timing carries an error proportional to `dt`. When gravity could turn a slow contact
+/// into a fast one within a step, the step is split until it cannot.
+namespace newtonic.world
+
+/// A uniform solid ball.
+pub struct Ball {
+    pub mass: f64
+    pub radius: f64
+    pub pos: math.DVec3
+    pub vel: math.DVec3 = math.DVec3.ZERO
+    /// Angular velocity in the world frame, rad/s.
+    pub omega: math.DVec3 = math.DVec3.ZERO
+}
+
+/// Balls, planes and the material they share.
+pub struct World {
+    pub balls: Vec<Ball>
+    pub planes: Vec<newtonic.contact.Plane> = []
+    pub gravity: math.DVec3 = math.DVec3.ZERO
+    /// Coefficient of restitution, 0 to 1.
+    pub restitution: f64 = 1.0
+    /// Coefficient of friction, used for both sticking and sliding.
+    pub friction: f64 = 0.0
+    /// Solver sweeps per step. Stacks need more than isolated impacts do.
+    pub iterations: u64 = 20
+    /// Fast impacts one call to `run` may resolve, extra parts of split steps included, before it
+    /// gives up.
+    pub max_impacts: u64 = 10_000_000
+}
+
+/// An impact is fast when it closes more than this share of the (combined) radius in one step.
+const FAST: f64 = 0.02
+
+/// Index of the fixed side in a [[newtonic.world.Touch]].
+const FIXED: u64 = std.u64.MAX
+
+priv struct Touch {
+    a: u64
+    b: u64
+    normal: math.DVec3
+    depth: f64
+    /// Separation speed the normal impulse aims for.
+    target: f64
+    push: f64 = 0.0
+    drag: math.DVec3 = math.DVec3.ZERO
+}
+
+priv fn World.check(w: World) fails { newtonic.Error } {
+    newtonic.require_finite_vec("gravity", w.gravity)?
+    newtonic.require_nonnegative("friction", w.friction)?
+    if !(w.restitution >= 0.0 && w.restitution <= 1.0) {
+        fail newtonic.Error.invalid("restitution", "must be between 0 and 1")
+    }
+    if w.iterations == 0 { fail newtonic.Error.invalid("iterations", "must be at least 1") }
+    for p in w.planes { p.check()? }
+    for b in w.balls {
+        newtonic.require_positive("mass", b.mass)?
+        newtonic.require_positive("radius", b.radius)?
+        newtonic.require_finite_vec("pos", b.pos)?
+        newtonic.require_finite_vec("vel", b.vel)?
+        newtonic.require_finite_vec("omega", b.omega)?
+    }
+}
+
+/// The ball a hair larger, so that rounding cannot hide a touch found by [[newtonic.world.World.next_impact]].
+priv fn Ball.touch_shape(b: Ball) -> newtonic.contact.Sphere {
+    // Far from the origin, positions are the coarser of the two.
+    let far = std.f64.max(b.pos.x.abs(), std.f64.max(b.pos.y.abs(), b.pos.z.abs()))
+    newtonic.contact.Sphere { center: b.pos, radius: b.radius * (1.0 + 1e-9) + 8.0 * std.f64.EPSILON * far }
+}
+
+priv fn Ball.shape(b: Ball) -> newtonic.contact.Sphere { newtonic.contact.Sphere { center: b.pos, radius: b.radius } }
+
+/// Velocity of the material point of ball `i` at `arm` from its centre.
+priv fn World.point_velocity(w: World, i: u64, arm: math.DVec3) -> math.DVec3 {
+    if i == FIXED { return math.DVec3.ZERO }
+    w.balls[i].vel.add(w.balls[i].omega.cross(arm))
+}
+
+/// Applies `impulse` to ball `i` at `arm` from its centre.
+priv fn World.apply(mut w: World, i: u64, arm: math.DVec3, impulse: math.DVec3) {
+    if i == FIXED { return }
+    let m = w.balls[i].mass
+    let r = w.balls[i].radius
+    w.balls[i].vel = w.balls[i].vel.add(impulse.scale(1.0 / m))
+    w.balls[i].omega = w.balls[i].omega.add(arm.cross(impulse).scale(1.0 / (0.4 * m * r * r)))
+}
+
+priv fn World.inverse_mass(w: World, i: u64) -> f64 { if i == FIXED { 0.0 } else { 1.0 / w.balls[i].mass } }
+
+priv fn World.arm(w: World, i: u64, direction: math.DVec3) -> math.DVec3 {
+    if i == FIXED { math.DVec3.ZERO } else { direction.scale(w.balls[i].radius) }
+}
+
+priv fn World.relative_velocity(w: World, t: Touch) -> math.DVec3 {
+    let va = w.point_velocity(t.a, w.arm(t.a, t.normal))
+    w.point_velocity(t.b, w.arm(t.b, t.normal.neg())).sub(va)
+}
+
+/// First root in `[0, horizon]` of `gap + v t + a t^2 / 2`, for a gap that is closing now.
+priv fn plane_impact(gap: f64, v: f64, a: f64, horizon: f64) -> Option<f64> {
+    if gap <= 0.0 { return .Some(0.0) }
+    let disc = v * v - 2.0 * a * gap
+    if disc < 0.0 { return .None }
+    let t = 2.0 * gap / (-v + std.f64.sqrt(disc))
+    if t <= horizon { .Some(t) } else { .None }
+}
+
+/// Time of the first fast impact within `left`. `dt` is the full step, which decides what is fast.
+priv fn World.next_impact(w: World, left: f64, dt: f64) -> Option<f64> {
+    let first: Option<f64> = .None
+    let horizon = left
+    let fastest: f64 = 0.0
+    let smallest = std.f64.INFINITY
+    for b in w.balls {
+        fastest = std.f64.max(fastest, b.vel.length())
+        smallest = std.f64.min(smallest, b.radius)
+        for plane in w.planes {
+            let v = plane.normal.dot(b.vel)
+            if -v * dt <= FAST * b.radius { continue }
+            let gap = plane.normal.dot(b.pos) - plane.offset - b.radius
+            if plane_impact(gap, v, plane.normal.dot(w.gravity), horizon) is .Some(t) {
+                first = .Some(t)
+                horizon = t
+            }
+        }
+    }
+    // No pair can close faster than twice the top speed.
+    if fastest * dt <= FAST * smallest { return first }
+    // Gravity moves all balls alike, so between impacts they pass each other in straight lines.
+    let swept: Vec<newtonic.contact.Bounds> = [w.balls[i].swept(horizon) for i in 0..w.balls.len()]
+    for pair in newtonic.contact.broad_phase(swept) {
+        let d = w.balls[pair.1].pos.sub(w.balls[pair.0].pos)
+        let v = w.balls[pair.1].vel.sub(w.balls[pair.0].vel)
+        let reach = w.balls[pair.0].radius + w.balls[pair.1].radius
+        if d.dot(v) >= 0.0 || v.length() * dt <= FAST * reach { continue }
+        // Overlapping balls count only while the overlap itself deepens fast, so a pair that was
+        // just resolved cannot stop the step again.
+        if d.length() <= reach && -d.dot(v) * dt <= FAST * reach * d.length() { continue }
+        let hit = newtonic.contact.time_of_impact(
+            w.balls[pair.0].shape(),
+            w.balls[pair.0].vel,
+            w.balls[pair.1].shape(),
+            w.balls[pair.1].vel,
+            horizon,
+        )
+        if hit is .Some(t) {
+            first = .Some(t)
+            horizon = t
+        }
+    }
+    first
+}
+
+/// The box around the ball's path over `t`, gravity left out.
+priv fn Ball.swept(b: Ball, t: f64) -> newtonic.contact.Bounds {
+    let from = b.shape().bounds()
+    let shift = b.vel.scale(t)
+    newtonic.contact.Bounds { min: from.min.min(from.min.add(shift)), max: from.max.max(from.max.add(shift)) }
+}
+
+/// Moves every ball in free flight for `t`.
+priv fn World.fly(mut w: World, t: f64) {
+    let kick = w.gravity.scale(t)
+    for i in 0..w.balls.len() {
+        let v = w.balls[i].vel
+        w.balls[i].pos = w.balls[i].pos.add(v.scale(t)).add(kick.scale(0.5 * t))
+        w.balls[i].vel = v.add(kick)
+    }
+}
+
+/// Resolves every current contact and returns how many there were.
+priv fn World.resolve(mut w: World, resting: f64) -> u64 {
+    let touches = w.touches(resting)
+    if touches.is_empty() { return 0 }
+    for _ in 0..w.iterations {
+        for t in mut touches { w.solve(mut t) }
+    }
+    // Push overlapping bodies apart in proportion to how light they are.
+    for t in touches {
+        let ia = w.inverse_mass(t.a)
+        let ib = w.inverse_mass(t.b)
+        let shift = t.normal.scale(0.8 * std.f64.max(0.0, t.depth) / (ia + ib))
+        if t.a != FIXED { w.balls[t.a].pos = w.balls[t.a].pos.sub(shift.scale(ia)) }
+        w.balls[t.b].pos = w.balls[t.b].pos.add(shift.scale(ib))
+    }
+    touches.len()
+}
+
+priv fn World.touches(w: World, resting: f64) -> Vec<Touch> {
+    let touches: Vec<Touch> = []
+    for i in 0..w.balls.len() {
+        for plane in w.planes {
+            if newtonic.contact.plane_sphere(plane, w.balls[i].touch_shape()) is .Some(c) {
+                touches.push(Touch { a: FIXED, b: i, normal: c.normal, depth: c.depth, target: 0.0 })
+            }
+        }
+    }
+    let boxes: Vec<newtonic.contact.Bounds> = [b.touch_shape().bounds() for b in w.balls]
+    for pair in newtonic.contact.broad_phase(boxes) {
+        if newtonic.contact.sphere_sphere(w.balls[pair.0].touch_shape(), w.balls[pair.1].touch_shape()) is .Some(c) {
+            touches.push(Touch { a: pair.0, b: pair.1, normal: c.normal, depth: c.depth, target: 0.0 })
+        }
+    }
+    for t in mut touches {
+        let closing = -w.relative_velocity(t).dot(t.normal)
+        // Slower than gravity adds in a step or two is resting, not bouncing.
+        if closing > resting { t.target = w.restitution * closing }
+    }
+    touches
+}
+
+priv fn World.solve(mut w: World, mut t: Touch) {
+    let arm_a = w.arm(t.a, t.normal)
+    let arm_b = w.arm(t.b, t.normal.neg())
+    let inverse = w.inverse_mass(t.a) + w.inverse_mass(t.b)
+    let speed = w.relative_velocity(t).dot(t.normal)
+    // Clamping the running total lets later sweeps take back an earlier push, but never pull.
+    let push = std.f64.max(0.0, t.push + (t.target - speed) / inverse)
+    let kick = t.normal.scale(push - t.push)
+    t.push = push
+    w.apply(t.a, arm_a, kick.neg())
+    w.apply(t.b, arm_b, kick)
+    if w.friction == 0.0 { return }
+    let u = w.relative_velocity(t)
+    let slip = u.sub(t.normal.scale(u.dot(t.normal)))
+    // A solid sphere resists a tangential impulse with 1/m + r^2/I = 3.5/m.
+    let drag = t.drag.sub(slip.scale(1.0 / (3.5 * inverse)))
+    let limit = w.friction * push
+    let size = drag.length()
+    if size > limit { drag = drag.scale(limit / size) }
+    let rub = drag.sub(t.drag)
+    t.drag = drag
+    w.apply(t.a, arm_a, rub.neg())
+    w.apply(t.b, arm_b, rub)
+}
+
+/// Advances the world by `steps` steps of `dt` and returns the number of contacts resolved.
+/// On failure the world holds the last state reached.
+pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { newtonic.Error } {
+    newtonic.require_positive("dt", dt)?
+    w.check()?
+    // Whether an impact is fast is judged by the velocity at the start of a step, so gravity must not
+    // change that much. Split the steps until it moves a ball by less than a fast impact would.
+    let smallest = std.f64.INFINITY
+    for b in w.balls { smallest = std.f64.min(smallest, b.radius) }
+    let parts = std.f64.max(1.0, std.f64.ceil(dt * std.f64.sqrt(w.gravity.length() / (FAST * smallest))))
+    if !((parts - 1.0) * steps.to_f64() <= w.max_impacts.to_f64()) {
+        fail newtonic.Error.invalid("dt", "is so long that gravity makes balls skip contacts, and splitting it would exceed max_impacts")
+    }
+    let h = dt / parts
+    let resting = 2.0 * w.gravity.length() * h
+    let resolved: u64 = 0
+    let impacts = (parts.to_u64() - 1) * steps
+    for _ in 0..steps * parts.to_u64() {
+        let left = h
+        while w.next_impact(left, h) is .Some(t) {
+            if impacts >= w.max_impacts {
+                fail newtonic.Error { kind: .NotConverged, at: "max_impacts", message: "too many fast impacts in one run" }
+            }
+            impacts += 1
+            w.fly(t)
+            resolved += w.resolve(resting)
+            left -= t
+        }
+        w.fly(left)
+        resolved += w.resolve(resting)
+    }
+    for i in 0..w.balls.len() {
+        if !(w.balls[i].pos.is_finite() && w.balls[i].vel.is_finite()) {
+            fail newtonic.Error { kind: .NonFinite, at: "ball $i", message: "the state stopped being finite" }
+        }
+    }
+    resolved
+}
+
+/// Translational plus rotational kinetic energy, J.
+pub fn World.kinetic_energy(w: World) -> f64 {
+    let e: f64 = 0.0
+    for b in w.balls { e += 0.5 * b.mass * (b.vel.length_sq() + 0.4 * b.radius * b.radius * b.omega.length_sq()) }
+    e
+}
+
+/// Total linear momentum of the balls.
+pub fn World.momentum(w: World) -> math.DVec3 {
+    let p = math.DVec3.ZERO
+    for b in w.balls { p = p.add(b.vel.scale(b.mass)) }
+    p
+}

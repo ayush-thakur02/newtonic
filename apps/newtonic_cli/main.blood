@@ -1,0 +1,106 @@
+/// The `newtonic` command: list, describe and call physics tools, run plans, or serve them over MCP.
+///
+/// Results go to stdout as JSON. A refused call prints an error object there and exits with 1; a
+/// usage mistake prints help to stderr and exits with 2.
+namespace newtonic_cli
+
+const VERSION: str = "0.1.0"
+
+const USAGE: str = r#"newtonic: physics tools for programs and AI agents
+
+usage:
+  newtonic list                 names and descriptions, one per line
+  newtonic catalog              every tool with its schemas, as JSON
+  newtonic describe TOOL        one tool with its schemas, as JSON
+  newtonic call TOOL [ARGS]     run a tool on a JSON object (default: read stdin)
+  newtonic plan [FILE]          run a JSON plan (default: read stdin)
+  newtonic mcp                  serve the tools over MCP on stdin and stdout
+  newtonic --version
+"#
+
+/// The program entry.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
+    try {
+        run(std.os.args())?
+    } catch {
+        std.sys.IoError { path, .. } => {
+            std.sys.Stdio.eprintln("newtonic: input or output failed: $path")
+            1
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("newtonic: input is not valid UTF-8")
+            1
+        }
+    }
+}
+
+priv fn read_stdin() -> str needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Stdio.read_all_bytes(64 * 1024 * 1024)?.to_str()?
+}
+
+/// Runs one command line and returns the exit code.
+pub fn run(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let count = args.len()
+    let verb = if count > 0 { args[0].clone() } else { "" }
+    match verb {
+        "list" if count == 1 => {
+            for tool in newtonic.agent.tools() { std.sys.Stdio.write_out("${tool.name}: ${tool.doc}\n")? }
+            0
+        }
+        "catalog" if count == 1 => {
+            std.sys.Stdio.write_out("${newtonic.agent.catalog()}\n")?
+            0
+        }
+        "describe" if count == 2 => match try newtonic.agent.find(args[1]) {
+            .Ok(tool) => {
+                std.sys.Stdio.write_out("${tool.describe()}\n")?
+                0
+            }
+            .Err(e) => refuse(e)?,
+        }
+        "call" if count == 2 || count == 3 => {
+            let raw = if count == 3 { args[2].clone() } else { read_stdin()? }
+            answer(evaluate(.Some(args[1].clone()), raw))?
+        }
+        "plan" if count == 1 || count == 2 => {
+            let raw = if count == 2 { std.sys.Fs.read_text(args[1])? } else { read_stdin()? }
+            answer(evaluate(.None, raw))?
+        }
+        "mcp" if count == 1 => serve()
+        "--version" if count == 1 => {
+            std.sys.Stdio.write_out("newtonic $VERSION\n")?
+            0
+        }
+        "--help" | "-h" | "help" => {
+            std.sys.Stdio.write_out(USAGE)?
+            0
+        }
+        _ => {
+            std.sys.Stdio.eprintln(USAGE)
+            2
+        }
+    }
+}
+
+/// Parses `raw` and runs it as arguments for `tool`, or as a plan when there is no tool.
+priv fn evaluate(tool: Option<str>, raw: str) -> Result<std.json.Value, newtonic.Error> {
+    let parsed = std.json.Value.parse(raw) catch {
+        std.json.Bad { at, .. } => return .Err(newtonic.Error.invalid("json", "not valid JSON near byte $at")),
+    }
+    if tool is .Some(name) { try newtonic.agent.call(name, parsed) } else { try newtonic.agent.run_plan(parsed) }
+}
+
+priv fn answer(move r: Result<std.json.Value, newtonic.Error>) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    match r {
+        .Ok(v) => {
+            std.sys.Stdio.write_out("${v.encode()}\n")?
+            0
+        }
+        .Err(e) => refuse(e)?,
+    }
+}
+
+priv fn refuse(e: newtonic.Error) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${newtonic.agent.error_json(e)}\n")?
+    1
+}

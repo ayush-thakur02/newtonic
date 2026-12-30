@@ -1,0 +1,144 @@
+/// Collision detection: overlap tests, swept spheres and a broad phase.
+namespace newtonic.contact
+
+/// A sphere.
+@derive(Copy)
+pub struct Sphere {
+    pub center: math.DVec3
+    pub radius: f64
+}
+
+/// The solid half-space `normal . p <= offset`, with a unit `normal` pointing out of it.
+@derive(Copy)
+pub struct Plane {
+    pub normal: math.DVec3
+    pub offset: f64
+}
+
+/// An axis-aligned box.
+@derive(Copy)
+pub struct Bounds {
+    pub min: math.DVec3
+    pub max: math.DVec3
+}
+
+/// Where two shapes `a` and `b` touch. `normal` is the unit direction that pushes `b` out of `a`.
+@derive(Copy)
+pub struct Contact {
+    pub point: math.DVec3
+    pub normal: math.DVec3
+    /// Penetration depth, zero when just touching.
+    pub depth: f64
+}
+
+/// A plane through `point`. `normal` need not be a unit vector, but it must not be zero.
+pub fn Plane.through(point: math.DVec3, normal: math.DVec3) -> Plane fails { newtonic.Error } {
+    newtonic.require_finite_vec("point", point)?
+    let .Some(n) = normal.try_normalize() else { fail newtonic.Error.invalid("normal", "must be finite and nonzero") }
+    Plane { normal: n, offset: n.dot(point) }
+}
+
+/// Fails unless the normal is a unit vector and the offset is finite.
+pub fn Plane.check(p: Plane) fails { newtonic.Error } {
+    if !((p.normal.length() - 1.0).abs() < 1e-6) { fail newtonic.Error.invalid("normal", "must be a unit vector: build planes with Plane.through") }
+    newtonic.require_finite("offset", p.offset)?
+}
+
+/// The box around a sphere.
+pub fn Sphere.bounds(s: Sphere) -> Bounds {
+    let r = math.DVec3.splat(s.radius)
+    Bounds { min: s.center.sub(r), max: s.center.add(r) }
+}
+
+/// Whether two boxes overlap or touch.
+pub fn Bounds.overlaps(a: Bounds, b: Bounds) -> bool {
+    a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y && a.min.z <= b.max.z
+        && b.min.z <= a.max.z
+}
+
+/// Contact between spheres. Concentric spheres separate along `+x`.
+pub fn sphere_sphere(a: Sphere, b: Sphere) -> Option<Contact> {
+    let d = b.center.sub(a.center)
+    let dist = d.length()
+    let depth = a.radius + b.radius - dist
+    if !(depth >= 0.0) { return .None }
+    let normal = d.try_normalize() ?? math.DVec3.X
+    .Some(Contact { point: a.center.add(normal.scale(a.radius - 0.5 * depth)), normal, depth })
+}
+
+/// Contact between a half-space (as `a`) and a sphere (as `b`).
+pub fn plane_sphere(a: Plane, b: Sphere) -> Option<Contact> {
+    let depth = b.radius - (a.normal.dot(b.center) - a.offset)
+    if !(depth >= 0.0) { return .None }
+    .Some(Contact { point: b.center.sub(a.normal.scale(b.radius)), normal: a.normal, depth })
+}
+
+/// Contact between a box (as `a`) and a sphere (as `b`). A centre inside the box leaves through
+/// the nearest face.
+pub fn bounds_sphere(a: Bounds, b: Sphere) -> Option<Contact> {
+    let c = b.center
+    let near = c.clamp(a.min, a.max)
+    let out = c.sub(near)
+    if out.try_normalize() is .Some(normal) {
+        let depth = b.radius - out.length()
+        if !(depth >= 0.0) { return .None }
+        return .Some(Contact { point: near, normal, depth })
+    }
+    let faces: [(f64, math.DVec3); 6] = [
+        (a.max.x - c.x, math.DVec3.X),
+        (c.x - a.min.x, math.DVec3.NEG_X),
+        (a.max.y - c.y, math.DVec3.Y),
+        (c.y - a.min.y, math.DVec3.NEG_Y),
+        (a.max.z - c.z, math.DVec3.Z),
+        (c.z - a.min.z, math.DVec3.NEG_Z),
+    ]
+    let best = faces[0]
+    for face in faces {
+        if face.0 < best.0 { best = face }
+    }
+    .Some(Contact { point: c.add(best.1.scale(best.0)), normal: best.1, depth: best.0 + b.radius })
+}
+
+/// The first time in `[0, horizon]` at which two spheres moving at constant velocity touch.
+/// Spheres that already overlap touch at zero, even while separating.
+pub fn time_of_impact(a: Sphere, va: math.DVec3, b: Sphere, vb: math.DVec3, horizon: f64) -> Option<f64> {
+    let d = b.center.sub(a.center)
+    let v = vb.sub(va)
+    let r = a.radius + b.radius
+    let c = (d.length() - r) * (d.length() + r)
+    if c <= 0.0 { return .Some(0.0) }
+    // Scaled first, so that no speed is too high to square.
+    let top = std.f64.max(v.x.abs(), std.f64.max(v.y.abs(), v.z.abs()))
+    if !(top > 0.0 && std.f64.is_finite(top)) { return .None }
+    let scaled = v.scale(1.0 / top)
+    let along = scaled.scale(1.0 / scaled.length())
+    let approach = -d.dot(along)
+    // How far apart the centres pass. As a cross product it stays exact from far away.
+    let miss = d.cross(along).length()
+    if approach <= 0.0 || miss > r { return .None }
+    // The smaller root written without subtracting nearly equal numbers.
+    let t = c / (approach + std.f64.sqrt((r - miss) * (r + miss))) / (top * scaled.length())
+    if t <= horizon { .Some(t) } else { .None }
+}
+
+/// Every overlapping pair `(i, j)`, `i < j`, in ascending order, by sweeping along `x`.
+/// Takes `O(n log n)` plus the pairs that overlap in `x`.
+pub fn broad_phase(boxes: [Bounds]) -> Vec<(u64, u64)> {
+    let order: Vec<u64> = [i for i in 0..boxes.len()]
+    order.sort_by { a, b =>
+        let xa = boxes[a].min.x
+        let xb = boxes[b].min.x
+        if xa < xb { Ordering.Less } else if xa > xb { Ordering.Greater } else { a.cmp(b) }
+    }
+    let pairs: Vec<(u64, u64)> = []
+    for k in 0..order.len() {
+        let i = order[k]
+        for m in k + 1..order.len() {
+            let j = order[m]
+            if boxes[j].min.x > boxes[i].max.x { break }
+            if boxes[i].overlaps(boxes[j]) { pairs.push(if i < j { (i, j) } else { (j, i) }) }
+        }
+    }
+    pairs.sort()
+    pairs
+}

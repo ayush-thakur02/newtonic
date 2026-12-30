@@ -6,7 +6,7 @@ body:
     id: input
     attributes:
       label: Input
-      description: The `ichor call` command, plan or code that shows it.
+      description: The `newtonic call` command, plan or code that shows it.
     validations: { required: true }
   - type: textarea
     id: result
@@ -16,4 +16,4 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Output of `ichor --version` and `blood --version` }
+    attributes: { label: Output of `newtonic --version` and `blood --version` }

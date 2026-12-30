@@ -1,0 +1,317 @@
+/// One particle in one dimension: bound states, tunnelling and moving wave packets.
+/// SI units throughout; [[newtonic.constants.EV]] turns electronvolts into joules.
+namespace newtonic.quantum
+
+/// A particle in a potential sampled at evenly spaced points, between walls it cannot pass. The
+/// walls stand one spacing outside the first and the last point.
+pub struct Well {
+    /// Potential energy at each point, J.
+    pub potential: Vec<f64>
+    /// Spacing of the points, m.
+    pub dx: f64
+    /// Mass of the particle, kg.
+    pub mass: f64
+}
+
+priv fn Well.check(w: Well) fails { newtonic.Error } {
+    if w.potential.len() < 3 { fail newtonic.Error.invalid("potential", "needs at least 3 points") }
+    newtonic.require_positive("dx", w.dx)?
+    newtonic.require_positive("mass", w.mass)?
+    let hop = hop_energy(w)
+    if !(hop > 0.0 && std.f64.is_finite(hop)) { fail newtonic.Error.invalid("mass", "gives no usable energy scale with this spacing of the points") }
+    for v in w.potential { newtonic.require_finite("potential", v)? }
+}
+
+/// Kinetic coupling between neighbours, J: `hbar^2 / (2 m dx^2)`.
+priv fn hop_energy(w: Well) -> f64 { newtonic.constants.HBAR / w.dx * newtonic.constants.HBAR / w.dx / (2.0 * w.mass) }
+
+/// How many energy levels lie below `energy`, by Sturm's count.
+priv fn count_below(potential: [f64], hop: f64, energy: f64) -> u64 {
+    let count: u64 = 0
+    let q: f64 = 1.0
+    for i in 0..potential.len() {
+        let coupling = if i == 0 { 0.0 } else { hop * hop / q }
+        q = potential[i] + 2.0 * hop - energy - coupling
+        // An exact zero would divide by zero next; any tiny number gives the right count.
+        if q == 0.0 { q = 1e-300 + std.f64.EPSILON * hop }
+        if q < 0.0 { count += 1 }
+    }
+    count
+}
+
+/// The lowest `count` energy levels in ascending order, J. The error of a smooth potential falls
+/// with the square of `dx`.
+pub fn Well.levels(w: Well, count: u64) -> Vec<f64> fails { newtonic.Error } {
+    w.check()?
+    if count > w.potential.len() { fail newtonic.Error.invalid("count", "must not exceed the number of points") }
+    let hop = hop_energy(w)
+    let lowest = w.potential[0]
+    let highest = lowest
+    for v in w.potential {
+        lowest = std.f64.min(lowest, v)
+        highest = std.f64.max(highest, v)
+    }
+    let out: Vec<f64> = []
+    for k in 0..count {
+        // Gershgorin: every level lies between the lowest potential and the highest plus 4 hops.
+        let lo = if k == 0 { lowest } else { out[k - 1] }
+        let hi = highest + 4.0 * hop
+        loop {
+            let mid = 0.5 * (lo + hi)
+            if mid <= lo || mid >= hi { break }
+            if count_below(w.potential, hop, mid) > k { hi = mid } else { lo = mid }
+        }
+        out.push(0.5 * (lo + hi))
+    }
+    out
+}
+
+/// The wave function of the level nearest `energy`, with the integral of its square equal to 1 and
+/// its first sizeable value positive. Pass a level from [[newtonic.quantum.Well.levels]]. Levels that
+/// agree to about 1e-14 of the energy scale of the grid cannot be told apart by their energy: use
+/// [[newtonic.quantum.Well.states]], which keeps them separate.
+pub fn Well.state(w: Well, energy: f64) -> Vec<f64> fails { newtonic.Error } {
+    w.check()?
+    newtonic.require_finite("energy", energy)?
+    state_beside(w, energy, [])?
+}
+
+/// The wave functions of the lowest `count` levels, each at right angles to all the others. Of
+/// levels that agree to rounding, such as those of two wells far apart, any mixture is a solution,
+/// and these are one valid choice.
+pub fn Well.states(w: Well, count: u64) -> Vec<Vec<f64>> fails { newtonic.Error } {
+    let out: Vec<Vec<f64>> = []
+    for e in w.levels(count)? { out.push(state_beside(w, e, out)?) }
+    out
+}
+
+/// Takes the part along each of the `known` states out of `psi` and gives it a norm of 1.
+priv fn clean(mut psi: Vec<f64>, known: [Vec<f64>], dx: f64) fails { newtonic.Error } {
+    let most: f64 = 0.0
+    for x in psi { most = std.f64.max(most, x.abs()) }
+    newtonic.require_positive("energy", most)?
+    for x in mut psi { x /= most }
+    for k in known {
+        let share: f64 = 0.0
+        for i in 0..psi.len() { share += k[i] * psi[i] * dx }
+        for i in 0..psi.len() { psi[i] -= share * k[i] }
+    }
+    let norm: f64 = 0.0
+    for x in psi { norm += x * x * dx }
+    newtonic.require_positive("energy", norm)?
+    for x in mut psi { x /= std.f64.sqrt(norm) }
+}
+
+/// Inverse iteration at right angles to the `known` states.
+priv fn state_beside(w: Well, energy: f64, known: [Vec<f64>]) -> Vec<f64> fails { newtonic.Error } {
+    let n = w.potential.len()
+    let hop = hop_energy(w)
+    // The nudge keeps the matrix from being exactly singular.
+    let shift = energy + 4.0 * std.f64.EPSILON * (energy.abs() + hop)
+    let psi: Vec<f64> = [1.0 + 0.1 * std.f64.sin(i.to_f64() * 1.7) for i in 0..n]
+    clean(mut psi, known, w.dx)?
+    for turn in 0..60u64 {
+        let before = psi.clone()
+        psi = solve_shifted(w.potential, hop, shift, psi)
+        // Twice, because the first pass leaves rounding errors of whatever it removed.
+        clean(mut psi, known, w.dx)?
+        clean(mut psi, known, w.dx)?
+        let overlap: f64 = 0.0
+        for i in 0..n { overlap += before[i] * psi[i] * w.dx }
+        if turn >= 3 && overlap.abs() > 1.0 - 1e-14 { break }
+    }
+    let sign: f64 = 0.0
+    let most: f64 = 0.0
+    for x in psi { most = std.f64.max(most, x.abs()) }
+    for x in psi {
+        if sign == 0.0 && x.abs() > 1e-3 * most { sign = std.f64.signum(x) }
+    }
+    for x in mut psi { x *= sign }
+    psi
+}
+
+/// Solves `(H - shift) x = b` for the tridiagonal `H` by elimination with partial pivoting.
+priv fn solve_shifted(potential: [f64], hop: f64, shift: f64, b: [f64]) -> Vec<f64> {
+    let n = potential.len()
+    // Each row keeps its diagonal and the two entries to the right of it.
+    let d: Vec<f64> = [v + 2.0 * hop - shift for v in potential]
+    let u = Vec.filled<f64>(n, -hop)
+    let uu = Vec.filled<f64>(n, 0.0)
+    let x = b.to_vec()
+    u[n - 1] = 0.0
+    for i in 0..n - 1 {
+        let lower = -hop
+        if lower.abs() > d[i].abs() {
+            let (di, ui, xi) = (d[i], u[i], x[i])
+            d[i] = lower
+            u[i] = d[i + 1]
+            uu[i] = u[i + 1]
+            x[i] = x[i + 1]
+            let m = di / d[i]
+            d[i + 1] = ui - m * u[i]
+            u[i + 1] = -m * uu[i]
+            x[i + 1] = xi - m * x[i]
+        } else {
+            let m = lower / d[i]
+            d[i + 1] -= m * u[i]
+            x[i + 1] -= m * x[i]
+        }
+    }
+    for k in 0..n {
+        let i = n - 1 - k
+        if i + 1 < n { x[i] -= u[i] * x[i + 1] }
+        if i + 2 < n { x[i] -= uu[i] * x[i + 2] }
+        if d[i] == 0.0 { d[i] = std.f64.EPSILON * hop }
+        x[i] /= d[i]
+    }
+    x
+}
+
+/// A stretch of constant potential.
+@derive(Copy)
+pub struct Slab {
+    /// Potential energy, J.
+    pub potential: f64
+    /// Width, m.
+    pub width: f64
+}
+
+/// The chance that a particle of the given `energy` and `mass`, coming from where the potential is
+/// zero, passes the slabs into a region of potential `beyond`. Exact, with every inner reflection.
+pub fn transmission(slabs: [Slab], beyond: f64, energy: f64, mass: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("energy", energy)?
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_finite("beyond", beyond)?
+    for i in 0..slabs.len() {
+        newtonic.require_finite("slabs[$i].potential", slabs[i].potential)?
+        newtonic.require_nonnegative("slabs[$i].width", slabs[i].width)?
+    }
+    if energy <= beyond { return 0.0 }
+    let scale = std.f64.sqrt(2.0 * mass) / newtonic.constants.HBAR
+    let k1 = scale * std.f64.sqrt(energy)
+    let k2 = scale * std.f64.sqrt(energy - beyond)
+    // Carries the wave function and its slope over k1 across the slabs. Its determinant is 1.
+    let (a, b, c, d) = (1.0f64, 0.0f64, 0.0f64, 1.0f64)
+    // Thick barriers overflow a cosine, so its size is kept apart as an exponent.
+    let shrink: f64 = 0.0
+    for i in 0..slabs.len() {
+        let over = energy - slabs[i].potential
+        let q = std.f64.sqrt(over.abs()) / std.f64.sqrt(energy)
+        let phase = q * k1 * slabs[i].width
+        let (e, f, g) = if over == 0.0 { (1.0f64, k1 * slabs[i].width, 0.0f64) } else if over > 0.0 {
+            (std.f64.cos(phase), std.f64.sin(phase) / q, -q * std.f64.sin(phase))
+        } else {
+            // cosh and sinh, divided by exp(phase).
+            shrink += phase
+            let tail = 0.5 * std.f64.exp(-2.0 * phase)
+            (0.5 + tail, (0.5 - tail) / q, q * (0.5 - tail))
+        }
+        let (a0, b0) = (a, b)
+        a = e * a0 + f * c
+        b = e * b0 + f * d
+        c = g * a0 + e * c
+        d = g * b0 + e * d
+        // Many layers can grow the matrix without end, so its size joins the exponent too.
+        let size = std.f64.max(std.f64.max(a.abs(), b.abs()), std.f64.max(c.abs(), d.abs()))
+        newtonic.require_positive("slabs[$i]", size)?
+        shrink += std.f64.ln(size)
+        a /= size
+        b /= size
+        c /= size
+        d /= size
+    }
+    let k = k2 / k1
+    let x = k * b - c
+    let y = d + k * a
+    let t = 4.0 * k / (x * x + y * y) * std.f64.exp(-2.0 * shrink)
+    newtonic.require_finite("slabs", t)?
+    std.f64.min(t, 1.0)
+}
+
+/// A moving wave function on the points of a [[newtonic.quantum.Well]].
+pub struct Packet {
+    pub well: Well
+    pub psi: Vec<newtonic.Complex>
+}
+
+/// A Gaussian packet centred on `center` (m from the first point) whose position has standard
+/// deviation `width`, moving with the given momentum. It is normalised on the grid. Fails when the
+/// momentum is `pi hbar / dx` or more, which the points cannot tell from a smaller one.
+pub fn Packet.gaussian(move well: Well, center: f64, width: f64, momentum: f64) -> Packet fails { newtonic.Error } {
+    well.check()?
+    newtonic.require_finite("center", center)?
+    newtonic.require_positive("width", width)?
+    newtonic.require_finite("momentum", momentum)?
+    if !(momentum.abs() * well.dx < std.f64.PI * newtonic.constants.HBAR) { fail newtonic.Error.invalid("momentum", "is too large for this spacing of the points") }
+    let psi: Vec<newtonic.Complex> = []
+    let sum: f64 = 0.0
+    for i in 0..well.potential.len() {
+        let x = i.to_f64() * well.dx - center
+        let z = newtonic.Complex.polar(std.f64.exp(-x * x / (4.0 * width * width)), momentum * x / newtonic.constants.HBAR)
+        sum += z.power() * well.dx
+        psi.push(z)
+    }
+    if !(sum > 0.0) { fail newtonic.Error.invalid("center", "puts the packet outside the grid") }
+    let size = 1.0 / std.f64.sqrt(sum)
+    for z in mut psi { z = z.scale(size) }
+    Packet { well: move well, psi: move psi }
+}
+
+/// Advances the packet by `steps` steps of `dt` with the Crank-Nicolson scheme: second order in `dx`
+/// and `dt`, stable for any `dt`, and it keeps the total probability to rounding.
+pub fn Packet.run(mut p: Packet, dt: f64, steps: u64) fails { newtonic.Error } {
+    p.well.check()?
+    let n = p.well.potential.len()
+    if p.psi.len() != n { fail newtonic.Error.invalid("psi", "needs one value for each point") }
+    newtonic.require_positive("dt", dt)?
+    let r = 0.5 * dt / newtonic.constants.HBAR
+    let hop = hop_energy(p.well)
+    newtonic.require_finite("dt", r * hop)?
+    // (1 + i r H) new = (1 - i r H) old. The matrix never changes, so eliminate once.
+    let side = newtonic.Complex { re: 0.0, im: -r * hop }
+    let pivot: Vec<newtonic.Complex> = []
+    let factor: Vec<newtonic.Complex> = []
+    for i in 0..n {
+        let diagonal = newtonic.Complex { re: 1.0, im: r * (p.well.potential[i] + 2.0 * hop) }
+        let m = if i == 0 { newtonic.Complex.ZERO } else { side.div(pivot[i - 1]) }
+        factor.push(m)
+        pivot.push(diagonal.sub(m.mul(side)))
+    }
+    let rhs = p.psi.clone()
+    for _ in 0..steps {
+        for i in 0..n {
+            let left = if i > 0 { p.psi[i - 1] } else { newtonic.Complex.ZERO }
+            let right = if i + 1 < n { p.psi[i + 1] } else { newtonic.Complex.ZERO }
+            let here = newtonic.Complex { re: 1.0, im: -r * (p.well.potential[i] + 2.0 * hop) }
+            rhs[i] = here.mul(p.psi[i]).sub(side.mul(left.add(right)))
+        }
+        for i in 1..n { rhs[i] = rhs[i].sub(factor[i].mul(rhs[i - 1])) }
+        p.psi[n - 1] = rhs[n - 1].div(pivot[n - 1])
+        for k in 1..n {
+            let i = n - 1 - k
+            p.psi[i] = rhs[i].sub(side.mul(p.psi[i + 1])).div(pivot[i])
+        }
+    }
+    for z in p.psi { newtonic.require_finite("psi", z.re + z.im)? }
+}
+
+/// Chance of finding the particle at points `from..to`.
+pub fn Packet.probability(p: Packet, from: u64, to: u64) -> f64 {
+    let sum: f64 = 0.0
+    for i in from..std.num.min<u64>(to, p.psi.len()) { sum += p.psi[i].power() * p.well.dx }
+    sum
+}
+
+/// Mean and standard deviation of the position, m from the first point.
+pub fn Packet.position(p: Packet) -> (f64, f64) {
+    let (sum, first, second) = (0.0f64, 0.0f64, 0.0f64)
+    for i in 0..p.psi.len() {
+        let x = i.to_f64() * p.well.dx
+        let weight = p.psi[i].power()
+        sum += weight
+        first += weight * x
+        second += weight * x * x
+    }
+    let mean = first / sum
+    (mean, std.f64.sqrt(std.f64.max(0.0, second / sum - mean * mean)))
+}

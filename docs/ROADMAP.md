@@ -9,6 +9,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 
 ## Integration
 
-- WebAssembly build of `ichor.agent` for browsers.
+- WebAssembly build of `newtonic.agent` for browsers.
 - C ABI for `call`, `catalog` and `run_plan`.
 - Prebuilt binaries for macOS and Linux arm64.

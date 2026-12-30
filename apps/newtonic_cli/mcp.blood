@@ -1,0 +1,58 @@
+/// The tools as a Model Context Protocol server.
+namespace newtonic_cli
+
+/// The name of the extra tool that runs a plan.
+const PLAN_TOOL: str = "run_plan"
+
+const PLAN_SCHEMA: str = r#"{"type":"object","properties":{"steps":{"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string","description":"Unique name for this step's result, without dots."},"tool":{"type":"string","description":"Name of a physics tool."},"args":{"type":"object","description":"The tool's arguments. {\"$ref\":\"id.field\"} anywhere inside stands for an earlier result."}},"required":["id","tool","args"],"additionalProperties":false}}},"required":["steps"],"additionalProperties":false}"#
+
+/// The MCP catalog: every physics tool, then the plan runner.
+pub fn catalog() -> mcp.Catalog fails { mcp.Error } {
+    let hints = mcp.Tool.Annotations {
+        read_only_hint: .Some(true),
+        idempotent_hint: .Some(true),
+        open_world_hint: .Some(false),
+    }
+    let out: Vec<mcp.Tool> = []
+    for tool in newtonic.agent.tools() {
+        let entry = mcp.Tool.new(tool.name.clone(), "${tool.doc} Example arguments: ${tool.example}", mcp.Schema.parse(tool.input_schema())?)
+        out.push((move entry).with_output_schema(mcp.JsonObject.parse(tool.output_schema())?).with_annotations(hints.clone()))
+    }
+    let plan = mcp.Tool.new(PLAN_TOOL.clone(), "Run several physics tools in order, feeding earlier results into later arguments.", mcp.Schema.parse(PLAN_SCHEMA)?)
+    out.push((move plan).with_annotations(hints.clone()))
+    mcp.Catalog.new(tools: move out)?
+}
+
+/// Answers one `tools/call`. A refused call is a tool error the model can read and correct.
+pub fn answer_tool(name: str, arguments: str) -> mcp.Tool.Result {
+    match evaluate(if name == PLAN_TOOL { .None } else { .Some(name.clone()) }, arguments) {
+        .Ok(v) => mcp.Tool.Result.structured(v) catch { mcp.Error { message, .. } => mcp.Tool.Result.error(message.clone()) },
+        .Err(e) => mcp.Tool.Result.error(newtonic.agent.error_json(e)),
+    }
+}
+
+/// Serves until stdin closes.
+priv fn serve() -> u8 needs { std.sys.Stdio } {
+    try {
+        let session = mcp.Session.new(mcp.Session.Config.new("newtonic", VERSION.clone()), catalog()?)?
+        let runner = mcp.stdio.Runner.new()
+        while runner.next(mut session)? is .Some(event) {
+            match move event {
+                .CallTool(call) => {
+                    let _ = session.reply_tool(call.id, answer_tool(call.name, call.arguments_raw))
+                }
+                _ => (),
+            }
+        }
+        0
+    } catch {
+        mcp.Error { message, .. } => {
+            std.sys.Stdio.eprintln("newtonic: $message")
+            1
+        }
+        mcp.stdio.Error { message, .. } => {
+            std.sys.Stdio.eprintln("newtonic: $message")
+            1
+        }
+    }
+}

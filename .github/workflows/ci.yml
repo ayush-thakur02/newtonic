@@ -35,10 +35,10 @@ jobs:
       - run: blood check
       - run: blood lint
       - run: blood test
-      - run: blood build ichor_cli.main -o dist/ichor
+      - run: blood build newtonic_cli.main -o dist/newtonic
       - name: Try the binary
         run: |
-          dist/ichor plan examples/plans/orbit_period.json
-          test "$(dist/ichor call carnot '{"hot":500,"cold":300}')" = '{"efficiency":0.4}'
+          dist/newtonic plan examples/plans/orbit_period.json
+          test "$(dist/newtonic call carnot '{"hot":500,"cold":300}')" = '{"efficiency":0.4}'
       - run: blood run orbit_example.main
       - run: blood bench

@@ -1,0 +1,269 @@
+namespace newtonic.world
+
+const G: f64 = 9.806_65
+
+priv fn floor() -> newtonic.contact.Plane { newtonic.contact.Plane { normal: math.DVec3.Y, offset: 0.0 } }
+
+priv fn at(x: f64, y: f64, z: f64) -> math.DVec3 { math.DVec3.new(x, y, z) }
+
+test "head-on impacts match the one-dimensional formula" {
+    for e in [0.0f64, 0.5, 1.0] {
+        let w = World {
+            balls: [
+                Ball { mass: 2.0, radius: 0.5, pos: at(-1.0, 0.0, 0.0), vel: at(3.0, 0.0, 0.0) },
+                Ball { mass: 1.0, radius: 0.5, pos: at(1.0, 0.0, 0.0), vel: at(-1.0, 0.0, 0.0) },
+            ],
+            restitution: e,
+        }
+        assert w.run(1e-3, 1000)? >= 1
+        // Momentum 5 over mass 3, then separation e * 4 split by mass.
+        let common: f64 = 5.0 / 3.0
+        assert newtonic.testing.close(w.balls[0].vel.x, common - e * 4.0 / 3.0, 1e-12)
+        assert newtonic.testing.close(w.balls[1].vel.x, common + e * 8.0 / 3.0, 1e-12)
+    }
+}
+
+test "equal balls in an oblique elastic impact leave at right angles" {
+    let w = World {
+        balls: [
+            Ball { mass: 1.0, radius: 0.5, pos: at(-2.0, 0.4, 0.0), vel: at(5.0, 0.0, 0.0) },
+            Ball { mass: 1.0, radius: 0.5, pos: math.DVec3.ZERO },
+        ],
+    }
+    let _ = w.run(1e-3, 1000)?
+    assert w.balls[1].vel.length() > 1.0
+    assert w.balls[0].vel.dot(w.balls[1].vel).abs() < 1e-12
+    assert newtonic.testing.close(w.kinetic_energy(), 12.5, 1e-13)
+}
+
+test "a sliding ball ends up rolling at five sevenths of its speed" {
+    let w = World {
+        balls: [Ball { mass: 0.7, radius: 0.1, pos: at(0.0, 0.1, 0.0), vel: at(7.0, 0.0, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -G, 0.0),
+        restitution: 0.0,
+        friction: 0.2,
+    }
+    // Rolling starts at t = 2 v / (7 mu g) = 1.02 s.
+    let _ = w.run(1e-3, 900)?
+    assert w.balls[0].vel.x > 5.01
+    assert newtonic.testing.close(w.balls[0].vel.x, 7.0 - 0.2 * G * 0.9, 1e-3)
+    let _ = w.run(1e-3, 1100)?
+    assert newtonic.testing.close(w.balls[0].vel.x, 5.0, 1e-9)
+    assert newtonic.testing.close(w.balls[0].omega.z, -50.0, 1e-9)
+}
+
+test "a dropped ball rebounds to e squared of its height" {
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, 2.1, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -G, 0.0),
+        restitution: 0.8,
+    }
+    let dt: f64 = 1e-4
+    // Impact comes at t = sqrt(2 h / g) = 0.639 s and the next apex 0.511 s later.
+    let _ = w.run(dt, 6400)?
+    let top: f64 = 0.0
+    for _ in 0..6000u64 {
+        let _ = w.run(dt, 1)?
+        top = std.f64.max(top, w.balls[0].pos.y - 0.1)
+    }
+    assert newtonic.testing.close(top, 2.0 * 0.64, 2e-3)
+}
+
+test "a stack of balls comes to rest" {
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.5, pos: at(0.0, 0.5 + 1.01 * i.to_f64(), 0.0) } for i in 0u64..5],
+        planes: [floor()],
+        gravity: at(0.0, -G, 0.0),
+        restitution: 0.3,
+        friction: 0.5,
+        iterations: 50,
+    }
+    let _ = w.run(1e-3, 5000)?
+    assert w.kinetic_energy() < 1e-3
+    for i in 0..5u64 { assert (w.balls[i].pos.y - (0.5 + i.to_f64())).abs() < 5e-3 }
+}
+
+test "an elastic gas in a box keeps its energy" (seed: u64) {
+    // A plain seed, not a tape: tape tests run on the interpreter, which is far slower here.
+    let random = std.rand.seeded(seed)
+    let planes: Vec<newtonic.contact.Plane> = []
+    for axis in [math.DVec3.X, math.DVec3.Y, math.DVec3.Z] {
+        planes.push(newtonic.contact.Plane { normal: axis, offset: 0.0 })
+        planes.push(newtonic.contact.Plane { normal: axis.neg(), offset: -4.0 })
+    }
+    let balls: Vec<Ball> = []
+    for i in 0..27u64 {
+        let pos = at((i % 3).to_f64() + 1.0, (i / 3 % 3).to_f64() + 1.0, (i / 9).to_f64() + 1.0)
+        let vel = at(random.range_f64(-1.0, 1.0), random.range_f64(-1.0, 1.0), random.range_f64(-1.0, 1.0))
+        balls.push(Ball { mass: random.range_f64(1.0, 4.0), radius: 0.15, pos, vel })
+    }
+    let w = World { balls, planes }
+    let e0 = w.kinetic_energy()
+    assert w.run(1e-3, 5000)? > 20
+    assert newtonic.testing.close(w.kinetic_energy(), e0, 1e-9)
+    for b in w.balls {
+        let gap = b.pos.min(math.DVec3.splat(4.0).sub(b.pos))
+        assert gap.x > 0.1 && gap.y > 0.1 && gap.z > 0.1
+    }
+}
+
+test "the world refuses impossible materials and bodies" {
+    let w = World { balls: [Ball { mass: 1.0, radius: 1.0, pos: math.DVec3.ZERO }], restitution: 1.5 }
+    assert (try w.run(1e-3, 1)).is_err()
+    let v = World { balls: [Ball { mass: 0.0, radius: 1.0, pos: math.DVec3.ZERO }] }
+    assert (try v.run(1e-3, 1)).is_err()
+}
+
+test "one solver sweep stops a gripping ball's slip exactly" {
+    // With a single sweep, a wrong tangential mass cannot hide behind convergence.
+    let w = World {
+        balls: [Ball { mass: 3.0, radius: 0.2, pos: at(0.0, 0.2, 0.0), vel: at(7.0, -1.0, 0.0) }],
+        planes: [floor()],
+        restitution: 0.0,
+        friction: 10.0,
+        iterations: 1,
+    }
+    assert w.run(1e-3, 1)? == 1
+    assert newtonic.testing.close(w.balls[0].vel.x, 5.0, 1e-13)
+    assert w.balls[0].vel.y.abs() < 1e-13
+    assert newtonic.testing.close(w.balls[0].omega.z, -25.0, 1e-13)
+}
+
+/// Two balls closing at `speed`, off centre, for one second in `steps` steps.
+priv fn fast_pair(speed: f64, steps: u64) -> World fails { newtonic.Error } {
+    let w = World {
+        balls: [
+            Ball { mass: 1.0, radius: 0.1, pos: at(-0.45 * speed, 0.05, 0.0), vel: at(speed, 0.0, 0.0) },
+            Ball { mass: 2.0, radius: 0.1, pos: math.DVec3.ZERO },
+        ],
+        friction: 0.3,
+        restitution: 0.9,
+    }
+    let _ = w.run(1.0 / steps.to_f64(), steps)?
+    w
+}
+
+test "a hundred radii per step gives the same impact as a thousandth of the step" {
+    let coarse = fast_pair(10.0, 1)?
+    let fine = fast_pair(10.0, 1000)?
+    // By hand: the offset 0.05 over the reach 0.2 gives a normal with sine 1/4. The reduced mass is
+    // 2/3, and friction either stops the slip (mass 3.5 times lighter) or saturates at 0.3 * push.
+    let cosine = std.f64.sqrt(15.0) / 4.0
+    let push = 1.9 * 10.0 * cosine * 2.0 / 3.0
+    let rub = std.f64.min(0.3 * push, 10.0 * 0.25 / 3.5 * 2.0 / 3.0)
+    let want = at((push * cosine + rub * 0.25) / 2.0, (-push * 0.25 + rub * cosine) / 2.0, 0.0)
+    assert coarse.balls[1].vel.distance(want) < 1e-6
+    for i in 0..2u64 {
+        assert coarse.balls[i].vel.distance(fine.balls[i].vel) < 0.01 * coarse.balls[i].vel.length()
+        assert coarse.balls[i].pos.distance(fine.balls[i].pos) < 0.05
+        assert coarse.balls[i].omega.distance(fine.balls[i].omega) < 0.01 * coarse.balls[i].omega.length()
+    }
+}
+
+test "one step of any length hands momentum down a line of balls" {
+    // Elastic, equal masses: the first stops, and only the last one leaves.
+    let w = World { balls: [Ball { mass: 1.0, radius: 0.5, pos: at(3.0 * i.to_f64(), 0.0, 0.0) } for i in 0u64..5] }
+    w.balls[0].vel = at(1000.0, 0.0, 0.0)
+    assert w.run(1.0, 1)? >= 4
+    for i in 0..4u64 { assert w.balls[i].vel.length() < 1e-9 }
+    assert newtonic.testing.close(w.balls[4].vel.x, 1000.0, 1e-12)
+    // Four gaps of 2 m are flown, and the rest of the second belongs to the last ball.
+    assert newtonic.testing.close(w.balls[4].pos.x, 12.0 + 1000.0 - 8.0, 1e-9)
+}
+
+test "fast bounces on a floor are timed exactly" {
+    // Falls 5 m under g = 10 in one second, then rises at 0.5 * 10 m/s for the other half second.
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, 5.1, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -10.0, 0.0),
+        restitution: 0.5,
+    }
+    let _ = w.run(0.15, 10)?
+    assert newtonic.testing.close(w.balls[0].pos.y, 0.1 + 5.0 * 0.5 - 5.0 * 0.25, 1e-7)
+    assert w.balls[0].vel.y.abs() < 1e-7
+}
+
+test "a fast gas at long steps never overlaps and keeps its energy" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let planes: Vec<newtonic.contact.Plane> = []
+    for axis in [math.DVec3.X, math.DVec3.Y, math.DVec3.Z] {
+        planes.push(newtonic.contact.Plane { normal: axis, offset: 0.0 })
+        planes.push(newtonic.contact.Plane { normal: axis.neg(), offset: -4.0 })
+    }
+    let balls: Vec<Ball> = []
+    for i in 0..27u64 {
+        let pos = at((i % 3).to_f64() + 1.0, (i / 3 % 3).to_f64() + 1.0, (i / 9).to_f64() + 1.0)
+        let vel = at(rng.range_f64(-20.0, 20.0), rng.range_f64(-20.0, 20.0), rng.range_f64(-20.0, 20.0))
+        balls.push(Ball { mass: rng.range_f64(1.0, 4.0), radius: 0.15, pos, vel })
+    }
+    let w = World { balls, planes }
+    let e0 = w.kinetic_energy()
+    for _ in 0..40u64 {
+        // About ten radii per step.
+        let _ = w.run(0.1, 1)?
+        for i in 0..27u64 {
+            let gap = w.balls[i].pos.min(math.DVec3.splat(4.0).sub(w.balls[i].pos))
+            assert gap.x > 0.1 && gap.y > 0.1 && gap.z > 0.1
+            for j in i + 1..27 { assert w.balls[i].pos.distance(w.balls[j].pos) > 0.25 }
+        }
+    }
+    assert newtonic.testing.close(w.kinetic_energy(), e0, 1e-9)
+}
+
+test "a run gives up when impacts exceed the budget" {
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, 0.5, 0.0), vel: at(0.0, 1e6, 0.0) }],
+        planes: [floor(), newtonic.contact.Plane { normal: math.DVec3.NEG_Y, offset: -1.0 }],
+        max_impacts: 100,
+    }
+    match try w.run(1.0, 1) {
+        .Ok(_) => { assert false }
+        .Err(e) => { assert e.kind == .NotConverged }
+    }
+}
+
+priv fn above_floor(y: f64, v: f64, e: f64) -> World {
+    World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, y, 0.0), vel: at(0.0, v, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -10.0, 0.0),
+        restitution: e,
+    }
+}
+
+test "one long step cannot carry a slow ball through the floor" {
+    // Dropped 1 m from rest: down after sqrt(0.2) s, then up again without loss.
+    let w = above_floor(1.1, 0.0, 1.0)
+    let _ = w.run(1.0, 1)?
+    let fall = std.f64.sqrt(0.2)
+    let after = 1.0 - fall
+    assert newtonic.testing.close(w.balls[0].pos.y, 0.1 + 10.0 * fall * after - 5.0 * after * after, 1e-6)
+    assert newtonic.testing.close(w.balls[0].vel.y, 10.0 * fall - 10.0 * after, 1e-6)
+    // Thrown up at 5 m/s, it is back after 1 s, leaves at 2.5 m/s and lands again at 1.5 s.
+    let w = above_floor(0.1, 5.0, 0.5)
+    let _ = w.run(1.45, 1)?
+    assert newtonic.testing.close(w.balls[0].pos.y, 0.1 + 2.5 * 0.45 - 5.0 * 0.45 * 0.45, 1e-6)
+    // Forty half-second steps of elastic bouncing keep all 10 J.
+    let w = above_floor(1.1, 0.0, 1.0)
+    let _ = w.run(0.5, 40)?
+    assert newtonic.testing.close(w.kinetic_energy() + 10.0 * (w.balls[0].pos.y - 0.1), 10.0, 1e-6)
+    // Splitting without end is refused.
+    let long = above_floor(1.1, 0.0, 1.0)
+    assert (try long.run(1e9, 1)).is_err()
+}
+
+test "impacts far from the origin resolve" {
+    let x = 6.4e6
+    let two = World {
+        balls: [
+            Ball { mass: 1.0, radius: 0.1, pos: at(x, 0.0, 0.0), vel: at(7.3, 0.0, 0.0) },
+            Ball { mass: 1.0, radius: 0.1, pos: at(x + 1.0, 0.013, 0.0) },
+        ],
+    }
+    let _ = two.run(0.01, 100)?
+    assert two.balls[1].vel.x > 5.0
+    assert newtonic.testing.close(two.kinetic_energy(), 0.5 * 7.3 * 7.3, 1e-12)
+}

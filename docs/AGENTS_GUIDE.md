@@ -1,15 +1,15 @@
-# Using Ichor from an AI agent
+# Using Newtonic from an AI agent
 
 Three ways in, all over the same tools.
 
 ## MCP
 
-`ichor mcp` serves every tool on stdin and stdout. For clients that take a JSON configuration:
+`newtonic mcp` serves every tool on stdin and stdout. For clients that take a JSON configuration:
 
 ```json
 {
   "mcpServers": {
-    "ichor": { "command": "/path/to/ichor", "args": ["mcp"] }
+    "newtonic": { "command": "/path/to/newtonic", "args": ["mcp"] }
   }
 }
 ```
@@ -20,10 +20,10 @@ Results come back as structured content and as text. `run_plan` runs several too
 ## Command line
 
 ```sh
-ichor catalog                                   # every tool and schema, as one JSON array
-ichor describe orbit_elements                   # one tool
-ichor call carnot '{"hot":500,"cold":300}'      # {"efficiency":0.4}
-echo '{"hot":500}' | ichor call carnot          # reads stdin without a second argument
+newtonic catalog                                   # every tool and schema, as one JSON array
+newtonic describe orbit_elements                   # one tool
+newtonic call carnot '{"hot":500,"cold":300}'      # {"efficiency":0.4}
+echo '{"hot":500}' | newtonic call carnot          # reads stdin without a second argument
 ```
 
 `catalog` maps directly onto the tool definitions of common LLM APIs: `name`, `description` and
@@ -78,8 +78,8 @@ with the step's id: `later.time`.
 
 ```blood
 let args = std.json.Value.parse(r#"{"hot":500,"cold":300}"#)?
-let result = ichor.agent.call("carnot", args)?
+let result = newtonic.agent.call("carnot", args)?
 ```
 
-`ichor.agent.tools()` returns the registry itself, and `ichor.agent.run_plan` runs plans. For typed
+`newtonic.agent.tools()` returns the registry itself, and `newtonic.agent.run_plan` runs plans. For typed
 access without JSON, call the physics modules directly.

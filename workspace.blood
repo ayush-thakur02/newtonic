@@ -1,5 +1,5 @@
-/// Ichor: a physics engine for programs and AI agents, written in Blood.
+/// Newtonic: a physics engine for programs and AI agents, written in Blood.
 Workspace {
-    members: ["ichor", "apps/*", "examples/orbit", "bench"]
+    members: ["newtonic", "apps/*", "examples/orbit", "bench"]
     toolchain: "0.0.28"
 }

@@ -4,31 +4,33 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
-- `ichor.charged`: charged particles in electric and magnetic fields, and the `charged_particle` tool.
-- `ichor.world`: fast impacts are timed exactly, so balls no longer pass through each other at long
+- The project is now called Newtonic. It was Ichor: the package, its namespaces, the command and the
+  repository are all renamed.
+- `newtonic.charged`: charged particles in electric and magnetic fields, and the `charged_particle` tool.
+- `newtonic.world`: fast impacts are timed exactly, so balls no longer pass through each other at long
   steps. `World.max_impacts` bounds the work.
-- `ichor.gravity`: `System.set_opening_angle` switches large systems to a Barnes-Hut tree, and
+- `newtonic.gravity`: `System.set_opening_angle` switches large systems to a Barnes-Hut tree, and
   `System.acceleration` reads one body's acceleration.
-- `ichor.waves`: strings and rectangular membranes, and the `vibrating_string` and
+- `newtonic.waves`: strings and rectangular membranes, and the `vibrating_string` and
   `vibrating_membrane` tools.
-- `ichor.ode.radau5`: an implicit fifth-order solver for stiff systems.
-- `ichor.shapes`: contacts between boxes, capsules, balls and planes.
-- `ichor.solids`: rigid bodies of those shapes with friction, stacking, pins, hinges and rods, and the
+- `newtonic.ode.radau5`: an implicit fifth-order solver for stiff systems.
+- `newtonic.shapes`: contacts between boxes, capsules, balls and planes.
+- `newtonic.solids`: rigid bodies of those shapes with friction, stacking, pins, hinges and rods, and the
   `simulate_solids` tool.
-- `ichor.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
-- `ichor.optics`: refraction, reflection, thin-film stacks, lenses and gratings, and the
-  `film_reflection` and `lens_image` tools. `ichor.Complex` holds complex numbers.
-- `ichor.quantum`: bound states, tunnelling and wave packets in one dimension, and the `bound_states`
+- `newtonic.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
+- `newtonic.optics`: refraction, reflection, thin-film stacks, lenses and gratings, and the
+  `film_reflection` and `lens_image` tools. `newtonic.Complex` holds complex numbers.
+- `newtonic.quantum`: bound states, tunnelling and wave packets in one dimension, and the `bound_states`
   and `tunnelling` tools.
-- `ichor.relativity`: boosts, velocity addition, steady acceleration, clocks, orbits and light around a
+- `newtonic.relativity`: boosts, velocity addition, steady acceleration, clocks, orbits and light around a
   mass, and the `space_voyage`, `periapsis_advance` and `light_deflection` tools.
-- `ichor.fluids`: the exact Riemann problem, one-dimensional gas dynamics, normal shocks and pipe flow,
+- `newtonic.fluids`: the exact Riemann problem, one-dimensional gas dynamics, normal shocks and pipe flow,
   and the `shock_tube`, `normal_shock` and `pipe_flow` tools.
-- `ichor.quantum`: `Well.states` keeps nearly equal levels apart.
+- `newtonic.quantum`: `Well.states` keeps nearly equal levels apart.
 - Tools: list and step limits are in the schemas; plans have copy and work limits; errors name the
   argument as the tool calls it; whole numbers may be written `1000.0`; `free_rotation` reports
   `energy_drift`; fixed solids stay fixed when their state is given back.
-- `ichor.agent.Args`: limits moved from the accessors to `Param.up_to`.
+- `newtonic.agent.Args`: limits moved from the accessors to `Param.up_to`.
 
 Fixed in modules that 0.1.0 already had:
 
@@ -42,12 +44,12 @@ Fixed in modules that 0.1.0 already had:
 
 First release.
 
-- `ichor.ode`: fixed-step RK4 and adaptive Dormand-Prince 5(4).
-- `ichor.mechanics`: projectiles with and without drag, damped oscillators, exact pendulum period.
-- `ichor.gravity`: N-body systems with Verlet and Yoshida integrators, exact two-body orbits.
-- `ichor.rigid`: rigid-body motion with a symplectic splitting.
-- `ichor.contact` and `ichor.world`: collision tests, a broad phase, and balls with bounce, friction
+- `newtonic.ode`: fixed-step RK4 and adaptive Dormand-Prince 5(4).
+- `newtonic.mechanics`: projectiles with and without drag, damped oscillators, exact pendulum period.
+- `newtonic.gravity`: N-body systems with Verlet and Yoshida integrators, exact two-body orbits.
+- `newtonic.rigid`: rigid-body motion with a symplectic splitting.
+- `newtonic.contact` and `newtonic.world`: collision tests, a broad phase, and balls with bounce, friction
   and spin.
-- `ichor.thermo`: gas laws, entropy, radiation, molecular speeds and heat conduction.
-- `ichor.agent`: 18 self-describing tools with generated JSON Schemas, and plans that chain them.
-- `ichor`: a command line and an MCP server over the same tools.
+- `newtonic.thermo`: gas laws, entropy, radiation, molecular speeds and heat conduction.
+- `newtonic.agent`: 18 self-describing tools with generated JSON Schemas, and plans that chain them.
+- `newtonic`: a command line and an MCP server over the same tools.
