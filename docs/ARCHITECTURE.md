@@ -7,7 +7,7 @@ newtonic/agent         tool registry, checking, plans    caps: none
       |
 newtonic/*.blood       physics                           caps: none
       |
-math (Blood)        f64 vectors, matrices, quaternions
+math (Blood)           f64 vectors, matrices, quaternions
 ```
 
 | Path | Holds |
