@@ -150,6 +150,25 @@ pub fn tools() -> Vec<Tool> {
             run: { a => try run_free_rotation(a) },
         },
         Tool {
+            name: "charged_particle",
+            doc: "Non-relativistic motion of a charge in uniform electric and magnetic fields (Boris method). Keep charge_to_mass * |magnetic| * dt well below 1.",
+            params: [
+                param("charge_to_mass", .Number, "C/kg", "Charge over mass; -1.75882e11 for an electron, 9.57883e7 for a proton."),
+                optional("position", .Vec3, "m", "Initial position.", "[0,0,0]"),
+                param("velocity", .Vec3, "m/s", "Initial velocity, far below the speed of light."),
+                optional("electric", .Vec3, "V/m", "Uniform electric field.", "[0,0,0]"),
+                optional("magnetic", .Vec3, "T", "Uniform magnetic field.", "[0,0,0]"),
+                param("dt", .Number, "s", "Time step."),
+                param("steps", .Integer, "", "Number of steps, at most 1000000."),
+            ],
+            outputs: [
+                output("position", .Vec3, "m", "Final position."),
+                output("velocity", .Vec3, "m/s", "Final velocity."),
+            ],
+            example: r#"{"charge_to_mass":95788300,"velocity":[100000,0,0],"magnetic":[0,0,0.1],"dt":1e-9,"steps":1000}"#,
+            run: { a => try run_charged_particle(a) },
+        },
+        Tool {
             name: "sphere_impact_time",
             doc: "First time at which two spheres moving at constant velocity touch, for collision prediction.",
             params: [
@@ -437,6 +456,20 @@ priv fn run_free_rotation(a: Args) -> std.json.Value fails { ichor.Error } {
     out.push("world_angular_velocity", triple(body.omega()))
     out.push("quaternion", numbers([q.x, q.y, q.z, q.w]))
     out.push("rotational_energy", std.json.Value.from_f64(body.rotational_energy()))
+    out.finish()
+}
+
+priv fn run_charged_particle(a: Args) -> std.json.Value fails { ichor.Error } {
+    let p = ichor.charged.Particle {
+        charge_to_mass: a.number("charge_to_mass")?,
+        pos: a.vec3("position")?,
+        vel: a.vec3("velocity")?,
+    }
+    let fields = ichor.charged.Fields { electric: a.vec3("electric")?, magnetic: a.vec3("magnetic")? }
+    ichor.charged.run(mut p, 0.0, a.number("dt")?, a.integer("steps", MAX_STEPS)?) { _, _ => fields }?
+    let out = std.json.object()
+    out.push("position", triple(p.pos))
+    out.push("velocity", triple(p.vel))
     out.finish()
 }
 
