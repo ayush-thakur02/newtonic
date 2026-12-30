@@ -1,0 +1,17 @@
+namespace ichor
+
+test "complex arithmetic obeys the field laws" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let a = Complex { re: rng.normal(), im: rng.normal() }
+    let b = Complex { re: rng.normal(), im: rng.normal() }
+    let c = Complex { re: rng.normal(), im: rng.normal() }
+    assert a.mul(b).div(b).sub(a).power() < 1e-28
+    assert a.mul(b.add(c)).sub(a.mul(b).add(a.mul(c))).power() < 1e-28
+    assert ichor.testing.close(a.mul(b).power(), a.power() * b.power(), 1e-13)
+}
+
+test "division survives huge numbers and turning by a half circle negates" {
+    let big = Complex { re: 1e200, im: 1e200 }
+    assert big.div(big) == Complex.real(1.0)
+    assert Complex.polar(2.0, std.f64.PI).add(Complex.real(2.0)).power() < 1e-30
+}

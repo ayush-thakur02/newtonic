@@ -38,6 +38,9 @@ What each module is compared with. Every row is a test that runs in CI.
 | `waves` standing modes | Closed form in one and two dimensions | order 1.95 to 2.05 |
 | `waves` energy | Discrete energy of rough shapes over 20,000 steps; textbook energy of a mode | 1e-12; 1e-5 |
 | `kinetics` | Bateman's decay chain; closed form of 2 A → B; an equilibrium constant of 1e6 | 1e-8, 1e-8, 1e-7 |
+| `optics` interfaces | Brewster's and critical angles; equal reflection from both sides | 1e-12 |
+| `optics` films | Airy's sum for one film; the closed form of a quarter-wave mirror | 1e-12 |
+| `optics` lenses and gratings | Lensmaker's equation; waves summed from 10,000 points across the slits | 1e-12; 1e-5 |
 
 ## Known limits
 

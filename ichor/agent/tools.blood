@@ -393,6 +393,37 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"concentration":[1,0,0],"reactions":[{"reactants":[0],"products":[1],"rate":0.04},{"reactants":[1,1],"products":[1,2],"rate":30000000},{"reactants":[1,2],"products":[0,2],"rate":10000}],"time":40}"#,
             run: { a => try run_reaction_kinetics(a) },
         },
+        Tool {
+            name: "film_reflection",
+            doc: "Share of light reflected by a flat interface with any number of transparent films on it, such as an anti-reflection coating or a dielectric mirror. With no films it is Fresnel's equations.",
+            params: [
+                param("n1", .Number, "", "Refractive index where the light comes from; 1 for air."),
+                param("n2", .Number, "", "Refractive index of the substrate; about 1.5 for glass."),
+                optional("films", .Films, "", "Films in the order the light meets them, at most 1000: refractive index, and thickness in m.", "[]"),
+                param("wavelength", .Number, "m", "Wavelength in vacuum."),
+                optional("angle", .Number, "rad", "Angle of incidence from the normal, 0 up to pi/2.", "0"),
+            ],
+            outputs: [
+                output("s", .Number, "", "Share of the power reflected, electric field across the plane of incidence."),
+                output("p", .Number, "", "The same with the electric field in the plane of incidence."),
+            ],
+            example: r#"{"n1":1,"n2":1.52,"films":[{"index":1.38,"thickness":9.96e-8}],"wavelength":5.5e-7}"#,
+            run: { a => try run_film_reflection(a) },
+        },
+        Tool {
+            name: "lens_image",
+            doc: "Image of an object formed by a thin lens.",
+            params: [
+                param("focal_length", .Number, "m", "Positive for a converging lens, negative for a diverging one."),
+                param("distance", .Number, "m", "Distance from the object to the lens."),
+            ],
+            outputs: [
+                output("image_distance", .Number, "m", "Distance beyond the lens; negative for a virtual image."),
+                output("magnification", .Number, "", "Image height over object height; negative when upside down."),
+            ],
+            example: r#"{"focal_length":0.05,"distance":0.3}"#,
+            run: { a => try run_lens_image(a) },
+        },
     ]
 }
 
@@ -742,4 +773,20 @@ priv fn run_simulate_solids(a: Args) -> std.json.Value fails { ichor.Error } {
     out.push("kinetic_energy", std.json.Value.from_f64(w.kinetic_energy()))
     out.push("contacts", std.json.Value.from_u64(contacts))
     out.finish()
+}
+
+priv fn run_film_reflection(a: Args) -> std.json.Value fails { ichor.Error } {
+    let r = ichor.optics.film_reflection(
+        a.number("n1")?,
+        a.films("films", 1000)?,
+        a.number("n2")?,
+        a.number("wavelength")?,
+        a.number("angle")?,
+    )?
+    record([("s", r.s), ("p", r.p)])
+}
+
+priv fn run_lens_image(a: Args) -> std.json.Value fails { ichor.Error } {
+    let i = ichor.optics.Rays.lens(a.number("focal_length")?)?.image(a.number("distance")?)?
+    record([("image_distance", i.distance), ("magnification", i.magnification)])
 }

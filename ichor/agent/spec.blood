@@ -30,6 +30,8 @@ pub enum Kind {
     Solids
     /// A list of joints between solids: `type`, `a`, `point`, and `b`, `axis` or `to` as needed.
     Joints
+    /// A list of films: `index` and `thickness`.
+    Films
 }
 
 /// One named argument.
@@ -99,6 +101,7 @@ priv fn Kind.element(kind: Kind) -> Option<str> {
         )),
         .Planes => .Some(object_schema([("point", TRIPLE), ("normal", TRIPLE)], ["point", "normal"])),
         .Reactions => .Some(object_schema([("reactants", SPECIES), ("products", SPECIES), ("rate", NUMBER)], ["reactants", "products", "rate"])),
+        .Films => .Some(object_schema([("index", NUMBER), ("thickness", NUMBER)], ["index", "thickness"])),
         .Solids => .Some(object_schema(
             [
                 ("mass", NUMBER),
@@ -135,7 +138,7 @@ priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> s
         .Integer => r#"{"type":"integer","minimum":0"#,
         .Vec3 => r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3"#,
         .End => r#"{"type":"string","enum":["fixed","insulated"]"#,
-        .Numbers | .Bodies | .Balls | .Planes | .Reactions | .Solids | .Joints => {
+        .Numbers | .Bodies | .Balls | .Planes | .Reactions | .Solids | .Joints | .Films => {
             let element = kind.element() ?? NUMBER.clone()
             joined(r#"{"type":"array","items":"#, element)
         }
