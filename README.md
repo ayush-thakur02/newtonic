@@ -5,7 +5,7 @@
 [Agent guide](docs/AGENTS_GUIDE.md) · [Validation](docs/VALIDATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 Language models are poor at arithmetic and worse at integrating equations of motion. Ichor gives them,
-and ordinary programs, physics they can call: 21 tools with JSON Schemas and units, over a library
+and ordinary programs, physics they can call: 22 tools with JSON Schemas and units, over a library
 whose results are checked against exact solutions, conservation laws and independent methods.
 
 > [!WARNING]
@@ -40,7 +40,7 @@ tool's result into the next.
 
 | Module | Physics |
 | --- | --- |
-| `ichor.ode` | RK4 and adaptive Dormand-Prince 5(4) for any system of equations |
+| `ichor.ode` | RK4, adaptive Dormand-Prince 5(4), and Radau IIA for stiff systems |
 | `ichor.mechanics` | Projectiles with drag, damped oscillators, pendulums at any amplitude |
 | `ichor.gravity` | N-body simulation (Verlet, fourth-order Yoshida, optional Barnes-Hut tree), exact two-body orbits |
 | `ichor.rigid` | Rigid-body rotation and motion |
@@ -49,6 +49,7 @@ tool's result into the next.
 | `ichor.world` | Balls with bounce, friction, spin and stacking |
 | `ichor.thermo` | Gas laws, entropy, Carnot limit, black-body radiation, molecular speeds, heat conduction |
 | `ichor.waves` | Waves on strings and rectangular membranes |
+| `ichor.kinetics` | Chemical reactions under the law of mass action |
 | `ichor.agent` | The tool registry, argument checking and plans |
 
 The library has no access to files, network, clock or random numbers, and the compiler enforces it.

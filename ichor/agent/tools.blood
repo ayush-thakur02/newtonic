@@ -16,6 +16,10 @@ const MAX_ROD_WORK: u64 = 200_000_000
 /// Most wave points one call may hold, and most points times steps.
 const MAX_WAVE_POINTS: u64 = 40_000
 const MAX_WAVE_WORK: u64 = 200_000_000
+/// Limits of one kinetics call. Each step costs the cube of the number of species.
+const MAX_SPECIES: u64 = 20
+const MAX_REACTIONS: u64 = 100
+const MAX_STIFF_STEPS: u64 = 10_000
 
 priv fn param(name: str, kind: Kind, unit: str, doc: str) -> Param {
     Param { name: name.clone(), kind, unit: unit.clone(), doc: doc.clone() }
@@ -350,6 +354,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"displacement":[0,0,0,0,0,0.001,0.001,0,0,0,0,0],"columns":4,"width":0.3,"height":0.2,"speed":100,"time":0.001}"#,
             run: { a => try run_vibrating_membrane(a) },
         },
+        Tool {
+            name: "reaction_kinetics",
+            doc: "Concentrations in a well-stirred mixture after some time under mass-action kinetics. Handles rate constants that differ by many powers of ten.",
+            params: [
+                param("concentration", .Numbers, "mol/m^3", "Starting concentration of each species, at most 20."),
+                param("reactions", .Reactions, "", "One-way reactions, at most 100. Species are indexes into concentration; list one twice for 2 A. rate is the rate constant in mol/m^3 and seconds."),
+                param("time", .Number, "s", "Elapsed time, zero or more."),
+            ],
+            outputs: [
+                output("concentration", .Numbers, "mol/m^3", "Final concentration of each species."),
+                output("steps", .Integer, "", "Time steps taken."),
+            ],
+            example: r#"{"concentration":[1,0,0],"reactions":[{"reactants":[0],"products":[1],"rate":0.04},{"reactants":[1,1],"products":[1,2],"rate":30000000},{"reactants":[1,2],"products":[0,2],"rate":10000}],"time":40}"#,
+            run: { a => try run_reaction_kinetics(a) },
+        },
     ]
 }
 
@@ -654,4 +673,18 @@ priv fn run_vibrating_membrane(a: Args) -> std.json.Value fails { ichor.Error } 
     let u = a.numbers("displacement", MAX_WAVE_POINTS)?
     let nx = a.integer("columns", MAX_WAVE_POINTS)?
     finish_wave(a, ichor.waves.Grid.membrane(move u, nx, a.number("width")?, a.number("height")?, a.number("speed")?)?)?
+}
+
+priv fn run_reaction_kinetics(a: Args) -> std.json.Value fails { ichor.Error } {
+    let c = a.numbers("concentration", MAX_SPECIES)?
+    let reactions = a.reactions("reactions", MAX_REACTIONS)?
+    let largest: f64 = 0.0
+    for x in c { largest = std.f64.max(largest, x) }
+    // Follow traces down to 1e-20 of the largest concentration.
+    let atol = 1e-20 * if largest > 0.0 { largest } else { 1.0 }
+    let stats = ichor.kinetics.react(mut c, reactions, a.number("time")?, ichor.ode.Options { rtol: 1e-8, atol, max_steps: MAX_STIFF_STEPS })?
+    let out = std.json.object()
+    out.push("concentration", numbers(c))
+    out.push("steps", std.json.Value.from_u64(stats.accepted + stats.rejected))
+    out.finish()
 }

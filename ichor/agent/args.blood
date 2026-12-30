@@ -164,3 +164,31 @@ pub fn Args.planes(a: Args, name: str, limit: u64) -> Vec<ichor.contact.Plane> f
     }
     out
 }
+
+/// Up to four species indexes, for one side of a reaction.
+priv fn read_species(v: std.json.Value, at: str) -> Vec<u64> fails { ichor.Error } {
+    if !v.is_array() || v.len() > 4 { fail bad(at, "must be an array of at most 4 species indexes") }
+    let out: Vec<u64> = []
+    for i in 0..v.len() {
+        let .Some(item) = v.at_view(i) else { break }
+        let .Some(n) = item.as_u64() else { fail bad("$at[$i]", "must be a whole number, zero or more") }
+        out.push(n)
+    }
+    out
+}
+
+/// The reactions in the list `name`.
+pub fn Args.reactions(a: Args, name: str, limit: u64) -> Vec<ichor.kinetics.Reaction> fails { ichor.Error } {
+    let out: Vec<ichor.kinetics.Reaction> = []
+    let items = a.items(name, limit)?
+    for i in 0..items.len() {
+        let at = "$name[$i]"
+        check_members(items[i], at, ["reactants", "products", "rate"])?
+        out.push(ichor.kinetics.Reaction {
+            reactants: read_species(member(items[i], at, "reactants")?, "$at.reactants")?,
+            products: read_species(member(items[i], at, "products")?, "$at.products")?,
+            rate: read_number(member(items[i], at, "rate")?, "$at.rate")?,
+        })
+    }
+    out
+}

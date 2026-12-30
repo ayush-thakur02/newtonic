@@ -18,11 +18,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 **Parallel force evaluation**
 - Results are bit-identical whatever the number of threads.
 
-## 0.4: more physics
-
-**Stiff systems**
-- An implicit solver that handles Robertson's problem to published accuracy.
-
 ## Integration
 
 - WebAssembly build of `ichor.agent` for browsers.
