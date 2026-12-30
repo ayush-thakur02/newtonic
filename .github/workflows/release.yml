@@ -4,21 +4,27 @@ on:
   push:
     tags: ["v*"]
 
+# Only the last job may write, and it runs nothing but the GitHub command line.
 permissions:
-  contents: write
+  contents: read
 
 env:
   BLOOD_VERSION: "0.0.28"
+  # Of install.sh at that version, because a tag can be moved.
+  BLOOD_INSTALLER_SHA256: 29e42b571c5a519500dd65a94a285d20ade25f9a953f78c935f139309b526251
 
 jobs:
-  linux-x86_64:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install Blood
         run: |
           curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          echo "$BLOOD_INSTALLER_SHA256  $RUNNER_TEMP/install.sh" | sha256sum -c
           sh "$RUNNER_TEMP/install.sh" --version "$BLOOD_VERSION"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - run: blood pkg fetch
@@ -27,12 +33,31 @@ jobs:
       - run: blood build ichor_cli.main -o dist/ichor
       - name: The tag must match the binary's version
         run: test "$(dist/ichor --version)" = "ichor ${GITHUB_REF_NAME#v}"
+      - name: Pack
+        run: |
+          mkdir out
+          cp LICENSE THIRD-PARTY.md dist/
+          name="ichor-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz"
+          tar -czf "out/$name" -C dist ichor LICENSE THIRD-PARTY.md
+          (cd out && sha256sum "$name" > SHA256SUMS.txt)
+          cp CHANGELOG.md out/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: out
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cp LICENSE THIRD-PARTY.md dist/
-          name="ichor-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz"
-          tar -czf "$name" -C dist ichor LICENSE THIRD-PARTY.md
-          sha256sum "$name" > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" "$name" SHA256SUMS.txt --verify-tag --title "Ichor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS.txt --verify-tag --title "Ichor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md

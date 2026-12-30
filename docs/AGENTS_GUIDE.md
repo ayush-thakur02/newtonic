@@ -14,7 +14,7 @@ Three ways in, all over the same tools.
 }
 ```
 
-Each tool has an input schema with units, an output schema and an example in its description.
+Each physics tool has an input schema with units, an output schema and an example in its description.
 Results come back as structured content and as text. `run_plan` runs several tools in one call.
 
 ## Command line
@@ -41,7 +41,8 @@ echo '{"hot":500}' | ichor call carnot          # reads stdin without a second a
 {"error":{"kind":"invalid_input","at":"cold","message":"is required"}}
 ```
 
-`at` is the path of the argument at fault, such as `bodies[0].velocity`. `kind` is one of:
+For `invalid_input`, `at` is the path of the argument at fault, such as `bodies[0].velocity`. For the
+other kinds it names the stage that failed. `kind` is one of:
 
 | Kind | What to do |
 | --- | --- |
@@ -69,7 +70,8 @@ result, and further dots reach into arrays: `"later.position.0"`.
 }
 ```
 
-The result maps each `id` to that step's output. The first failure stops the plan, and its `at` starts
+References may copy at most a million values in all, and a plan stops once it has done as much work as
+four calls at their limits. The result maps each `id` to that step's output. The first failure stops the plan, and its `at` starts
 with the step's id: `later.time`.
 
 ## From Blood

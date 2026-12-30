@@ -16,7 +16,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `gravity` conservation | Momentum, angular momentum and energy over 100 orbits | 1e-13, 1e-13, 2e-5 |
 | `gravity` three bodies | The figure-eight orbit closes (Chenciner and Montgomery, 2000) | 1e-6 |
 | `gravity` tree | Direct summation over 2,000-body Plummer clusters, 8 seeds, opening angle 0.5 | 1% RMS |
-| `gravity.propagate` | `dopri5` on inclined orbits; vis-viva on 400,000 orbits up to e = 1 - 1e-8 | 1e-8; 1e-7 / r |
+| `gravity.propagate` | `dopri5` on inclined orbits; vis-viva on 400,000 orbits up to e = 1 - 1e-8; Barker's equation for a parabola | 1e-8; 1e-7 / r; 2e-6 |
 | `rigid` | Euler's equations by `dopri5`; symmetric-top precession | order 1.95 to 2.05; 1e-6 |
 | `rigid` conservation | Angular momentum through middle-axis flips | 1e-11 |
 | `charged` | Gyroradius m v / (q B); the crossed-field cycloid; `dopri5` in varying fields | 1e-5; order 1.95 to 2.05; 1e-7 |
@@ -46,8 +46,8 @@ What each module is compared with. Every row is a test that runs in CI.
 | `quantum` packets | Speed and spreading of a free packet; a coherent state swings classically; probability | 0.5%; 0.02 nm of 2; 1e-11 |
 | `relativity` motion | Boosts undone and the interval kept; a voyage against its equation of motion | 1e-13; 1e-9 |
 | `relativity` orbits | Mercury's 42.98 arcseconds a century; `rk4` on the geodesic of a tight orbit | 0.1%; 1e-7 |
-| `relativity` light | Second-order weak-field formula; `rk4` on the geodesic near the photon sphere | 1e-9; 1e-7 |
-| `fluids.riemann` | Star states of Toro's five tests; the three shock balances on random jumps | five printed digits; 1e-8 |
+| `relativity` light | Second-order weak-field formula; `rk4` on the geodesic near the photon sphere; 50-digit values 1e-7 above it | 1e-9; 1e-7; 1e-8 |
+| `fluids.riemann` | Star states of Toro's five tests; the three shock balances on random jumps; 40,000 jumps up to 95% of the way to a vacuum | five printed digits; 1e-8; 1e-11 |
 | `fluids.Tube` | The exact shock tube; a standing sound wave; mass and energy between closed ends | mean 2e-3 at 400 cells; order above 1.8; 1e-12 |
 | `fluids` shocks and pipes | NACA Report 1135 at Mach 2; Poiseuille's law; Colebrook's equation put back | 2e-4; 1e-12; 1e-12 |
 
@@ -57,6 +57,9 @@ What each module is compared with. Every row is a test that runs in CI.
   is found at the end of the step. Faster ones are timed exactly. Shorten `dt` for rolling and stacks.
 - **`solids` checks contacts once a step.** Something that moves further than its own thickness in one
   step can pass through a thin solid. `world` times the impacts of balls exactly.
+- **`solids` suits masses within a factor of about 100.** A box 300 times heavier than those under it
+  still stands; at 1,000 times the stack sinks, and pins under far heavier loads stretch. More
+  `iterations` and shorter steps help.
 - **Tall stacks settle slowly.** Ten boxes still sway at under 1 mm/s after 10 s with 20 sweeps a step.
 - **Energy with symplectic integrators oscillates** instead of drifting. That holds for a fixed `dt`
   and orbits it resolves; close encounters need softening or a shorter step.
