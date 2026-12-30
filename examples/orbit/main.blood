@@ -1,0 +1,45 @@
+/// Where is a satellite after one hour? Answers exactly, by N-body simulation, and by a general
+/// ODE solver, then prints how far the two simulations are from the exact answer.
+namespace orbit_example
+
+/// The program entry.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    try {
+        report()?
+        0
+    } catch {
+        ichor.Error { at, message, .. } => {
+            std.sys.Stdio.eprintln("$at: $message")
+            1
+        }
+        std.sys.IoError { .. } => 1
+    }
+}
+
+priv fn report() needs { std.sys.Stdio } fails { ichor.Error, std.sys.IoError } {
+    let earth: f64 = 5.972_2e24
+    let mu = ichor.constants.BIG_G * earth
+    let start = ichor.gravity.State { pos: math.DVec3.new(7.0e6, 0.0, 0.0), vel: math.DVec3.new(0.0, 7800.0, 1000.0) }
+
+    let orbit = ichor.gravity.elements(start, mu)?
+    std.sys.Stdio.write_out("period        ${orbit.period} s\neccentricity  ${orbit.eccentricity}\n")?
+
+    let exact = ichor.gravity.propagate(start, mu, 3600.0)?
+    std.sys.Stdio.write_out("exact         ${exact.pos.x}, ${exact.pos.y}, ${exact.pos.z} m\n")?
+
+    let system = ichor.gravity.System.new([earth, 0.0], [math.DVec3.ZERO, start.pos], [math.DVec3.ZERO, start.vel], ichor.constants.BIG_G, 0.0)?
+    system.run(10.0, 360, .Yoshida4)?
+    std.sys.Stdio.write_out("Yoshida 10 s  off by ${system.pos[1].distance(exact.pos)} m\n")?
+
+    let y: Vec<f64> = [start.pos.x, start.pos.y, start.pos.z, start.vel.x, start.vel.y, start.vel.z]
+    let stats = ichor.ode.dopri5(mut y, 0.0, 3600.0, ichor.ode.Options { rtol: 1e-10, atol: 1e-6 }) { _, y, dy =>
+        let r2 = y[0] * y[0] + y[1] * y[1] + y[2] * y[2]
+        let w = -mu / (r2 * std.f64.sqrt(r2))
+        for i in 0..3u64 {
+            dy[i] = y[i + 3]
+            dy[i + 3] = w * y[i]
+        }
+    }?
+    let miss = math.DVec3.new(y[0], y[1], y[2]).distance(exact.pos)
+    std.sys.Stdio.write_out("Dormand-Prince off by $miss m in ${stats.accepted} steps\n")?
+}
