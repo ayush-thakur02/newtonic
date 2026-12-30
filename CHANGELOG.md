@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
   `System.acceleration` reads one body's acceleration.
 - `ichor.waves`: strings and rectangular membranes, and the `vibrating_string` and
   `vibrating_membrane` tools.
+- `ichor.ode.radau5`: an implicit fifth-order solver for stiff systems.
+- `ichor.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
 
 ## 0.1.0
 

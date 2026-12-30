@@ -7,6 +7,8 @@ What each module is compared with. Every row is a test that runs in CI.
 | `constants` | σ and Wien's constant recomputed from the exact SI constants | 1e-13 relative |
 | `ode.rk4` | `exp(-t)`; exact quadrature of a cubic | order 3.9 to 4.1; 1e-14 |
 | `ode.dopri5` | Ten oscillator periods; `exp(sin t)` | 1e-7; work grows as tolerance^(-1/5) |
+| `ode.radau5` | Exact stability function of one step; Robertson's problem at t = 1e11 against the [IVP test set](https://archimede.uniba.it/~testset/src/problems/rober.f) | 1e-13; 1e-9 |
+| `ode.radau5` stiffness | Prothero-Robinson with a decay rate of 1e6; `dopri5` on a van der Pol oscillator | 1e-7 |
 | `mechanics.projectile_drag` | Closed form for vertical flight with quadratic drag | 1e-9 |
 | `mechanics.damped_oscillator` | `dopri5` in all three regimes | 1e-9 |
 | `mechanics.pendulum_period` | K(sin 45°) from Γ(1/4); `dopri5` at 2.5 rad | 1e-14; 1e-9 |
@@ -31,6 +33,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `waves` strings | d'Alembert: any shape returns inverted after one crossing and restored after two | 1e-12 |
 | `waves` standing modes | Closed form in one and two dimensions | order 1.95 to 2.05 |
 | `waves` energy | Discrete energy of rough shapes over 20,000 steps; textbook energy of a mode | 1e-12; 1e-5 |
+| `kinetics` | Bateman's decay chain; closed form of 2 A → B; an equilibrium constant of 1e6 | 1e-8, 1e-8, 1e-7 |
 
 ## Known limits
 
@@ -42,6 +45,10 @@ What each module is compared with. Every row is a test that runs in CI.
 - **Van der Waals pressure has no Maxwell construction,** so it is unphysical inside the two-phase region.
 - **Direct summation**, the default, makes gravity O(n²). The tree is O(n log n), but its forces are
   not equal and opposite, so momentum is conserved only to the force error.
+- **`radau5` solves dense equations,** so its cost grows as the cube of the number of unknowns. It suits
+  tens of unknowns, not thousands. Its Jacobian comes from finite differences, so near an equilibrium
+  of enormous opposing rates rounding keeps the steps short, and a long run may fail with
+  `NotConverged`.
 
 ## Reproducibility
 

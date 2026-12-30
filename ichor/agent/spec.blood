@@ -24,6 +24,8 @@ pub enum Kind {
     Balls
     /// A list of planes: a `point` on the surface and the outward `normal`.
     Planes
+    /// A list of reactions: `reactants` and `products` as species indexes, and `rate`.
+    Reactions
 }
 
 /// One named argument.
@@ -60,6 +62,8 @@ pub struct Tool {
 priv const NUMBER: str = r#"{"type":"number"}"#
 priv const TRIPLE: str = r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3}"#
 
+priv const SPECIES: str = r#"{"type":"array","items":{"type":"integer","minimum":0},"maxItems":4}"#
+
 priv fn object_schema(fields: [(str, str)], required: [str]) -> str {
     let out: str = r#"{"type":"object","properties":{"#
     for i in 0..fields.len() {
@@ -89,6 +93,7 @@ priv fn Kind.element(kind: Kind) -> Option<str> {
             ["mass", "radius", "position"],
         )),
         .Planes => .Some(object_schema([("point", TRIPLE), ("normal", TRIPLE)], ["point", "normal"])),
+        .Reactions => .Some(object_schema([("reactants", SPECIES), ("products", SPECIES), ("rate", NUMBER)], ["reactants", "products", "rate"])),
         .Number | .Integer | .Vec3 | .End => .None,
     }
 }
@@ -100,7 +105,7 @@ priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> s
         .Integer => r#"{"type":"integer","minimum":0"#,
         .Vec3 => r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3"#,
         .End => r#"{"type":"string","enum":["fixed","insulated"]"#,
-        .Numbers | .Bodies | .Balls | .Planes => {
+        .Numbers | .Bodies | .Balls | .Planes | .Reactions => {
             let element = kind.element() ?? NUMBER.clone()
             joined(r#"{"type":"array","items":"#, element)
         }

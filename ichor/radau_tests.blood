@@ -1,0 +1,98 @@
+namespace ichor.ode
+
+test "one step matches the method's exact stability function" {
+    // On y' = z y one step of any size gives the (2, 3) Pade approximant of exp(z).
+    for z in [-0.5f64, -3.0, -1e4, 0.7] {
+        let y: Vec<f64> = [1.0]
+        let s = radau5(mut y, 0.0, 1.0, Options { rtol: 1e6, h0: 1.0 }) { _, y, dy => dy[0] = z * y[0] }?
+        assert s.accepted == 1
+        let want = (1.0 + 0.4 * z + z * z / 20.0) / (1.0 - 0.6 * z + 3.0 * z * z / 20.0 - z * z * z / 60.0)
+        assert (y[0] - want).abs() < 1e-13
+    }
+}
+
+test "one step integrates a quartic exactly" {
+    let y: Vec<f64> = [0.0]
+    let _ = radau5(mut y, 1.0, 3.0, Options { rtol: 1e6, h0: 2.0 }) { t, _, dy => dy[0] = 5.0 * t * t * t * t }?
+    assert ichor.testing.close(y[0], 242.0, 1e-13)
+}
+
+/// Robertson's reaction to time `t1`.
+priv fn robertson(t1: f64) -> (Vec<f64>, Stats) fails { ichor.Error } {
+    let y: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = Options { rtol: 1e-7, atol: 1e-19, h0: 1e-6 }
+    let s = radau5(mut y, 0.0, t1, options) { _, y, dy =>
+        let slow = 0.04 * y[0]
+        let back = 1e4 * y[1] * y[2]
+        let fast = 3e7 * y[1] * y[1]
+        dy[0] = back - slow
+        dy[1] = slow - back - fast
+        dy[2] = fast
+    }?
+    (y, s)
+}
+
+test "Robertson's problem agrees with the published solution at t = 1e11" {
+    // The INdAM-Bari Test Set for IVP Solvers, solution in rober.f.
+    let r = robertson(1e11)?
+    assert ichor.testing.close(r.0[0], 0.2083340149701255e-7, 1e-9)
+    assert ichor.testing.close(r.0[1], 0.8333360770334713e-13, 1e-9)
+    assert ichor.testing.close(r.0[2], 0.9999999791665050, 1e-13)
+    // Nearly every step should succeed: a poor Jacobian first shows as rejected steps.
+    assert r.1.accepted < 1000 && r.1.rejected < 50
+}
+
+test "a fast mode does not limit the step, and the slow solution is followed" {
+    // Prothero and Robinson's problem: the exact solution is cos t whatever the stiffness.
+    let y: Vec<f64> = [1.0]
+    let s = radau5(mut y, 0.0, 10.0, Options { rtol: 1e-8, atol: 1e-8 }) { t, y, dy => dy[0] = -1e6 * (y[0] - std.f64.cos(t)) - std.f64.sin(t) }?
+    assert (y[0] - std.f64.cos(10.0)).abs() < 1e-7
+    // An explicit method needs more than three million steps here.
+    assert s.accepted < 1000
+}
+
+priv fn van_der_pol(y: [f64], mut dy: [f64]) {
+    dy[0] = y[1]
+    dy[1] = (1.0 - y[0] * y[0]) * y[1] - y[0]
+}
+
+test "radau5 agrees with dopri5 on an oscillator, forwards and back" {
+    let options = Options { rtol: 1e-10, atol: 1e-12 }
+    let a: Vec<f64> = [2.0, 0.0]
+    let b = a.clone()
+    let _ = radau5(mut a, 0.0, 5.0, options) { _, y, dy => van_der_pol(y, mut dy) }?
+    let _ = dopri5(mut b, 0.0, 5.0, options) { _, y, dy => van_der_pol(y, mut dy) }?
+    assert (a[0] - b[0]).abs() < 1e-7 && (a[1] - b[1]).abs() < 1e-7
+    let _ = radau5(mut a, 5.0, 0.0, options) { _, y, dy => van_der_pol(y, mut dy) }?
+    assert (a[0] - 2.0).abs() < 1e-6 && a[1].abs() < 1e-6
+}
+
+/// Error at t = 5 and accepted steps for y' = y cos t at one tolerance.
+priv fn radau5_work(rtol: f64) -> (f64, f64) fails { ichor.Error } {
+    let y: Vec<f64> = [1.0]
+    let s = radau5(mut y, 0.0, 5.0, Options { rtol, atol: rtol * 1e-3 }) { t, y, dy => dy[0] = y[0] * std.f64.cos(t) }?
+    ((y[0] - std.f64.exp(std.f64.sin(5.0))).abs(), s.accepted.to_f64())
+}
+
+test "radau5 error follows the tolerance and its steps grow at fourth order" {
+    let loose = radau5_work(1e-6)?
+    let tight = radau5_work(1e-10)?
+    assert loose.0 < 1e-5
+    assert tight.0 < 1e-9
+    // The estimate shrinks as h^4, so four decades of tolerance cost ten times the steps.
+    let growth = tight.1 / loose.1
+    assert growth > 7.0 && growth < 13.0
+}
+
+test "radau5 reports blow-up, exhausted budgets and bad input" {
+    let y: Vec<f64> = [1.0]
+    let boom = try radau5(mut y, 0.0, 2.0, Options { max_steps: 5000 }) { _, y, dy => dy[0] = y[0] * y[0] }
+    let .Err(e) = boom else { assert false; return }
+    assert e.kind != .InvalidInput
+    let z: Vec<f64> = [1.0]
+    let budget = try radau5(mut z, 0.0, 100.0, Options { max_steps: 3 }) { _, y, dy => dy[0] = -y[0] }
+    let .Err(b) = budget else { assert false; return }
+    assert b.kind == .NotConverged
+    let w: Vec<f64> = [1.0]
+    assert (try radau5(mut w, 0.0, 1.0, Options { rtol: 0.0 }) { _, y, dy => dy[0] = y[0] }).is_err()
+}

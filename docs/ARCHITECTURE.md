@@ -13,11 +13,12 @@ math (Blood)        f64 vectors, matrices, quaternions
 | Path | Holds |
 | --- | --- |
 | `ichor/error.blood`, `constants.blood`, `testing.blood` | Shared error type and checks, CODATA constants, comparison helpers |
-| `ichor/ode.blood` | General initial-value solvers |
+| `ichor/ode.blood`, `radau.blood` | General initial-value solvers, explicit and implicit |
 | `ichor/mechanics.blood`, `gravity.blood`, `barnes_hut.blood`, `rigid.blood`, `charged.blood` | Particles, orbits, rotation, charges |
 | `ichor/contact.blood`, `world.blood` | Collision geometry; time stepping with contacts |
 | `ichor/thermo.blood` | Gases, radiation, conduction |
 | `ichor/waves.blood` | Strings and membranes |
+| `ichor/kinetics.blood` | Chemical reactions |
 | `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 
 ## Decisions
