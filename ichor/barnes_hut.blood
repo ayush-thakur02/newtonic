@@ -1,0 +1,123 @@
+/// Approximate gravity in `O(n log n)`: distant groups of bodies act through their centre of mass.
+namespace ichor.gravity
+
+/// Most bodies a cell holds before it splits.
+const LEAF: u64 = 8
+/// Cells stop splitting here, so coincident bodies cannot recurse for ever.
+const MAX_DEPTH: u64 = 48
+
+/// A cube of space. Cells are stored parent first, and `skip` is the next cell to visit once this
+/// one and everything inside it is done, so walking the tree needs no stack.
+@derive(Copy)
+priv struct Cell {
+    center_of_mass: math.DVec3
+    mass: f64
+    size: f64
+    skip: u64
+    /// Bodies `from..to` of the ordering, for cells that did not split. Empty otherwise.
+    from: u64
+    to: u64
+}
+
+priv struct Tree {
+    cells: Vec<Cell>
+    order: Vec<u64>
+    scratch: Vec<u64>
+}
+
+priv fn octant(p: math.DVec3, center: math.DVec3) -> u64 {
+    let x: u64 = if p.x >= center.x { 1 } else { 0 }
+    let y: u64 = if p.y >= center.y { 2 } else { 0 }
+    let z: u64 = if p.z >= center.z { 4 } else { 0 }
+    x + y + z
+}
+
+priv fn Tree.add(mut t: Tree, mass: [f64], pos: [math.DVec3], from: u64, to: u64, center: math.DVec3, size: f64, depth: u64) {
+    let total: f64 = 0.0
+    let moment = math.DVec3.ZERO
+    for k in from..to {
+        let i = t.order[k]
+        total += mass[i]
+        // Relative to the cell, so that a far-off origin costs no precision.
+        moment = moment.add(pos[i].sub(center).scale(mass[i]))
+    }
+    let me = t.cells.len()
+    let leaf = to - from <= LEAF || depth == MAX_DEPTH
+    t.cells.push(Cell {
+        center_of_mass: if total > 0.0 { center.add(moment.scale(1.0 / total)) } else { center },
+        mass: total,
+        size,
+        skip: 0,
+        from: if leaf { from } else { 0 },
+        to: if leaf { to } else { 0 },
+    })
+    if !leaf {
+        // Counting sort of the bodies by octant.
+        let start: [u64; 9] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        for k in from..to {
+            t.scratch[k] = t.order[k]
+            start[octant(pos[t.order[k]], center) + 1] += 1
+        }
+        for o in 0..8u64 { start[o + 1] += start[o] }
+        let at = start
+        for k in from..to {
+            let i = t.scratch[k]
+            let o = octant(pos[i], center)
+            t.order[from + at[o]] = i
+            at[o] += 1
+        }
+        let q = 0.25 * size
+        for o in 0..8u64 {
+            if start[o] == start[o + 1] { continue }
+            let shift = math.DVec3.new(
+                if o % 2 == 1 { q } else { -q },
+                if o / 2 % 2 == 1 { q } else { -q },
+                if o / 4 == 1 { q } else { -q },
+            )
+            t.add(mass, pos, from + start[o], from + start[o + 1], center.add(shift), 0.5 * size, depth + 1)
+        }
+    }
+    t.cells[me].skip = t.cells.len()
+}
+
+/// Writes the acceleration of every body into `acc`. A cell of side `s` at distance `d` acts as
+/// one mass when `s / d < angle`.
+priv fn accelerate_tree(mass: [f64], pos: [math.DVec3], g: f64, eps2: f64, angle: f64, mut acc: Vec<math.DVec3>) {
+    let n = mass.len()
+    let lo = pos[0]
+    let hi = pos[0]
+    for p in pos {
+        lo = lo.min(p)
+        hi = hi.max(p)
+    }
+    let span = hi.sub(lo)
+    let size = std.f64.max(span.x, std.f64.max(span.y, span.z))
+    let tree = Tree { cells: [], order: [i for i in 0..n], scratch: Vec.filled<u64>(n, 0) }
+    tree.add(mass, pos, 0, n, lo.add(hi).scale(0.5), size, 0)
+    let open = 1.0 / (angle * angle)
+    for i in 0..n {
+        let here = pos[i]
+        let a = math.DVec3.ZERO
+        let c: u64 = 0
+        while c < tree.cells.len() {
+            let d = tree.cells[c].center_of_mass.sub(here)
+            let d2 = d.length_sq()
+            let side = tree.cells[c].size
+            if side * side * open < d2 {
+                let r2 = d2 + eps2
+                a = a.add(d.scale(g * tree.cells[c].mass / (r2 * std.f64.sqrt(r2))))
+                c = tree.cells[c].skip
+                continue
+            }
+            for k in tree.cells[c].from..tree.cells[c].to {
+                let j = tree.order[k]
+                if j == i { continue }
+                let e = pos[j].sub(here)
+                let r2 = e.length_sq() + eps2
+                a = a.add(e.scale(g * mass[j] / (r2 * std.f64.sqrt(r2))))
+            }
+            c += 1
+        }
+        acc[i] = a
+    }
+}

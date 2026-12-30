@@ -42,7 +42,7 @@ tool's result into the next.
 | --- | --- |
 | `ichor.ode` | RK4 and adaptive Dormand-Prince 5(4) for any system of equations |
 | `ichor.mechanics` | Projectiles with drag, damped oscillators, pendulums at any amplitude |
-| `ichor.gravity` | N-body simulation (Verlet, fourth-order Yoshida), exact two-body orbits |
+| `ichor.gravity` | N-body simulation (Verlet, fourth-order Yoshida, optional Barnes-Hut tree), exact two-body orbits |
 | `ichor.rigid` | Rigid-body rotation and motion |
 | `ichor.charged` | Charged particles in electric and magnetic fields (Boris method) |
 | `ichor.contact` | Sphere, plane and box contacts, time of impact, broad phase |
