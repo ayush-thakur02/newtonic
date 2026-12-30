@@ -1,0 +1,146 @@
+/// Point-particle mechanics: projectiles, oscillators and pendulums.
+///
+/// Projectiles move in a vertical plane with `x` horizontal and
+/// `y` up, and launch angles are measured from the horizontal in radians.
+namespace ichor.mechanics
+
+/// Where and how a projectile comes back to the height it left from.
+@derive(Copy)
+pub struct Flight {
+    /// Time of flight, s.
+    pub time: f64
+    /// Horizontal distance covered, m.
+    pub range: f64
+    /// Highest point above the launch height, m.
+    pub apex: f64
+    /// Speed on return, m/s.
+    pub impact_speed: f64
+}
+
+priv fn check_launch(speed: f64, angle: f64, g: f64) fails { ichor.Error } {
+    ichor.require_nonnegative("speed", speed)?
+    ichor.require_positive("gravity", g)?
+    if !(angle >= 0.0 && angle <= std.f64.HALF_PI) {
+        fail ichor.Error.invalid("angle", "must be between 0 and pi/2 radians")
+    }
+}
+
+/// Flight over level ground without air: `R = v^2 sin(2 angle) / g`.
+pub fn projectile(speed: f64, angle: f64, g: f64) -> Flight fails { ichor.Error } {
+    check_launch(speed, angle, g)?
+    let vy = speed * std.f64.sin(angle)
+    let time = 2.0 * vy / g
+    Flight { time, range: speed * std.f64.cos(angle) * time, apex: vy * vy / (2.0 * g), impact_speed: speed }
+}
+
+priv fn drag_rhs(y: [f64], mut dy: [f64], g: f64, k: f64) {
+    let v = std.f64.hypot(y[2], y[3])
+    dy[0] = y[2]
+    dy[1] = y[3]
+    dy[2] = -k * v * y[2]
+    dy[3] = -g - k * v * y[3]
+}
+
+/// Flight over level ground with quadratic air drag `a = -k |v| v`, where
+/// `k = rho Cd A / (2 m)` in 1/m. Integrated with RK4; the apex and the landing are located by
+/// bisecting the step that contains them.
+pub fn projectile_drag(speed: f64, angle: f64, g: f64, k: f64) -> Flight fails { ichor.Error } {
+    check_launch(speed, angle, g)?
+    ichor.require_nonnegative("drag", k)?
+    let vacuum = projectile(speed, angle, g)?
+    if vacuum.time == 0.0 { return vacuum }
+    // Drag only shortens the flight, so the vacuum time bounds it. The step also resolves the
+    // drag time scale 1 / (k v), which is the short one for light, fast bodies.
+    let steps = std.f64.ceil(std.f64.max(2000.0, 40.0 * k * speed * vacuum.time))
+    if steps > 5e6 { fail ichor.Error.invalid("drag", "too stiff for this speed: drag * speed * flight time is above 1.25e5") }
+    let h = vacuum.time / steps
+    let y: Vec<f64> = [0.0, 0.0, speed * std.f64.cos(angle), speed * std.f64.sin(angle)]
+    let apex = locate(mut y, h, g, k, 3)?
+    let top = y[1]
+    let landing = locate(mut y, h, g, k, 1)?
+    Flight { time: apex + landing, range: y[0], apex: top, impact_speed: std.f64.hypot(y[2], y[3]) }
+}
+
+/// Advances `y` until component `c` falls to zero and returns the time that took.
+priv fn locate(mut y: Vec<f64>, h: f64, g: f64, k: f64, c: u64) -> f64 fails { ichor.Error } {
+    let t: f64 = 0.0
+    loop {
+        let trial = y.clone()
+        ichor.ode.rk4(mut trial, 0.0, h, 1) { _, s, ds => drag_rhs(s, mut ds, g, k) }?
+        if trial[c] > 0.0 {
+            y = move trial
+            t += h
+            continue
+        }
+        let lo: f64 = 0.0
+        let hi = h
+        for _ in 0..60 {
+            let mid = 0.5 * (lo + hi)
+            let at_mid = y.clone()
+            ichor.ode.rk4(mut at_mid, 0.0, mid, 1) { _, s, ds => drag_rhs(s, mut ds, g, k) }?
+            if at_mid[c] > 0.0 { lo = mid } else { hi = mid }
+        }
+        ichor.ode.rk4(mut y, 0.0, hi, 1) { _, s, ds => drag_rhs(s, mut ds, g, k) }?
+        return t + hi
+    }
+}
+
+/// Position and velocity of an oscillator.
+@derive(Copy)
+pub struct Motion {
+    pub x: f64
+    pub v: f64
+}
+
+/// The exact state at time `t` of `x'' + 2 zeta omega x' + omega^2 x = 0`.
+/// Handles the underdamped, critical and overdamped regimes, and is continuous across them.
+pub fn damped_oscillator(x0: f64, v0: f64, omega: f64, zeta: f64, t: f64) -> Motion fails { ichor.Error } {
+    ichor.require_finite("x0", x0)?
+    ichor.require_finite("v0", v0)?
+    ichor.require_positive("omega", omega)?
+    ichor.require_nonnegative("zeta", zeta)?
+    ichor.require_nonnegative("t", t)?
+    let b = zeta * omega
+    // x = e^(-bt) (x0 C + (v0 + b x0) S), with S = sin(wt)/w or sinh(wt)/w.
+    let q = (1.0 - zeta) * (1.0 + zeta)
+    let w = omega * std.f64.sqrt(q.abs())
+    let wt = w * t
+    let decay = std.f64.exp(-b * t)
+    // Scaled by the decay so that neither factor overflows on its own.
+    let c: f64 = 0.0
+    let s: f64 = 0.0
+    if wt < 1e-4 {
+        let sign = if q < 0.0 { 1.0 } else { -1.0 }
+        c = decay * (1.0 + sign * wt * wt / 2.0)
+        s = decay * t * (1.0 + sign * wt * wt / 6.0)
+    } else if q > 0.0 {
+        c = decay * std.f64.cos(wt)
+        s = decay * std.f64.sin(wt) / w
+    } else {
+        // b - w = omega^2 / (b + w) without cancellation at large zeta.
+        let slow = std.f64.exp(-(omega * omega / (b + w)) * t)
+        let fast = std.f64.exp(-(b + w) * t)
+        c = 0.5 * (slow + fast)
+        s = 0.5 * (slow - fast) / w
+    }
+    Motion { x: x0 * c + (v0 + b * x0) * s, v: v0 * c - (b * v0 + omega * omega * x0) * s }
+}
+
+/// The exact period of a rigid pendulum of length `length` released at rest from `amplitude`
+/// radians, `T = 2 pi sqrt(L/g) / agm(1, cos(amplitude/2))`.
+pub fn pendulum_period(length: f64, amplitude: f64, g: f64) -> f64 fails { ichor.Error } {
+    ichor.require_positive("length", length)?
+    ichor.require_positive("gravity", g)?
+    if !(amplitude.abs() < std.f64.PI) {
+        fail ichor.Error.invalid("amplitude", "must be strictly between -pi and pi radians")
+    }
+    let a: f64 = 1.0
+    let b = std.f64.cos(0.5 * amplitude)
+    // Quadratic convergence: even an amplitude one ulp below pi settles in under ten rounds.
+    for _ in 0..12 {
+        let mean = 0.5 * (a + b)
+        b = std.f64.sqrt(a * b)
+        a = mean
+    }
+    std.f64.TAU * std.f64.sqrt(length / g) / a
+}
