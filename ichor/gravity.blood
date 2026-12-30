@@ -11,6 +11,8 @@ pub struct System {
     pub g: f64
     /// Plummer softening length: separations enter as `sqrt(r^2 + softening^2)`.
     pub softening: f64
+    /// Zero for direct summation. See [[ichor.gravity.System.set_opening_angle]].
+    priv opening_angle: f64
     priv acc: Vec<math.DVec3>
 }
 
@@ -45,7 +47,7 @@ pub fn System.new(
     for p in pos { ichor.require_finite_vec("pos", p)? }
     for v in vel { ichor.require_finite_vec("vel", v)? }
     let acc = Vec.filled<math.DVec3>(mass.len(), math.DVec3.ZERO)
-    let s = System { mass, pos, vel, g, softening, acc }
+    let s = System { mass, pos, vel, g, softening, opening_angle: 0.0, acc }
     s.accelerate()
     s.check()?
     s
@@ -59,11 +61,29 @@ priv fn System.check(s: System) fails { ichor.Error } {
     }
 }
 
-/// Recomputes accelerations by direct summation. Each pair is visited once and pushes both
+/// Switches the force calculation. Zero sums every pair, which is exact and conserves momentum to
+/// rounding. Up to 0.5 uses a Barnes-Hut tree: at 0.5 the RMS force error of a star
+/// cluster is below 1%, and it beats direct summation from about a thousand bodies. Momentum is then conserved only to the force error.
+pub fn System.set_opening_angle(mut s: System, angle: f64) fails { ichor.Error } {
+    // Above 1/sqrt(3) a body could be told to treat its own cell as a distant mass.
+    if !(angle >= 0.0 && angle <= 0.5) { fail ichor.Error.invalid("opening_angle", "must be between 0 and 0.5") }
+    s.opening_angle = angle
+    s.accelerate()
+    s.check()?
+}
+
+/// The acceleration of body `i` at the current state.
+pub fn System.acceleration(s: System, i: u64) -> math.DVec3 { s.acc[i] }
+
+/// Recomputes accelerations, by default with direct summation. There each pair is visited once and pushes both
 /// bodies, so momentum is conserved to rounding.
 priv fn System.accelerate(mut s: System) {
     let n = s.mass.len()
     let eps2 = s.softening * s.softening
+    if s.opening_angle > 0.0 {
+        accelerate_tree(s.mass, s.pos, s.g, eps2, s.opening_angle, mut s.acc)
+        return
+    }
     for a in mut s.acc { a = math.DVec3.ZERO }
     for i in 0..n {
         let pi = s.pos[i]

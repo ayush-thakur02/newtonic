@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 - `ichor.charged`: charged particles in electric and magnetic fields, and the `charged_particle` tool.
 - `ichor.world`: fast impacts are timed exactly, so balls no longer pass through each other at long
   steps. `World.max_impacts` bounds the work.
+- `ichor.gravity`: `System.set_opening_angle` switches large systems to a Barnes-Hut tree, and
+  `System.acceleration` reads one body's acceleration.
 
 ## 0.1.0
 

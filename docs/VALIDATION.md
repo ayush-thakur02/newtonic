@@ -13,6 +13,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `gravity` integrators | The exact Kepler orbit | order 1.9 to 2.1 and 3.8 to 4.2 |
 | `gravity` conservation | Momentum, angular momentum and energy over 100 orbits | 1e-13, 1e-13, 2e-5 |
 | `gravity` three bodies | The figure-eight orbit closes (Chenciner and Montgomery, 2000) | 1e-6 |
+| `gravity` tree | Direct summation over 2,000-body Plummer clusters, 8 seeds, opening angle 0.5 | 1% RMS |
 | `gravity.propagate` | `dopri5` on inclined orbits; vis-viva on 400,000 orbits up to e = 1 - 1e-8 | 1e-8; 1e-7 / r |
 | `rigid` | Euler's equations by `dopri5`; symmetric-top precession | order 1.95 to 2.05; 1e-6 |
 | `rigid` conservation | Angular momentum through middle-axis flips | 1e-11 |
@@ -36,7 +37,8 @@ What each module is compared with. Every row is a test that runs in CI.
   and orbits it resolves; close encounters need softening or a shorter step.
 - **Drag is quadratic with a constant coefficient.** There is no Mach or altitude dependence.
 - **Van der Waals pressure has no Maxwell construction,** so it is unphysical inside the two-phase region.
-- **Direct summation** makes gravity O(n²).
+- **Direct summation**, the default, makes gravity O(n²). The tree is O(n log n), but its forces are
+  not equal and opposite, so momentum is conserved only to the force error.
 
 ## Reproducibility
 

@@ -33,6 +33,34 @@ pub fn bench_nbody_1000(mut b: std.perf.Bencher) -> u64 {
     s.pos[0].x.to_bits()
 }
 
+/// The step of [[ichor_bench.cloud]] with a tree at opening angle 0.5.
+priv fn tree_step(mut b: std.perf.Bencher, n: u64) -> u64 {
+    let s = cloud(n) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    s.set_opening_angle(0.5) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    while b.step() {
+        s.run(1e-5, 1, .Verlet) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    }
+    s.pos[0].x.to_bits()
+}
+
+/// One Verlet step of 1000 bodies on the tree.
+pub fn bench_nbody_tree_1000(mut b: std.perf.Bencher) -> u64 { tree_step(mut b, 1000) }
+
+/// One Verlet step of 2000 bodies on the tree.
+pub fn bench_nbody_tree_2000(mut b: std.perf.Bencher) -> u64 { tree_step(mut b, 2000) }
+
+/// One Verlet step of 10000 bodies on the tree.
+pub fn bench_nbody_tree_10000(mut b: std.perf.Bencher) -> u64 { tree_step(mut b, 10_000) }
+
+/// One Verlet step of 2000 bodies by direct summation.
+pub fn bench_nbody_2000(mut b: std.perf.Bencher) -> u64 {
+    let s = cloud(2000) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    while b.step() {
+        s.run(1e-5, 1, .Verlet) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    }
+    s.pos[0].x.to_bits()
+}
+
 /// Broad phase over 1000 boxes in a cube with sides of ten box widths.
 pub fn bench_broad_phase_1000(mut b: std.perf.Bencher) -> u64 {
     let rng = std.rand.seeded(7)

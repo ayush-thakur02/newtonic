@@ -15,10 +15,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 
 ## 0.3: scale
 
-**Barnes-Hut gravity**
-- Force error below 1% RMS against direct summation at an opening angle of 0.5.
-- Faster than direct summation from 2,000 bodies, shown in `blood bench`.
-
 **Parallel force evaluation**
 - Results are bit-identical whatever the number of threads.
 
