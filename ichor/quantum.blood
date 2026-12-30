@@ -171,6 +171,14 @@ pub fn transmission(slabs: [Slab], beyond: f64, energy: f64, mass: f64) -> f64 f
         b = e * b0 + f * d
         c = g * a0 + e * c
         d = g * b0 + e * d
+        // Many layers can grow the matrix without end, so its size joins the exponent too.
+        let size = std.f64.max(std.f64.max(a.abs(), b.abs()), std.f64.max(c.abs(), d.abs()))
+        ichor.require_positive("slabs[$i]", size)?
+        shrink += std.f64.ln(size)
+        a /= size
+        b /= size
+        c /= size
+        d /= size
     }
     let k = k2 / k1
     let x = k * b - c

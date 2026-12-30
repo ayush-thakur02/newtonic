@@ -95,6 +95,24 @@ test "a thick barrier passes almost nothing, and a double barrier resonates" {
     assert barrier(EV, 5e-10, 0.2 * EV) < 0.1
 }
 
+test "a crystal of thousands of layers follows Kronig and Penney" {
+    let cells: u64 = 5000
+    let w = 1e-10
+    let crystal: Vec<Slab> = [Slab { potential: if i % 2 == 0 { 0.0 } else { EV }, width: w } for i in 0..2 * cells]
+    // Below the lowest band nothing gets through.
+    let gap = transmission(crystal, 0.0, 0.3 * EV, ME)?
+    assert gap >= 0.0 && gap < 1e-100
+    // Inside it, N cells pass 1 / (1 + (1 / T1 - 1) sin(N q)^2 / sin(q)^2), with q the phase per cell.
+    let e = 0.6
+    let k = std.f64.sqrt(2.0 * ME * e * EV) / HBAR
+    let d = std.f64.sqrt(2.0 * ME * (1.0 - e) * EV) / HBAR
+    let c = std.f64.cos(k * w) * std.f64.cosh(d * w) + (d * d - k * k) / (2.0 * k * d) * std.f64.sin(k * w) * std.f64.sinh(d * w)
+    let q = std.f64.acos(c)
+    let ratio = std.f64.sin(cells.to_f64() * q) / std.f64.sin(q)
+    let want = 1.0 / (1.0 + (1.0 / barrier(EV, w, e * EV) - 1.0) * ratio * ratio)
+    assert ichor.testing.close(transmission(crystal, 0.0, e * EV, ME)?, want, 1e-8)
+}
+
 test "a free packet moves at p / m and spreads as the textbook says" {
     let dx = 5e-11
     let k = 2e9
