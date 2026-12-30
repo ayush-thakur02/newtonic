@@ -31,10 +31,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 **Waves and fields**
 - 1D and 2D wave equation, second-order convergence, and energy conserved to rounding in 1D.
 
-**Charged particles**
-- Boris integrator. The gyroradius matches `m v / (q B)`, and speed stays constant in a pure magnetic
-  field to rounding.
-
 **Stiff systems**
 - An implicit solver that handles Robertson's problem to published accuracy.
 

@@ -14,7 +14,7 @@ math (Blood)        f64 vectors, matrices, quaternions
 | --- | --- |
 | `ichor/error.blood`, `constants.blood`, `testing.blood` | Shared error type and checks, CODATA constants, comparison helpers |
 | `ichor/ode.blood` | General initial-value solvers |
-| `ichor/mechanics.blood`, `gravity.blood`, `rigid.blood` | Particles, orbits, rotation |
+| `ichor/mechanics.blood`, `gravity.blood`, `rigid.blood`, `charged.blood` | Particles, orbits, rotation, charges |
 | `ichor/contact.blood`, `world.blood` | Collision geometry; time stepping with contacts |
 | `ichor/thermo.blood` | Gases, radiation, conduction |
 | `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |

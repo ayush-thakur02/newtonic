@@ -16,6 +16,8 @@ What each module is compared with. Every row is a test that runs in CI.
 | `gravity.propagate` | `dopri5` on inclined orbits; vis-viva on 400,000 orbits up to e = 1 - 1e-8 | 1e-8; 1e-7 / r |
 | `rigid` | Euler's equations by `dopri5`; symmetric-top precession | order 1.95 to 2.05; 1e-6 |
 | `rigid` conservation | Angular momentum through middle-axis flips | 1e-11 |
+| `charged` | Gyroradius m v / (q B); the crossed-field cycloid; `dopri5` in varying fields | 1e-5; order 1.95 to 2.05; 1e-7 |
+| `charged` conservation | Speed in a magnetic field, at any step size | 1e-12 |
 | `contact` | Brute force for the broad phase; distance at the time of impact | equal; 1e-12 |
 | `world` impacts | One-dimensional impact formula; right-angle elastic scattering | 1e-12 |
 | `world` friction | A sliding ball ends up rolling at 5/7 of its speed | 1e-9 |

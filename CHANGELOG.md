@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may break APIs.
 
+## Unreleased
+
+- `ichor.charged`: charged particles in electric and magnetic fields, and the `charged_particle` tool.
+
 ## 0.1.0
 
 First release.
