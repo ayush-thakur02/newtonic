@@ -53,9 +53,9 @@ What each module is compared with. Every row is a test that runs in CI.
 - **Direct summation**, the default, makes gravity O(n²). The tree is O(n log n), but its forces are
   not equal and opposite, so momentum is conserved only to the force error.
 - **`radau5` solves dense equations,** so its cost grows as the cube of the number of unknowns. It suits
-  tens of unknowns, not thousands. Its Jacobian comes from finite differences, so near an equilibrium
-  of enormous opposing rates rounding keeps the steps short, and a long run may fail with
-  `NotConverged`.
+  tens of unknowns, not thousands. Near an equilibrium of enormous opposing rates its steps can stay
+  short, and a long run may fail with `NotConverged`. An exact Jacobian does not cure that, so the
+  likely cause is rounding in the rates themselves.
 
 ## Reproducibility
 
