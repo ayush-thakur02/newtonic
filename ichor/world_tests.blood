@@ -115,3 +115,18 @@ test "the world refuses impossible materials and bodies" {
     let v = World { balls: [Ball { mass: 0.0, radius: 1.0, pos: math.DVec3.ZERO }] }
     assert (try v.run(1e-3, 1)).is_err()
 }
+
+test "one solver sweep stops a gripping ball's slip exactly" {
+    // With a single sweep, a wrong tangential mass cannot hide behind convergence.
+    let w = World {
+        balls: [Ball { mass: 3.0, radius: 0.2, pos: at(0.0, 0.2, 0.0), vel: at(7.0, -1.0, 0.0) }],
+        planes: [floor()],
+        restitution: 0.0,
+        friction: 10.0,
+        iterations: 1,
+    }
+    assert w.run(1e-3, 1)? == 1
+    assert ichor.testing.close(w.balls[0].vel.x, 5.0, 1e-13)
+    assert w.balls[0].vel.y.abs() < 1e-13
+    assert ichor.testing.close(w.balls[0].omega.z, -25.0, 1e-13)
+}
