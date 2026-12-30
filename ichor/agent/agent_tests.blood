@@ -20,7 +20,7 @@ priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
 
 test "every tool runs its example, returns exactly its outputs and repeats itself" {
     let all = tools()
-    assert all.len() == 19
+    assert all.len() == 21
     for tool in all {
         let result = run(tool.name, tool.example)?
         let .Object { keys, .. } = result else { assert false; return }
@@ -76,6 +76,15 @@ test "too much work is refused before it starts" {
         balls.push("{\"mass\":1,\"radius\":0.1,\"position\":[$i,0,0]}")
     }
     assert refused_at("simulate_balls", "{\"balls\":[$balls],\"dt\":0.001,\"steps\":1000000}")? == "steps"
+    assert refused_at("vibrating_string", r#"{"displacement":[0,1,0],"length":1,"speed":1,"time":1e9}"#)? == "time"
+}
+
+test "a string rings at its fundamental frequency" {
+    // 0.65 m at 143 m/s sounds at 110 Hz, so after half a period the shape is inverted.
+    let r = run("vibrating_string", r#"{"displacement":[0,0.001,0.002,0.001,0],"length":0.65,"speed":143,"time":0.004545454545454545}"#)?
+    let .Some(u) = r.get_view("displacement") else { assert false; return }
+    let .Some(middle) = u.at_view(2) else { assert false; return }
+    assert ichor.testing.close(middle.as_f64() ?? 0.0, -0.002, 1e-12)
 }
 
 test "an overflowing result is an error and never null" {

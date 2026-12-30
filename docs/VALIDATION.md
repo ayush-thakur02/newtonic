@@ -28,6 +28,9 @@ What each module is compared with. Every row is a test that runs in CI.
 | `thermo` radiation | Planck's law integrated to σT⁴ | 1e-9 |
 | `thermo` molecular speeds | Moments of the Maxwell-Boltzmann density | 1e-9 |
 | `thermo.Rod` | Decay of a sine mode; heat kept by an insulated rod | order 1.95 to 2.05; 1e-11 |
+| `waves` strings | d'Alembert: any shape returns inverted after one crossing and restored after two | 1e-12 |
+| `waves` standing modes | Closed form in one and two dimensions | order 1.95 to 2.05 |
+| `waves` energy | Discrete energy of rough shapes over 20,000 steps; textbook energy of a mode | 1e-12; 1e-5 |
 
 ## Known limits
 

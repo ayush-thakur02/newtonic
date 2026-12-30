@@ -20,9 +20,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 
 ## 0.4: more physics
 
-**Waves and fields**
-- 1D and 2D wave equation, second-order convergence, and energy conserved to rounding in 1D.
-
 **Stiff systems**
 - An implicit solver that handles Robertson's problem to published accuracy.
 

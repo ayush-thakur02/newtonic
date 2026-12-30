@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
   steps. `World.max_impacts` bounds the work.
 - `ichor.gravity`: `System.set_opening_angle` switches large systems to a Barnes-Hut tree, and
   `System.acceleration` reads one body's acceleration.
+- `ichor.waves`: strings and rectangular membranes, and the `vibrating_string` and
+  `vibrating_membrane` tools.
 
 ## 0.1.0
 

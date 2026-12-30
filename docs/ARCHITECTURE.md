@@ -17,6 +17,7 @@ math (Blood)        f64 vectors, matrices, quaternions
 | `ichor/mechanics.blood`, `gravity.blood`, `barnes_hut.blood`, `rigid.blood`, `charged.blood` | Particles, orbits, rotation, charges |
 | `ichor/contact.blood`, `world.blood` | Collision geometry; time stepping with contacts |
 | `ichor/thermo.blood` | Gases, radiation, conduction |
+| `ichor/waves.blood` | Strings and membranes |
 | `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 
 ## Decisions
