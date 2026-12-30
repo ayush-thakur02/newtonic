@@ -2,17 +2,6 @@
 
 Each item lists what must be true before it counts as done. Nothing here is implemented yet.
 
-## 0.2: contact beyond spheres
-
-**Oriented boxes and capsules**
-- Contacts between boxes, capsules, spheres and planes, with up to four contact points for a face.
-- A box on a slope stays put when `tan(angle) < friction` and slides at `g (sin - friction cos)` above.
-- A ten-box stack is at rest after 10 s.
-
-**Joints**
-- Distance and hinge constraints.
-- A rigid pendulum's period matches `pendulum_period` to 0.1% at an amplitude of 2 rad.
-
 ## 0.3: scale
 
 **Parallel force evaluation**

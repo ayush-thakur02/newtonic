@@ -12,6 +12,9 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 - `ichor.waves`: strings and rectangular membranes, and the `vibrating_string` and
   `vibrating_membrane` tools.
 - `ichor.ode.radau5`: an implicit fifth-order solver for stiff systems.
+- `ichor.shapes`: contacts between boxes, capsules, balls and planes.
+- `ichor.solids`: rigid bodies of those shapes with friction, stacking, pins, hinges and rods, and the
+  `simulate_solids` tool.
 - `ichor.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
 
 ## 0.1.0

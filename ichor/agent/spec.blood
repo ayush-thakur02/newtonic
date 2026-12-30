@@ -26,6 +26,10 @@ pub enum Kind {
     Planes
     /// A list of reactions: `reactants` and `products` as species indexes, and `rate`.
     Reactions
+    /// A list of balls, capsules and boxes, told apart by which sizes they have.
+    Solids
+    /// A list of joints between solids: `type`, `a`, `point`, and `b`, `axis` or `to` as needed.
+    Joints
 }
 
 /// One named argument.
@@ -62,6 +66,7 @@ pub struct Tool {
 priv const NUMBER: str = r#"{"type":"number"}"#
 priv const TRIPLE: str = r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3}"#
 
+priv const INDEX: str = r#"{"type":"integer","minimum":0}"#
 priv const SPECIES: str = r#"{"type":"array","items":{"type":"integer","minimum":0},"maxItems":4}"#
 
 priv fn object_schema(fields: [(str, str)], required: [str]) -> str {
@@ -94,6 +99,31 @@ priv fn Kind.element(kind: Kind) -> Option<str> {
         )),
         .Planes => .Some(object_schema([("point", TRIPLE), ("normal", TRIPLE)], ["point", "normal"])),
         .Reactions => .Some(object_schema([("reactants", SPECIES), ("products", SPECIES), ("rate", NUMBER)], ["reactants", "products", "rate"])),
+        .Solids => .Some(object_schema(
+            [
+                ("mass", NUMBER),
+                ("radius", NUMBER),
+                ("length", NUMBER),
+                ("size", TRIPLE),
+                ("position", TRIPLE),
+                ("rotation", TRIPLE),
+                ("velocity", TRIPLE),
+                ("angular_velocity", TRIPLE),
+                ("fixed", r#"{"type":"boolean"}"#),
+            ],
+            ["mass", "position"],
+        )),
+        .Joints => .Some(object_schema(
+            [
+                ("type", r#"{"type":"string","enum":["pin","hinge","rod"]}"#),
+                ("a", INDEX),
+                ("b", INDEX),
+                ("point", TRIPLE),
+                ("axis", TRIPLE),
+                ("to", TRIPLE),
+            ],
+            ["type", "a", "point"],
+        )),
         .Number | .Integer | .Vec3 | .End => .None,
     }
 }
@@ -105,7 +135,7 @@ priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> s
         .Integer => r#"{"type":"integer","minimum":0"#,
         .Vec3 => r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3"#,
         .End => r#"{"type":"string","enum":["fixed","insulated"]"#,
-        .Numbers | .Bodies | .Balls | .Planes | .Reactions => {
+        .Numbers | .Bodies | .Balls | .Planes | .Reactions | .Solids | .Joints => {
             let element = kind.element() ?? NUMBER.clone()
             joined(r#"{"type":"array","items":"#, element)
         }

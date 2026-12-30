@@ -26,6 +26,10 @@ What each module is compared with. Every row is a test that runs in CI.
 | `world` friction | A sliding ball ends up rolling at 5/7 of its speed | 1e-9 |
 | `world` bounce | Rebound height e²h at `dt` = 1e-4; a fast bounce at `dt` = 0.15 | 2e-3; 1e-7 |
 | `world` fast impacts | Closed-form impulse at 100 radii per step; a line of balls; a gas at 10 radii per step | 1e-6; 1e-9; no overlaps |
+| `shapes` | Volumes sampled for overlap; the depth is the shortest way out over random directions; capsule inertia summed by slices | 1% of the thickness; 1e-8 |
+| `solids` friction | Sliding at g (sin θ - μ cos θ); tipping at width / height; rolling at g sin θ / (1 + I / m r²) | 0.2% |
+| `solids` stacking | Ten boxes at rest after 10 s | 1e-3 m/s |
+| `solids` joints | Exact pendulum period at 2 rad; Lagrange's equations for a double pendulum of boxes | 0.1%, order above 1.9; 1e-4 m |
 | `thermo` van der Waals | CO₂ critical point as measured; flatness at the critical point | 0.2% and 0.5%; 1e-8 |
 | `thermo` radiation | Planck's law integrated to σT⁴ | 1e-9 |
 | `thermo` molecular speeds | Moments of the Maxwell-Boltzmann density | 1e-9 |
@@ -39,6 +43,9 @@ What each module is compared with. Every row is a test that runs in CI.
 
 - **Slow contacts are timed to first order.** An impact that closes less than 1/50 of a radius per step
   is found at the end of the step. Faster ones are timed exactly. Shorten `dt` for rolling and stacks.
+- **`solids` checks contacts once a step.** Something that moves further than its own thickness in one
+  step can pass through a thin solid. `world` times the impacts of balls exactly.
+- **Tall stacks settle slowly.** Ten boxes still sway at under 1 mm/s after 10 s with 20 sweeps a step.
 - **Energy with symplectic integrators oscillates** instead of drifting. That holds for a fixed `dt`
   and orbits it resolves; close encounters need softening or a shorter step.
 - **Drag is quadratic with a constant coefficient.** There is no Mach or altitude dependence.
