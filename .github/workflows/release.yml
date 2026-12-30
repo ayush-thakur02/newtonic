@@ -30,15 +30,15 @@ jobs:
       - run: blood pkg fetch
       - run: blood check
       - run: blood test
-      - run: blood build ichor_cli.main -o dist/ichor
+      - run: blood build newtonic_cli.main -o dist/newtonic
       - name: The tag must match the binary's version
-        run: test "$(dist/ichor --version)" = "ichor ${GITHUB_REF_NAME#v}"
+        run: test "$(dist/newtonic --version)" = "newtonic ${GITHUB_REF_NAME#v}"
       - name: Pack
         run: |
           mkdir out
           cp LICENSE THIRD-PARTY.md dist/
-          name="ichor-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz"
-          tar -czf "out/$name" -C dist ichor LICENSE THIRD-PARTY.md
+          name="newtonic-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz"
+          tar -czf "out/$name" -C dist newtonic LICENSE THIRD-PARTY.md
           (cd out && sha256sum "$name" > SHA256SUMS.txt)
           cp CHANGELOG.md out/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -60,4 +60,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS.txt --verify-tag --title "Ichor ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+        run: gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS.txt --verify-tag --title "Newtonic ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md

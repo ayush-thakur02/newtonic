@@ -1,0 +1,61 @@
+namespace newtonic.gravity
+
+/// A Plummer sphere: the standard dense-core model of a star cluster, with total mass 1.
+priv fn cluster(n: u64, seed: u64, offset: f64) -> System fails { newtonic.Error } {
+    let rng = std.rand.seeded(seed)
+    let pos: Vec<math.DVec3> = []
+    let mass: Vec<f64> = []
+    for _ in 0..n {
+        let r = 1.0 / std.f64.sqrt(std.f64.pow(rng.range_f64(0.01, 0.99), -2.0 / 3.0) - 1.0)
+        let direction = math.DVec3.new(rng.normal(), rng.normal(), rng.normal()).normalize_or_zero()
+        pos.push(direction.scale(r).add(math.DVec3.splat(offset)))
+        mass.push(rng.range_f64(0.5, 1.5) / n.to_f64())
+    }
+    System.new(move mass, move pos, Vec.filled<math.DVec3>(n, math.DVec3.ZERO), 1.0, 0.01)?
+}
+
+priv fn rms_error(n: u64, seed: u64, offset: f64, angle: f64) -> f64 fails { newtonic.Error } {
+    let s = cluster(n, seed, offset)?
+    let exact: Vec<math.DVec3> = [s.acceleration(i) for i in 0..n]
+    s.set_opening_angle(angle)?
+    let sum: f64 = 0.0
+    for i in 0..n {
+        let miss = s.acceleration(i).distance(exact[i]) / exact[i].length()
+        sum += miss * miss
+    }
+    std.f64.sqrt(sum / n.to_f64())
+}
+
+test "tree forces stay within one percent RMS and improve as the angle shrinks" (seed: u64) {
+    let wide = rms_error(2000, seed, 0.0, 0.5)?
+    let narrow = rms_error(2000, seed, 0.0, 0.25)?
+    assert wide < 0.01
+    assert narrow < 0.4 * wide
+    // Zero error would mean that the tree never approximated anything.
+    assert narrow > 1e-6
+}
+
+test "a cluster far from the origin is as accurate" {
+    assert rms_error(1000, 3, 1e6, 0.5)? < 0.01
+}
+
+test "a tiny angle reproduces direct summation" {
+    assert rms_error(500, 1, 0.0, 1e-9)? < 1e-12
+}
+
+test "a cluster evolves with little energy error on the tree" {
+    let s = cluster(500, 5, 0.0)?
+    let e0 = s.energy()
+    s.set_opening_angle(0.5)?
+    s.run(1e-3, 500, .Verlet)?
+    assert newtonic.testing.close(s.energy(), e0, 2e-3)
+}
+
+test "coincident bodies and bad angles are handled" {
+    let p = Vec.filled<math.DVec3>(20, math.DVec3.ONE)
+    let s = System.new(Vec.filled<f64>(20, 1.0), move p, Vec.filled<math.DVec3>(20, math.DVec3.ZERO), 1.0, 0.1)?
+    s.set_opening_angle(0.5)?
+    assert s.acceleration(0) == math.DVec3.ZERO
+    assert (try s.set_opening_angle(0.6)).is_err()
+    assert (try s.set_opening_angle(std.f64.NAN)).is_err()
+}

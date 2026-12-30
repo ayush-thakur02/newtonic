@@ -1,0 +1,163 @@
+/// Small-amplitude waves on strings and membranes, `u_tt = c^2 laplacian(u)`, with fixed edges.
+namespace newtonic.waves
+
+/// A string (`ny == 1`) or a rectangular membrane, sampled at evenly spaced points, edges included.
+/// Point `(i, j)` is at index `j * nx + i`. Edges stay where they start.
+pub struct Grid {
+    pub nx: u64
+    /// 1 for a string, 3 or more for a membrane.
+    pub ny: u64
+    /// Spacing along x, m.
+    pub dx: f64
+    /// Spacing along y, m. Unused for a string.
+    pub dy: f64
+    /// Wave speed: `sqrt(tension / density)`, m/s.
+    pub speed: f64
+    /// Displacement, m.
+    pub u: Vec<f64>
+    /// Rate of change of the displacement, m/s. Zero on the edges.
+    pub velocity: Vec<f64>
+}
+
+/// Slack for a step that is meant to sit exactly on the stability limit. Larger slack would let
+/// rounding errors grow over a million steps.
+const SLACK: f64 = 1e-14
+
+/// A string of the given length at rest in the shape `u`.
+pub fn Grid.string(move u: Vec<f64>, length: f64, speed: f64) -> Grid fails { newtonic.Error } {
+    let n = u.len()
+    if n < 3 { fail newtonic.Error.invalid("displacement", "needs at least 3 points") }
+    let dx = length / (n - 1).to_f64()
+    let g = Grid { nx: n, ny: 1, dx, dy: dx, speed, u: move u, velocity: Vec.filled<f64>(n, 0.0) }
+    g.check()?
+    g
+}
+
+/// A membrane of the given width (along x) and height (along y) at rest in the shape `u`, which
+/// lists rows of `nx` points one after another.
+pub fn Grid.membrane(move u: Vec<f64>, nx: u64, width: f64, height: f64, speed: f64) -> Grid fails { newtonic.Error } {
+    let n = u.len()
+    if nx < 3 { fail newtonic.Error.invalid("columns", "must be at least 3") }
+    if n % nx != 0 || n / nx < 3 { fail newtonic.Error.invalid("displacement", "needs 3 or more complete rows") }
+    let ny = n / nx
+    let g = Grid {
+        nx,
+        ny,
+        dx: width / (nx - 1).to_f64(),
+        dy: height / (ny - 1).to_f64(),
+        speed,
+        u: move u,
+        velocity: Vec.filled<f64>(n, 0.0),
+    }
+    g.check()?
+    g
+}
+
+priv fn Grid.on_edge(g: Grid, i: u64, j: u64) -> bool {
+    i == 0 || i + 1 == g.nx || (g.ny > 1 && (j == 0 || j + 1 == g.ny))
+}
+
+priv fn Grid.check(g: Grid) fails { newtonic.Error } {
+    if g.nx < 3 || g.ny == 0 || g.ny == 2 { fail newtonic.Error.invalid("grid", "needs at least 3 points each way, or ny = 1") }
+    let n = g.nx * g.ny
+    if g.u.len() != n || g.velocity.len() != n { fail newtonic.Error.invalid("grid", "needs nx * ny displacements and velocities") }
+    newtonic.require_positive("dx", g.dx)?
+    if g.ny > 1 { newtonic.require_positive("dy", g.dy)? }
+    newtonic.require_positive("speed", g.speed)?
+    for x in g.u { newtonic.require_finite("displacement", x)? }
+    for j in 0..g.ny {
+        for i in 0..g.nx {
+            let v = g.velocity[j * g.nx + i]
+            newtonic.require_finite("velocity", v)?
+            if v != 0.0 && g.on_edge(i, j) { fail newtonic.Error.invalid("velocity", "must be zero on the edges") }
+        }
+    }
+}
+
+/// `c^2` times the five-point Laplacian (three-point for a string); zero on the edges.
+priv fn Grid.acceleration(g: Grid, mut acc: Vec<f64>) {
+    let nx = g.nx
+    let kx = g.speed * g.speed / (g.dx * g.dx)
+    if g.ny == 1 {
+        for i in 1..nx - 1 { acc[i] = kx * (g.u[i - 1] - 2.0 * g.u[i] + g.u[i + 1]) }
+        return
+    }
+    let ky = g.speed * g.speed / (g.dy * g.dy)
+    for j in 1..g.ny - 1 {
+        for i in 1..nx - 1 {
+            let k = j * nx + i
+            let twice = 2.0 * g.u[k]
+            acc[k] = kx * (g.u[k - 1] - twice + g.u[k + 1]) + ky * (g.u[k - nx] - twice + g.u[k + nx])
+        }
+    }
+}
+
+/// Highest frequency the grid carries, halved: a step is stable while `dt` times this is at most 1.
+priv fn Grid.rate(g: Grid) -> f64 {
+    if g.ny == 1 { return g.speed / g.dx }
+    let x = g.speed / g.dx
+    let y = g.speed / g.dy
+    std.f64.sqrt(x * x + y * y)
+}
+
+/// Fewest equal steps that cover `time` stably. At least 1. For a string released from rest, when
+/// `time` is a whole number of `dx / speed`, those steps are free of discretisation error.
+pub fn Grid.steps_for(g: Grid, time: f64) -> u64 fails { newtonic.Error } {
+    newtonic.require_positive("time", time)?
+    let steps = std.f64.ceil(time * g.rate() * (1.0 - SLACK))
+    if !(steps < 1e15) { fail newtonic.Error.invalid("time", "needs too many steps") }
+    std.num.max<u64>(steps.to_u64(), 1)
+}
+
+/// Advances by `steps` leapfrog steps of `dt`: second order in space and time. Fails when `dt` is
+/// above the stability limit, `dx / speed` for a string.
+pub fn Grid.run(mut g: Grid, dt: f64, steps: u64) fails { newtonic.Error } {
+    g.check()?
+    newtonic.require_positive("dt", dt)?
+    if !(dt * g.rate() <= 1.0 + 2.0 * SLACK) { fail newtonic.Error.invalid("dt", "is above the stability limit of the grid") }
+    let n = g.u.len()
+    let acc = Vec.filled<f64>(n, 0.0)
+    g.acceleration(mut acc)
+    let half = 0.5 * dt
+    for _ in 0..steps {
+        for k in 0..n {
+            g.velocity[k] += half * acc[k]
+            g.u[k] += dt * g.velocity[k]
+        }
+        g.acceleration(mut acc)
+        for k in 0..n { g.velocity[k] += half * acc[k] }
+    }
+    for k in 0..n {
+        if !(std.f64.is_finite(g.u[k]) && std.f64.is_finite(g.velocity[k])) {
+            fail newtonic.Error { kind: .NonFinite, at: "displacement", message: "the wave overflowed" }
+        }
+    }
+}
+
+/// The energy that [[newtonic.waves.Grid.run]] conserves to rounding with steps of `dt`, per unit of
+/// density (kg/m for a string, kg/m^2 for a membrane). It tends to the kinetic plus elastic energy
+/// as `dt` shrinks, which is what `dt = 0` gives.
+pub fn Grid.energy(g: Grid, dt: f64) -> f64 {
+    let acc = Vec.filled<f64>(g.u.len(), 0.0)
+    g.acceleration(mut acc)
+    let cell = if g.ny == 1 { g.dx } else { g.dx * g.dy }
+    let kx = g.speed * g.speed / (g.dx * g.dx)
+    let ky = if g.ny == 1 { 0.0 } else { g.speed * g.speed / (g.dy * g.dy) }
+    let sum: f64 = 0.0
+    for j in 0..g.ny {
+        for i in 0..g.nx {
+            let k = j * g.nx + i
+            sum += g.velocity[k] * g.velocity[k] - 0.25 * dt * dt * acc[k] * acc[k]
+            // Links between two edge points never stretch, so they are left out.
+            if i + 1 < g.nx && !(g.on_edge(i, j) && g.on_edge(i + 1, j)) {
+                let d = g.u[k + 1] - g.u[k]
+                sum += kx * d * d
+            }
+            if j + 1 < g.ny && !(g.on_edge(i, j) && g.on_edge(i, j + 1)) {
+                let d = g.u[k + g.nx] - g.u[k]
+                sum += ky * d * d
+            }
+        }
+    }
+    0.5 * cell * sum
+}

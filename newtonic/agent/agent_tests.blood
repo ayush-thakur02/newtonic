@@ -1,0 +1,238 @@
+namespace newtonic.agent
+
+priv fn run(name: str, args: str) -> std.json.Value fails { newtonic.Error, std.json.Bad } {
+    call(name, std.json.Value.parse(args)?)?
+}
+
+priv fn number_at(v: std.json.Value, key: str) -> f64 {
+    let .Some(x) = v.get_view(key) else { return std.f64.NAN }
+    x.as_f64() ?? std.f64.NAN
+}
+
+/// Where `args` is refused, or "" when it is accepted.
+priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
+    let parsed = std.json.Value.parse(args)?
+    match try call(name, parsed) {
+        .Ok(_) => "",
+        .Err(e) => e.at.clone(),
+    }
+}
+
+test "every tool runs its example, returns exactly its outputs and repeats itself" {
+    let all = tools()
+    assert all.len() == 33
+    for tool in all {
+        let result = run(tool.name, tool.example)?
+        let .Object { keys, .. } = result else { assert false; return }
+        assert keys.len() == tool.outputs.len()
+        for i in 0..keys.len() { assert keys.get(i) == tool.outputs[i].name }
+        assert (run(tool.name, tool.example)?).encode() == result.encode()
+    }
+}
+
+test "tool names are unique and safe, and schemas are valid JSON" {
+    let seen = Set.new<str>()
+    for tool in tools() {
+        assert seen.insert(tool.name.clone())
+        assert tool.name.len() <= 64
+        for c in tool.name.chars() {
+            let u: u32 = c
+            assert (u >= 97 && u <= 122) || u == 95
+        }
+        let input = std.json.Value.parse(tool.input_schema())?
+        let .Some(properties) = input.get_view("properties") else { assert false; return }
+        assert properties.len() == tool.params.len()
+        let _ = std.json.Value.parse(tool.output_schema())?
+    }
+    let parsed = std.json.Value.parse(catalog())?
+    assert parsed.len() == tools().len()
+}
+
+test "defaults are filled in and results match the library" {
+    let r = run("pendulum_period", r#"{"length":2,"amplitude":1}"#)?
+    assert number_at(r, "period") == newtonic.mechanics.pendulum_period(2.0, 1.0, newtonic.constants.G_N)?
+}
+
+test "bad arguments are refused at the argument that is wrong" {
+    assert refused_at("carnot", r#"{"hot":500}"#)? == "cold"
+    assert refused_at("carnot", r#"{"hot":500,"cold":300,"warm":400}"#)? == "warm"
+    assert refused_at("carnot", r#"{"hot":"500","cold":300}"#)? == "hot"
+    assert refused_at("carnot", r#"{"hot":500,"hot":600,"cold":300}"#)? == "hot"
+    assert refused_at("carnot", r#"[500,300]"#)? == "arguments"
+    assert refused_at("carnot", r#"{"hot":1e999,"cold":300}"#)? == "hot"
+    assert refused_at("orbit_elements", r#"{"position":[1,2],"velocity":[0,1,0],"mu":1}"#)? == "position"
+    assert refused_at("orbit_elements", r#"{"position":[1,2,null],"velocity":[0,1,0],"mu":1}"#)? == "position[2]"
+    assert refused_at("nbody", r#"{"bodies":[{"mass":1,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "bodies[0].velocity"
+    assert refused_at("nbody", r#"{"bodies":[],"dt":1,"steps":-1}"#)? == "steps"
+    assert refused_at("nbody", r#"{"bodies":[],"dt":1,"steps":2.5}"#)? == "steps"
+    assert refused_at("heat_rod", r#"{"temperature":[1,2,3],"length":1,"diffusivity":1,"left":"open","dt":1,"steps":1}"#)? == "left"
+    assert refused_at("reaction_kinetics", r#"{"concentration":[1],"reactions":[{"reactants":[0.5],"products":[],"rate":1}],"time":1}"#)? == "reactions[0].reactants[0]"
+    assert refused_at("reaction_kinetics", r#"{"concentration":[1],"reactions":[{"reactants":[0],"products":[1],"rate":1}],"time":1}"#)? == "reactions[0].products"
+    assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "solids[0]"
+    assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"radius":1,"position":[0,0,0]}],"joints":[{"type":"glue","a":0,"point":[0,0,0]}],"dt":1,"steps":1}"#)? == "joints[0].type"
+    assert refused_at("tunnelling", r#"{"potential":[1,2],"width":[1e-10],"energy":1}"#)? == "width"
+    assert refused_at("warp_drive", "{}")? == "warp_drive"
+}
+
+test "too much work is refused before it starts" {
+    let balls: str = ""
+    for i in 0..100u64 {
+        if i > 0 { balls.push(",") }
+        balls.push("{\"mass\":1,\"radius\":0.1,\"position\":[$i,0,0]}")
+    }
+    assert refused_at("simulate_balls", "{\"balls\":[$balls],\"dt\":0.001,\"steps\":1000000}")? == "steps"
+    assert refused_at("vibrating_string", r#"{"displacement":[0,1,0],"length":1,"speed":1,"time":1e9}"#)? == "time"
+}
+
+test "a string rings at its fundamental frequency" {
+    // 0.65 m at 143 m/s sounds at 110 Hz, so after half a period the shape is inverted.
+    let r = run("vibrating_string", r#"{"displacement":[0,0.001,0.002,0.001,0],"length":0.65,"speed":143,"time":0.004545454545454545}"#)?
+    let .Some(u) = r.get_view("displacement") else { assert false; return }
+    let .Some(middle) = u.at_view(2) else { assert false; return }
+    assert newtonic.testing.close(middle.as_f64() ?? 0.0, -0.002, 1e-12)
+}
+
+test "an overflowing result is an error and never null" {
+    assert refused_at("ideal_gas", r#"{"moles":1e300,"temperature":1e300,"volume":1}"#)? == "ideal_gas.pressure"
+}
+
+test "a plan feeds one tool's result into the next" {
+    // Tumble the orbit forward by exactly one period, found by the first step.
+    let state = r#""position":[7000000,0,0],"velocity":[0,7800,1000],"mu":398600441800000"#
+    let plan = "{\"steps\":[{\"id\":\"shape\",\"tool\":\"orbit_elements\",\"args\":{$state}},{\"id\":\"later\",\"tool\":\"orbit_propagate\",\"args\":{$state,\"time\":{\"$$ref\":\"shape.period\"}}},{\"id\":\"height\",\"tool\":\"ideal_gas\",\"args\":{\"moles\":1,\"temperature\":300,\"volume\":{\"$$ref\":\"later.position.0\"}}}]}"
+    let out = run_plan(std.json.Value.parse(plan)?)?
+    let .Some(later) = out.get_view("later") else { assert false; return }
+    let .Some(position) = later.get_view("position") else { assert false; return }
+    let .Some(x) = position.at_view(0) else { assert false; return }
+    assert newtonic.testing.close(x.as_f64() ?? 0.0, 7e6, 1e-9)
+    let .Some(gas) = out.get_view("height") else { assert false; return }
+    assert newtonic.testing.close(number_at(gas, "pressure"), newtonic.constants.R * 300.0 / 7e6, 1e-8)
+}
+
+/// Where `plan` is refused, or "" when it runs.
+priv fn plan_refused_at(plan: str) -> str fails { std.json.Bad } {
+    match try run_plan(std.json.Value.parse(plan)?) {
+        .Ok(_) => "",
+        .Err(e) => e.at.clone(),
+    }
+}
+
+test "broken plans name the step at fault" {
+    let good = r#"{"id":"a","tool":"carnot","args":{"hot":500,"cold":300}}"#
+    assert plan_refused_at("{\"steps\":[$good]}")? == ""
+    assert plan_refused_at("{\"steps\":[$good,$good]}")? == "steps[1].id"
+    assert plan_refused_at(r#"{"steps":[]}"#)? == "steps"
+    assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":500}}]}"#)? == "a.cold"
+    assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":{"$ref":"b.x"},"cold":1}}]}"#)? == "a.args.hot"
+    assert plan_refused_at("{\"steps\":[$good,{\"id\":\"b\",\"tool\":\"carnot\",\"args\":{\"hot\":{\"$$ref\":\"a.nope\"},\"cold\":1}}]}")? == "b.args.hot"
+}
+
+test "solids given back to the tool carry on where they stopped" {
+    let both = r#"{"solids":[{"size":[1,2,3],"mass":2,"position":[0,5,0],"rotation":[0.3,0.4,-0.2],"velocity":[1,0,0],"angular_velocity":[0.5,2,0.1]}],"dt":0.001,"steps":1000}"#
+    let half = both.replace("1000", "500")
+    let whole = run("simulate_solids", both)?
+    let first = run("simulate_solids", half)?
+    let .Some(solids) = first.get_view("solids") else { assert false; return }
+    let state = solids.encode()
+    let second = run("simulate_solids", "{\"solids\":$state,\"dt\":0.001,\"steps\":500}")?
+    assert newtonic.testing.close(number_at(second, "kinetic_energy"), number_at(whole, "kinetic_energy"), 1e-9)
+}
+
+test "every refused argument is one the tool declares" {
+    // Set each number in each example to values that make no sense, one at a time.
+    let refused: u64 = 0
+    let misnamed: str = ""
+    for tool in tools() {
+        let example = std.json.Value.parse(tool.example)?
+        for p in tool.params {
+            for wrong in ["-1", "0", "1e300", "-1e300", "1e-300", "[-1,-1,-1]", "[0,0,0]", "[1e300,1e300,1e300]"] {
+                let bad_value = std.json.Value.parse(wrong)?
+                if bad_value.is_array() != (p.kind == .Vec3 || p.kind == .Numbers) { continue }
+                let changed = std.json.object()
+                changed.push(p.name, bad_value)
+                let .Object { keys, values } = example else { assert false; return }
+                for i in 0..keys.len() {
+                    if keys.get(i) != p.name { changed.push(keys.get(i), values.get(i)) }
+                }
+                let .Err(e) = try call(tool.name, changed.finish()) else { continue }
+                if e.kind != .InvalidInput { continue }
+                refused += 1
+                let named = false
+                for q in tool.params {
+                    if e.at == q.name || e.at.starts_with("${q.name}[") { named = true }
+                }
+                if !named { misnamed.push("${tool.name}: ${p.name} at ${e.at}; ") }
+            }
+        }
+    }
+    assert misnamed == ""
+    assert refused > 150
+}
+
+test "errors inside lists name the item and the field" {
+    assert refused_at("nbody", r#"{"bodies":[{"mass":1,"position":[0,0,0],"velocity":[0,0,0]},{"mass":-1,"position":[1,0,0],"velocity":[0,0,0]}],"dt":1,"steps":1}"#)? == "bodies[1].mass"
+    assert refused_at("simulate_balls", r#"{"balls":[{"mass":1,"radius":0,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "balls[0].radius"
+    assert refused_at("simulate_balls", r#"{"balls":[],"planes":[{"point":[0,0,0],"normal":[0,0,0]}],"dt":1,"steps":1}"#)? == "planes[0].normal"
+    let solid = r#"{"solids":[{"mass":1,"size":[1,-1,1],"position":[0,0,0]}],"dt":1,"steps":1}"#
+    assert refused_at("simulate_solids", solid)? == "solids[0].size[1]"
+    let joint = r#"{"solids":[{"mass":1,"radius":1,"position":[0,0,0]}],"joints":[{"type":"pin","a":5,"point":[0,0,0]}],"dt":1,"steps":1}"#
+    assert refused_at("simulate_solids", joint)? == "joints[0].a"
+    let extra = joint.replace("5,", "0,\"to\":[1,0,0],")
+    assert refused_at("simulate_solids", extra)? == "joints[0].to"
+}
+
+test "whole numbers may be written with a decimal point or an exponent" {
+    let text = r#"{"inertia":[1,2,3],"angular_velocity":[0,1,0],"dt":0.01,"steps":100}"#
+    let plain = run("free_rotation", text)?
+    assert (run("free_rotation", text.replace("100}", "100.0}"))?).encode() == plain.encode()
+    assert (run("free_rotation", text.replace("100}", "1e2}"))?).encode() == plain.encode()
+    assert refused_at("free_rotation", text.replace("100}", "100.5}"))? == "steps"
+}
+
+test "a fixed solid stays fixed when its state is given back" {
+    let first = run("simulate_solids", r#"{"solids":[{"size":[1,1,1],"mass":2,"position":[0,5,0],"fixed":true}],"dt":0.005,"steps":200}"#)?
+    let .Some(solids) = first.get_view("solids") else { assert false; return }
+    let state = solids.encode()
+    let second = run("simulate_solids", "{\"solids\":$state,\"dt\":0.005,\"steps\":200}")?
+    let .Some(after) = second.get_view("solids") else { assert false; return }
+    assert after.encode() == state
+}
+
+test "limits are in the schemas and are enforced" {
+    let seen: u64 = 0
+    for tool in tools() {
+        for p in tool.params {
+            let many = p.kind == .Number || p.kind == .Vec3 || p.kind == .End
+            if many { continue }
+            assert p.limit.is_some()
+            seen += 1
+        }
+    }
+    assert seen > 20
+    let schema = find("simulate_solids")?.input_schema()
+    assert schema.contains("\"maxItems\":200") && schema.contains("\"maximum\":1000000")
+    let many: str = "0"
+    for _ in 0..20u64 { many.push(",0") }
+    assert refused_at("reaction_kinetics", "{\"concentration\":[$many],\"reactions\":[],\"time\":1}")? == "concentration"
+}
+
+test "a plan can neither copy nor compute without end" {
+    let zeros: str = "0"
+    for _ in 1..40_000u64 { zeros.push(",0") }
+    let refs: str = "{\"$$ref\":\"s\"}"
+    for _ in 1..100u64 { refs.push(",{\"$$ref\":\"s\"}") }
+    let big = "{\"steps\":[{\"id\":\"s\",\"tool\":\"vibrating_string\",\"args\":{\"displacement\":[$zeros],\"length\":1,\"speed\":1,\"time\":1e-6}},{\"id\":\"x\",\"tool\":\"carnot\",\"args\":{\"hot\":[$refs],\"cold\":1}}]}"
+    assert plan_refused_at(big)?.starts_with("x.args.hot[")
+    // Each step does a hundredth of a call's work, so with room for 0.025 the fourth may not start.
+    let steps: str = ""
+    for i in 0..5u64 {
+        if i > 0 { steps.push(",") }
+        steps.push("{\"id\":\"t$i\",\"tool\":\"free_rotation\",\"args\":{\"inertia\":[1,2,3],\"angular_velocity\":[1,1,1],\"dt\":1e-6,\"steps\":50000}}")
+    }
+    let long = std.json.Value.parse("{\"steps\":[$steps]}")?
+    let .Err(e) = try run_within(long, 0.025) else { assert false; return }
+    assert e.at == "steps[3]"
+    assert (try run_within(long, 0.05)).is_ok()
+    assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"nope","args":{}}]}"#)? == "steps[0].tool"
+    assert plan_refused_at("{}")? == "steps"
+}

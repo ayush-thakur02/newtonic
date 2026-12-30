@@ -4,5 +4,5 @@ Package {
     src: "."
     entry: "orbit_example.main"
     caps: [.Stdio]
-    deps: [Dep { name: "ichor", caps: [] }, Dep { name: "math", source: .Blood, caps: [] }]
+    deps: [Dep { name: "newtonic", caps: [] }, Dep { name: "math", source: .Blood, caps: [] }]
 }

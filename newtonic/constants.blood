@@ -1,0 +1,41 @@
+/// Physical constants in SI units: CODATA 2022 recommended values.
+///
+/// `C`, `H`, `K_B`, `N_A` and what derives from them alone are exact by the 2019 SI definition.
+/// `BIG_G` and `M_E` are measured, with relative standard uncertainties of 2.2e-5 and 3.1e-10.
+namespace newtonic.constants
+
+/// Speed of light in vacuum, m/s (exact).
+pub const C: f64 = 299_792_458.0
+
+/// Planck constant, J s (exact).
+pub const H: f64 = 6.626_070_15e-34
+
+/// Reduced Planck constant `H / (2 pi)`, J s (exact).
+pub const HBAR: f64 = 1.054_571_817_646_156_4e-34
+
+/// One electronvolt, J (exact).
+pub const EV: f64 = 1.602_176_634e-19
+
+/// Electron mass, kg.
+pub const M_E: f64 = 9.109_383_713_9e-31
+
+/// Boltzmann constant, J/K (exact).
+pub const K_B: f64 = 1.380_649e-23
+
+/// Avogadro constant, 1/mol (exact).
+pub const N_A: f64 = 6.022_140_76e23
+
+/// Molar gas constant `N_A * K_B`, J/(mol K) (exact).
+pub const R: f64 = 8.314_462_618_153_24
+
+/// Stefan-Boltzmann constant `2 pi^5 K_B^4 / (15 H^3 C^2)`, W/(m^2 K^4).
+pub const SIGMA: f64 = 5.670_374_419_184_43e-8
+
+/// Wien wavelength displacement constant, m K.
+pub const WIEN_B: f64 = 2.897_771_955_185_172e-3
+
+/// Newtonian constant of gravitation, m^3/(kg s^2) (6.67430(15)e-11).
+pub const BIG_G: f64 = 6.674_30e-11
+
+/// Standard acceleration of gravity, m/s^2 (exact, by convention).
+pub const G_N: f64 = 9.806_65

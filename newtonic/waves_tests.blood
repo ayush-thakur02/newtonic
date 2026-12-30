@@ -1,0 +1,112 @@
+namespace newtonic.waves
+
+priv fn largest_gap(a: [f64], b: [f64]) -> f64 {
+    let worst: f64 = 0.0
+    for i in 0..a.len() { worst = std.f64.max(worst, (a[i] - b[i]).abs()) }
+    worst
+}
+
+/// Heights in -1..1 with the edges at rest on zero.
+priv fn rough(nx: u64, ny: u64, seed: u64) -> Vec<f64> {
+    let rng = std.rand.seeded(seed)
+    let u = Vec.filled<f64>(nx * ny, 0.0)
+    for j in 0..ny {
+        for i in 1..nx - 1 {
+            if ny > 1 && (j == 0 || j + 1 == ny) { continue }
+            u[j * nx + i] = rng.range_f64(-1.0, 1.0)
+        }
+    }
+    u
+}
+
+test "any string shape comes back inverted and mirrored, then exactly, as d'Alembert found" (seed: u64) {
+    let start = rough(101, 1, seed)
+    let g = Grid.string(start.clone(), 2.0, 340.0)?
+    // Half a period is the time to cross the string once, 100 steps on the stability limit.
+    let half = 2.0 / 340.0
+    let steps = g.steps_for(half)?
+    assert steps == 100
+    g.run(half / 100.0, steps)?
+    let flipped: Vec<f64> = [-start[100 - i] for i in 0..101u64]
+    assert largest_gap(g.u, flipped) < 1e-12
+    g.run(half / 100.0, steps)?
+    assert largest_gap(g.u, start) < 1e-12
+}
+
+/// Error after 0.7 s of a standing wave with 3 half-waves on a unit string.
+priv fn string_error(n: u64) -> f64 fails { newtonic.Error } {
+    let k = 3.0 * std.f64.PI
+    let g = Grid.string([std.f64.sin(k * i.to_f64() / n.to_f64()) for i in 0..n + 1], 1.0, 1.0)?
+    g.run(0.7 / (2 * n).to_f64(), 2 * n)?
+    let want: Vec<f64> = [std.f64.cos(k * 0.7) * std.f64.sin(k * i.to_f64() / n.to_f64()) for i in 0..n + 1]
+    largest_gap(g.u, want)
+}
+
+/// Error after 0.7 s of the (2, 1) mode on a membrane 1 m by 1.5 m.
+priv fn membrane_error(n: u64) -> f64 fails { newtonic.Error } {
+    let pi = std.f64.PI
+    let shape: Vec<f64> = []
+    for j in 0..n + 1 {
+        for i in 0..2 * n + 1 {
+            shape.push(std.f64.sin(pi * i.to_f64() / n.to_f64()) * std.f64.sin(pi * j.to_f64() / n.to_f64()))
+        }
+    }
+    let g = Grid.membrane(shape.clone(), 2 * n + 1, 1.0, 1.5, 1.0)?
+    let steps = 2 * n
+    g.run(0.7 / steps.to_f64(), steps)?
+    let turn = std.f64.cos(0.7 * pi * std.f64.sqrt(4.0 + 1.0 / 2.25))
+    largest_gap(g.u, [turn * s for s in shape])
+}
+
+test "standing waves converge at second order in one and two dimensions" {
+    let string = newtonic.testing.observed_order(string_error(80)?, string_error(160)?)
+    assert string > 1.95 && string < 2.05
+    assert string_error(160)? < 2e-3
+    let membrane = newtonic.testing.observed_order(membrane_error(30)?, membrane_error(60)?)
+    assert membrane > 1.95 && membrane < 2.05
+    assert membrane_error(60)? < 5e-3
+}
+
+test "energy is conserved to rounding, even for rough shapes" (seed: u64) {
+    let string = Grid.string(rough(200, 1, seed), 1.0, 1.0)?
+    let dt = 0.9 / 199.0
+    let e0 = string.energy(dt)
+    string.run(dt, 20_000)?
+    assert newtonic.testing.close(string.energy(dt), e0, 1e-12)
+    let sheet = Grid.membrane(rough(30, 20, seed), 30, 1.0, 1.0, 1.0)?
+    let step = 0.02
+    let e1 = sheet.energy(step)
+    sheet.run(step, 5000)?
+    assert newtonic.testing.close(sheet.energy(step), e1, 1e-12)
+}
+
+test "the energy of a standing wave is the textbook value" {
+    // A string with amplitude a and k half-waves holds (a k pi)^2 c^2 / (4 L) per unit density.
+    let n: u64 = 2000
+    let g = Grid.string([0.01 * std.f64.sin(2.0 * std.f64.PI * i.to_f64() / n.to_f64()) for i in 0..n + 1], 0.5, 3.0)?
+    let want = std.f64.pow(0.01 * 2.0 * std.f64.PI * 3.0, 2.0) / (4.0 * 0.5)
+    assert newtonic.testing.close(g.energy(0.0), want, 1e-5)
+}
+
+test "raised edges stay put and a linear ramp is at rest" {
+    let ramp: Vec<f64> = [0.1 * i.to_f64() for i in 0..11u64]
+    let g = Grid.string(ramp.clone(), 1.0, 1.0)?
+    g.run(0.1, 1000)?
+    assert largest_gap(g.u, ramp) < 1e-11
+}
+
+test "unstable steps and malformed grids are refused" {
+    let g = Grid.string([0.0, 1.0, 0.0], 1.0, 1.0)?
+    assert (try g.run(0.51, 1)).is_err()
+    assert (try g.steps_for(-1.0)).is_err()
+    assert (try g.steps_for(1e300)).is_err()
+    g.velocity[0] = 1.0
+    assert (try g.run(0.1, 1)).is_err()
+    let square = Grid.membrane(Vec.filled<f64>(9, 0.0), 3, 1.0, 1.0, 1.0)?
+    // 1 / sqrt(8) is the limit here.
+    assert (try square.run(0.36, 1)).is_err()
+    square.run(0.35, 1)?
+    assert (try Grid.string([0.0, 0.0], 1.0, 1.0)).is_err()
+    assert (try Grid.string([0.0, 0.0, 0.0], 0.0, 1.0)).is_err()
+    assert (try Grid.membrane(Vec.filled<f64>(10, 0.0), 3, 1.0, 1.0, 1.0)).is_err()
+}

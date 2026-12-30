@@ -12,7 +12,7 @@ compiler version.
 blood pkg fetch
 blood check && blood lint && blood test
 blood bench
-blood build ichor_cli.main -o dist/ichor
+blood build newtonic_cli.main -o dist/newtonic
 ```
 
 ## The rule for physics
@@ -22,7 +22,7 @@ nothing. Use, in order of preference:
 
 1. an exact solution,
 2. a conservation law or symmetry,
-3. an independent method, such as `ichor.ode` against a closed form,
+3. an independent method, such as `newtonic.ode` against a closed form,
 4. a published value, with its source.
 
 Test a numerical method for its *order*: halve the step and check how the error falls. Before raising
@@ -33,14 +33,14 @@ Then break your code on purpose, for example by changing a coefficient, and chec
 ## Conventions
 
 - SI units, radians and absolute temperatures. Name the unit in the doc comment.
-- Library functions refuse bad input with `ichor.Error`, and never return NaN or infinity.
-- The `ichor` package keeps `caps: []`: no files, clock, network or random source. Take a seed or
+- Library functions refuse bad input with `newtonic.Error`, and never return NaN or infinity.
+- The `newtonic` package keeps `caps: []`: no files, clock, network or random source. Take a seed or
   a time as an argument.
 - Use `math` for vectors, matrices and quaternions.
 
 ## Adding a tool for agents
 
-Add one row to `ichor/agent/tools.blood`: name, description, parameters, outputs, a working example
+Add one row to `newtonic/agent/tools.blood`: name, description, parameters, outputs, a working example
 and the function to run. The schemas, the command line and the MCP server pick it up. Tests run the
 example and check that the outputs match the row.
 
@@ -52,7 +52,7 @@ the message, and add user-visible changes to `CHANGELOG.md`. CI must pass.
 ## Releases
 
 1. Move the changelog's `Unreleased` section under the new version.
-2. Set the version in `ichor/package.blood`, `apps/ichor_cli/package.blood` and `VERSION` in
-   `apps/ichor_cli/main.blood`.
+2. Set the version in `newtonic/package.blood`, `apps/newtonic_cli/package.blood` and `VERSION` in
+   `apps/newtonic_cli/main.blood`.
 3. Merge, then tag `main` with `vX.Y.Z`. The release workflow builds and publishes the binary, and
    stops if the tag and the binary disagree.

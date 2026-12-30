@@ -1,0 +1,213 @@
+namespace newtonic.shapes
+
+priv fn random_pose(mut rng: std.rand.Rng, spread: f64) -> Pose {
+    let q = math.DQuat.from_xyzw(rng.normal(), rng.normal(), rng.normal(), rng.normal()).normalize_or_identity()
+    Pose { pos: math.DVec3.new(rng.normal(), rng.normal(), rng.normal()).scale(spread), rotation: q }
+}
+
+priv fn random_half(mut rng: std.rand.Rng) -> math.DVec3 {
+    math.DVec3.new(rng.range_f64(0.3, 1.5), rng.range_f64(0.3, 1.5), rng.range_f64(0.3, 1.5))
+}
+
+test "capsule inertia matches slices summed along the axis" {
+    let r = 0.4
+    let h = 0.9
+    let volume: f64 = 0.0
+    let spin: f64 = 0.0
+    let side: f64 = 0.0
+    let n: u64 = 200_000
+    let dz = 2.0 * (h + r) / n.to_f64()
+    for i in 0..n {
+        let z = -(h + r) + (i.to_f64() + 0.5) * dz
+        let past = std.f64.max(z.abs() - h, 0.0)
+        let r2 = r * r - past * past
+        volume += r2 * dz
+        spin += 0.5 * r2 * r2 * dz
+        side += (0.25 * r2 + z * z) * r2 * dz
+    }
+    let i = Shape.Capsule { radius: r, half: h }.inertia(3.0)
+    assert newtonic.testing.close(i.z, 3.0 * spin / volume, 1e-8)
+    assert newtonic.testing.close(i.x, 3.0 * side / volume, 1e-8)
+    // With no cylinder left it is a ball.
+    assert Shape.Capsule { radius: r, half: 0.0 }.inertia(3.0).distance(newtonic.rigid.sphere_inertia(3.0, r)) < 1e-15
+}
+
+/// Deepest contact, or `.None` when there is none.
+priv fn deepest(cs: [newtonic.contact.Contact]) -> Option<newtonic.contact.Contact> {
+    let best: Option<newtonic.contact.Contact> = .None
+    for c in cs {
+        let better = if best is .Some(b) { c.depth > b.depth } else { true }
+        if better { best = .Some(c) }
+    }
+    best
+}
+
+/// Whether a grid of points through box `b` finds one inside box `a`.
+priv fn share_a_point(a: math.DVec3, pa: Pose, b: math.DVec3, pb: Pose) -> bool {
+    let n: u64 = 12
+    for i in 0..n + 1 {
+        for j in 0..n + 1 {
+            for k in 0..n + 1 {
+                let u = math.DVec3.new(i.to_f64(), j.to_f64(), k.to_f64()).scale(2.0 / n.to_f64()).sub(math.DVec3.ONE)
+                let p = pa.invert(pb.apply(b.mul(u))).abs()
+                if p.x < a.x && p.y < a.y && p.z < a.z { return true }
+            }
+        }
+    }
+    false
+}
+
+test "boxes: contacts exist whenever volumes meet, and the depth is the smallest way out" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let hits: u64 = 0
+    for _ in 0..150 {
+        let ha = random_half(mut rng)
+        let hb = random_half(mut rng)
+        let a = Shape.Box { half: ha }
+        let b = Shape.Box { half: hb }
+        let pa = random_pose(mut rng, 0.5)
+        let pb = random_pose(mut rng, 1.0)
+        let found = deepest(collide(a, pa, b, pb, 0.0))
+        if found.is_none() {
+            assert !share_a_point(ha, pa, hb, pb)
+            continue
+        }
+        let .Some(c) = found else { return }
+        hits += 1
+        assert newtonic.testing.close(c.normal.length(), 1.0, 1e-12)
+        // Moving b out along the normal just separates them, up to the bias towards faces.
+        let slack = 0.011 * std.f64.min(a.thickness(), b.thickness())
+        let out = Pose { pos: pb.pos.add(c.normal.scale(c.depth + slack)), rotation: pb.rotation }
+        assert collide(a, pa, b, out, 0.0).is_empty()
+        // No other direction does it with a clearly shorter push.
+        for _ in 0..20 {
+            let way = math.DVec3.new(rng.normal(), rng.normal(), rng.normal()).normalize_or_zero()
+            let push = std.f64.max(0.0, c.depth - slack)
+            let other = Pose { pos: pb.pos.add(way.scale(push)), rotation: pb.rotation }
+            assert !collide(a, pa, b, other, 1e-12).is_empty()
+        }
+    }
+    assert hits > 30
+}
+
+test "round shapes: the gap equals the smallest distance found by sampling" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let far: f64 = 100.0
+    for _ in 0..30 {
+        let half = random_half(mut rng)
+        let box = Shape.Box { half }
+        let one = Shape.Capsule { radius: 0.2, half: rng.range_f64(0.1, 2.0) }
+        let two = Shape.Capsule { radius: 0.3, half: rng.range_f64(0.1, 2.0) }
+        let pb = random_pose(mut rng, 2.0)
+        let p1 = random_pose(mut rng, 2.0)
+        let p2 = random_pose(mut rng, 2.0)
+        let to_box = std.f64.INFINITY
+        let to_two = std.f64.INFINITY
+        let s1 = spine(one, p1)
+        let s2 = spine(two, p2)
+        let n: u64 = 4000
+        for i in 0..n + 1 {
+            let p = s1.0.lerp(s1.1, i.to_f64() / n.to_f64())
+            let local = pb.invert(p)
+            to_box = std.f64.min(to_box, local.distance(local.clamp(half.neg(), half)))
+            to_two = std.f64.min(to_two, p.distance(nearest_on(s2, p)))
+        }
+        // A spine that enters the box is a different, deeper case.
+        if to_box > 0.0 {
+            let .Some(c) = deepest(collide(box, pb, one, p1, far)) else { assert false; return }
+            assert (c.depth - (0.2 - to_box)).abs() < 1e-3
+        }
+        let .Some(c) = deepest(collide(one, p1, two, p2, far)) else { assert false; return }
+        assert (c.depth - (0.5 - to_two)).abs() < 1e-3
+    }
+}
+
+test "resting faces and parallel capsules touch at their corners and ends" {
+    let cube = Shape.Box { half: math.DVec3.splat(0.5) }
+    let above = Pose { pos: math.DVec3.new(0.2, 0.99, 0.0) }
+    let cs = collide(cube, Pose { pos: math.DVec3.ZERO }, cube, above, 0.0)
+    assert cs.len() == 4
+    let left = std.f64.INFINITY
+    for c in cs {
+        assert c.normal == math.DVec3.Y
+        assert newtonic.testing.close(c.depth, 0.01, 1e-12)
+        assert newtonic.testing.close(c.point.y, 0.495, 1e-12)
+        left = std.f64.min(left, c.point.x)
+    }
+    assert newtonic.testing.close(left, -0.3, 1e-12)
+    let rod = Shape.Capsule { radius: 0.1, half: 1.0 }
+    assert collide(rod, Pose { pos: math.DVec3.ZERO }, rod, Pose { pos: math.DVec3.new(0.0, 0.2, 0.5) }, 1e-9).len() == 2
+    let floor = newtonic.contact.Plane { normal: math.DVec3.Y, offset: 0.0 }
+    assert collide_plane(floor, cube, Pose { pos: math.DVec3.new(0.0, 0.5, 0.0) }, 1e-9).len() == 4
+    assert collide_plane(floor, rod, Pose { pos: math.DVec3.new(0.0, 0.1, 0.0) }, 1e-9).len() == 2
+}
+
+test "swapping the shapes reverses the normal and nothing else" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let shapes: [Shape; 3] = [
+        Shape.Ball { radius: 0.7 },
+        Shape.Capsule { radius: 0.4, half: 0.8 },
+        Shape.Box { half: math.DVec3.new(0.5, 0.8, 1.1) },
+    ]
+    for a in shapes {
+        for b in shapes {
+            let pa = random_pose(mut rng, 0.4)
+            let pb = random_pose(mut rng, 0.4)
+            let there = deepest(collide(a, pa, b, pb, 0.0))
+            let back = deepest(collide(b, pb, a, pa, 0.0))
+            assert there.is_some() == back.is_some()
+            if there is .Some(t) {
+                if back is .Some(r) {
+                    // Boxes may settle for a face within the bias of the shallowest axis.
+                    assert (t.depth - r.depth).abs() < 0.02
+                    if !(a is .Box { .. } && b is .Box { .. }) { assert t.normal.distance(r.normal.neg()) < 1e-9 }
+                }
+            }
+        }
+    }
+}
+
+test "a small crate keeps its corners on a huge box" {
+    let ground = Shape.Box { half: math.DVec3.splat(50.0) }
+    let crate = Shape.Box { half: math.DVec3.splat(0.25) }
+    let low = Pose { pos: math.DVec3.ZERO }
+    assert collide(ground, low, crate, Pose { pos: math.DVec3.new(3.0, 50.249, 1.0) }, 0.0).len() == 4
+    assert collide(crate, Pose { pos: math.DVec3.new(3.0, 50.249, 1.0) }, ground, low, 0.0).len() == 4
+    // Hanging 0.2 over the edge, it is held up only where there is ground.
+    for c in collide(ground, low, crate, Pose { pos: math.DVec3.new(49.95, 50.249, 0.0) }, 0.0) { assert c.point.x < 50.003 }
+}
+
+test "a capsule across a narrower box rests on both edges" {
+    let turn = math.DQuat.from_rotation_y(0.5 * std.f64.PI)
+    let rod = Shape.Capsule { radius: 0.1, half: 2.0 }
+    let block = Shape.Box { half: math.DVec3.splat(0.5) }
+    for tilt in [0.0f64, 1e-6, 1e-3] {
+        let pose = Pose { pos: math.DVec3.new(0.0, 0.595, 0.0), rotation: math.DQuat.from_rotation_z(tilt).mul(turn) }
+        let cs = collide(block, Pose { pos: math.DVec3.ZERO }, rod, pose, 0.0)
+        let (left, right) = (0.0f64, 0.0f64)
+        for c in cs {
+            left = std.f64.min(left, c.point.x)
+            right = std.f64.max(right, c.point.x)
+            assert c.normal.y > 0.999_9
+        }
+        assert (left + 0.5).abs() < 0.01 && (right - 0.5).abs() < 0.01
+    }
+    // Pushed in so far that the spine is inside, every contact still points the short way out.
+    let deep = Pose { pos: math.DVec3.new(0.0, 0.45, 0.0), rotation: turn }
+    let cs = collide(block, Pose { pos: math.DVec3.ZERO }, rod, deep, 0.0)
+    assert cs.len() >= 2
+    for c in cs {
+        assert c.normal.y > 0.999_999
+        assert newtonic.testing.close(c.depth, 0.15, 1e-9)
+    }
+}
+
+test "long capsules that cross at a tiny angle touch where they cross" {
+    let rod = Shape.Capsule { radius: 0.1, half: 50.0 }
+    for angle in [0.009f64, 1e-3, 1e-5] {
+        let turned = Pose { pos: math.DVec3.new(0.0, 0.1, 0.0), rotation: math.DQuat.from_rotation_y(angle) }
+        let .Some(c) = deepest(collide(rod, Pose { pos: math.DVec3.ZERO }, rod, turned, 0.0)) else { assert false; return }
+        assert newtonic.testing.close(c.depth, 0.1, 1e-6)
+        assert c.normal.y > 0.999_999
+    }
+}

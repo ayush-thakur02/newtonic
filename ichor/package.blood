@@ -1,8 +1,0 @@
-/// `ichor`: deterministic f64 physics with no host access.
-Package {
-    name: "ichor"
-    version: "0.1.0"
-    src: "."
-    caps: []
-    deps: [Dep { name: "math", source: .Blood, caps: [] }]
-}

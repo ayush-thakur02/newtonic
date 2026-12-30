@@ -1,0 +1,57 @@
+/// The one failure type every Newtonic module raises, and the input checks that raise it.
+namespace newtonic
+
+/// Why a computation was refused.
+@derive(Copy, Eq)
+pub enum Error.Kind {
+    /// An argument is outside the domain of the model.
+    InvalidInput
+    /// An iteration ran out of budget before it met its tolerance.
+    NotConverged
+    /// The state overflowed or became NaN.
+    NonFinite
+    /// No tool has the requested name.
+    UnknownTool
+}
+
+/// A refused computation. `at` names the argument or stage, `message` says what was wrong.
+pub struct Error {
+    pub kind: Error.Kind
+    pub at: str
+    pub message: str
+}
+
+/// A stable machine-readable name for `kind`.
+pub fn Error.Kind.to_str(kind: Error.Kind) -> str {
+    match kind {
+        .InvalidInput => "invalid_input",
+        .NotConverged => "not_converged",
+        .NonFinite => "non_finite",
+        .UnknownTool => "unknown_tool",
+    }
+}
+
+/// An `InvalidInput` error for argument `at`.
+pub fn Error.invalid(at: str, message: str) -> Error {
+    Error { kind: .InvalidInput, at: at.clone(), message: message.clone() }
+}
+
+/// Fails unless `x` is neither NaN nor infinite.
+pub fn require_finite(at: str, x: f64) fails { Error } {
+    if !std.f64.is_finite(x) { fail Error.invalid(at, "must be finite") }
+}
+
+/// Fails unless `x` is finite and greater than zero.
+pub fn require_positive(at: str, x: f64) fails { Error } {
+    if !(std.f64.is_finite(x) && x > 0.0) { fail Error.invalid(at, "must be finite and > 0") }
+}
+
+/// Fails unless `x` is finite and zero or more.
+pub fn require_nonnegative(at: str, x: f64) fails { Error } {
+    if !(std.f64.is_finite(x) && x >= 0.0) { fail Error.invalid(at, "must be finite and >= 0") }
+}
+
+/// Fails unless every component of `v` is finite.
+pub fn require_finite_vec(at: str, v: math.DVec3) fails { Error } {
+    if !v.is_finite() { fail Error.invalid(at, "every component must be finite") }
+}

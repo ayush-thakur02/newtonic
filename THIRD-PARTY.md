@@ -1,6 +1,6 @@
 # Third-party software
 
-The `ichor` binary contains the Blood standard library and the `math`, `mcp`, `mcp.stdio` and
+The `newtonic` binary contains the Blood standard library and the `math`, `mcp`, `mcp.stdio` and
 `jsonrpc` packages from <https://github.com/anomalyco/blood>, under this license:
 
 ```text
