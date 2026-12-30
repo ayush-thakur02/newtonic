@@ -1,0 +1,7 @@
+/// `ichor_bench`: benchmarks. Run them with `blood bench`.
+Package {
+    name: "ichor_bench"
+    src: "."
+    caps: []
+    deps: [Dep { name: "ichor", caps: [] }, Dep { name: "math", source: .Blood, caps: [] }]
+}

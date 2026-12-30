@@ -210,12 +210,13 @@ pub fn propagate(s: State, mu: f64, t: f64) -> State fails { ichor.Error } {
         let sc = std.f64.sin_cos(x)
         let miss = x - ec * sc.0 + es * (1.0 - sc.1) - m
         if miss > 0.0 { hi = x } else { lo = x }
+        // Once the residual is down to its own rounding error, x cannot improve. A tolerance on the
+        // change in x would not do: Newton can hop between neighbouring floats for ever.
+        if miss.abs() <= 4.0 * std.f64.EPSILON * (m.abs() + x.abs() + ec.abs() + 2.0 * es.abs()) { break }
         let next = x - miss / (1.0 - ec * sc.1 + es * sc.0)
         // Newton, or bisection when Newton leaves the bracket.
         if !(next >= lo && next <= hi) { next = 0.5 * (lo + hi) }
-        let moved = (next - x).abs()
         x = next
-        if moved <= 1e-15 * std.f64.max(1.0, x.abs()) { break }
     } else {
         fail ichor.Error { kind: .NotConverged, at: "kepler", message: "Kepler's equation did not converge" }
     }

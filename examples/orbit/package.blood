@@ -1,0 +1,8 @@
+/// `orbit_example`: a satellite pass computed three ways.
+Package {
+    name: "orbit_example"
+    src: "."
+    entry: "orbit_example.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "ichor", caps: [] }, Dep { name: "math", source: .Blood, caps: [] }]
+}

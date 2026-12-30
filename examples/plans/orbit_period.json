@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "id": "orbit",
+      "tool": "orbit_elements",
+      "args": {"position": [7000000, 0, 0], "velocity": [0, 7800, 1000], "mu": 398600441800000}
+    },
+    {
+      "id": "one_period_later",
+      "tool": "orbit_propagate",
+      "args": {
+        "position": [7000000, 0, 0],
+        "velocity": [0, 7800, 1000],
+        "mu": 398600441800000,
+        "time": {"$ref": "orbit.period"}
+      }
+    }
+  ]
+}

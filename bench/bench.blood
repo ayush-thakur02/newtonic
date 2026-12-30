@@ -1,0 +1,77 @@
+/// Benchmarks of the hot paths. Each iteration is one step of the named system.
+namespace ichor_bench
+
+/// Stops the run: a benchmark of a refused computation measures nothing.
+priv fn failed(at: str, message: str) -> u64 {
+    let _ = dbg("$at: $message")
+    assert false
+    0
+}
+
+/// `n` equal masses at seeded random places in the unit cube.
+priv fn cloud(n: u64) -> ichor.gravity.System fails { ichor.Error } {
+    let rng = std.rand.seeded(7)
+    let pos: Vec<math.DVec3> = [math.DVec3.new(rng.unit(), rng.unit(), rng.unit()) for _ in 0..n]
+    ichor.gravity.System.new(Vec.filled<f64>(n, 1.0 / n.to_f64()), move pos, Vec.filled<math.DVec3>(n, math.DVec3.ZERO), 1.0, 0.05)?
+}
+
+/// One Verlet step of 100 bodies: 4950 pair interactions.
+pub fn bench_nbody_100(mut b: std.perf.Bencher) -> u64 {
+    let s = cloud(100) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    while b.step() {
+        s.run(1e-5, 1, .Verlet) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    }
+    s.pos[0].x.to_bits()
+}
+
+/// One Verlet step of 1000 bodies: 499500 pair interactions.
+pub fn bench_nbody_1000(mut b: std.perf.Bencher) -> u64 {
+    let s = cloud(1000) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    while b.step() {
+        s.run(1e-5, 1, .Verlet) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    }
+    s.pos[0].x.to_bits()
+}
+
+/// Broad phase over 1000 boxes in a cube with sides of ten box widths.
+pub fn bench_broad_phase_1000(mut b: std.perf.Bencher) -> u64 {
+    let rng = std.rand.seeded(7)
+    let boxes: Vec<ichor.contact.Bounds> = []
+    for _ in 0..1000u64 {
+        let center = math.DVec3.new(rng.unit(), rng.unit(), rng.unit())
+        boxes.push((ichor.contact.Sphere { center, radius: 0.05 }).bounds())
+    }
+    let pairs: u64 = 0
+    while b.step() { pairs = ichor.contact.broad_phase(boxes).len().black_box() }
+    pairs
+}
+
+/// One step of 100 balls resting in contact on a floor.
+pub fn bench_world_100_resting(mut b: std.perf.Bencher) -> u64 {
+    let w = ichor.world.World {
+        balls: [
+            ichor.world.Ball { mass: 1.0, radius: 0.5, pos: math.DVec3.new((i % 10).to_f64(), 0.5, (i / 10).to_f64()) }
+            for i in 0u64..100
+        ],
+        planes: [ichor.contact.Plane { normal: math.DVec3.Y, offset: 0.0 }],
+        gravity: math.DVec3.new(0.0, -9.8, 0.0),
+        friction: 0.5,
+    }
+    let touched: u64 = 0
+    while b.step() { touched += w.run(1e-3, 1) catch { ichor.Error { at, message, .. } => return failed(at, message) } }
+    touched
+}
+
+/// One symmetric splitting step of a tumbling rigid body.
+pub fn bench_rigid_step(mut b: std.perf.Bencher) -> u64 {
+    let body = ichor.rigid.Body.new(1.0, math.DVec3.new(1.0, 2.0, 2.5), math.DVec3.new(0.4, 0.7, -0.3)) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    while b.step() { body.step(math.DVec3.ZERO, math.DVec3.ZERO, 1e-3) }
+    body.orientation.w.to_bits()
+}
+
+/// Exact propagation of an eccentric orbit by a third of a period.
+pub fn bench_kepler_propagate(mut b: std.perf.Bencher) -> u64 {
+    let s = ichor.gravity.State { pos: math.DVec3.X, vel: math.DVec3.new(0.0, 1.3, 0.1) }
+    while b.step() { s = ichor.gravity.propagate(s, 1.0, 9.0) catch { ichor.Error { at, message, .. } => return failed(at, message) } }
+    s.pos.x.to_bits()
+}
