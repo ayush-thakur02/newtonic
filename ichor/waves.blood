@@ -100,8 +100,8 @@ priv fn Grid.rate(g: Grid) -> f64 {
     std.f64.sqrt(x * x + y * y)
 }
 
-/// Fewest equal steps that cover `time` stably. At least 1. On a string, when `time` is a whole
-/// number of `dx / speed`, those steps are free of discretisation error.
+/// Fewest equal steps that cover `time` stably. At least 1. For a string released from rest, when
+/// `time` is a whole number of `dx / speed`, those steps are free of discretisation error.
 pub fn Grid.steps_for(g: Grid, time: f64) -> u64 fails { ichor.Error } {
     ichor.require_positive("time", time)?
     let steps = std.f64.ceil(time * g.rate() * (1.0 - SLACK))

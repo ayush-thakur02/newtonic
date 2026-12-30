@@ -62,29 +62,36 @@ pub fn riemann(left: Gas, right: Gas, gamma: f64) -> Riemann fails { ichor.Error
     let cr = right.sound_speed(gamma)
     ichor.require_finite("left", cl + cr + jump)?
     if 2.0 * (cl + cr) / (gamma - 1.0) <= jump { fail ichor.Error.invalid("velocity", "makes the gases part and leave a vacuum") }
-    // The velocity mismatch rises with pressure and is concave, so Newton from below cannot
-    // overshoot. The two-rarefaction pressure is below or at the answer, or close above it.
+    // The pressure if both waves were fans. When it is below both pressures, both waves are.
     let z = (gamma - 1.0) / (2.0 * gamma)
     let top = cl + cr - 0.5 * (gamma - 1.0) * jump
-    let p = std.f64.pow(top / (cl / std.f64.pow(left.pressure, z) + cr / std.f64.pow(right.pressure, z)), 1.0 / z)
-    let floor = 1e-14 * std.f64.min(left.pressure, right.pressure)
-    p = std.f64.max(p, floor)
+    let p = left.pressure * std.f64.exp(std.f64.ln(top / (cl + cr * std.f64.pow(left.pressure / right.pressure, z))) / z)
+    if p <= std.f64.min(left.pressure, right.pressure) {
+        if !(p > 0.0) { fail ichor.Error.invalid("velocity", "makes the gases part and leave next to a vacuum") }
+        return between(left, right, gamma, p)
+    }
+    // Otherwise solve. The velocity mismatch rises with pressure and is concave, so Newton from
+    // below cannot overshoot, and from above it lands below.
+    let highest = std.f64.max(left.pressure, right.pressure)
+    if !(p < highest) { p = highest }
     for _ in 0..200 {
         let (fl, sl) = wave(left, gamma, p)
         let (fr, sr) = wave(right, gamma, p)
-        let next = std.f64.max(p - (fl + fr + jump) / (sl + sr), 0.1 * p)
+        let miss = fl + fr + jump
+        let next = std.f64.max(p - miss / (sl + sr), 0.1 * p)
         ichor.require_finite("pressure", next)?
-        let done = (next - p).abs() <= 1e-15 * (next + p)
-        // Newton can end by hopping between neighbouring numbers.
-        let close = (next - p).abs() <= 1e-13 * p
+        // Newton can end by hopping between neighbouring numbers, so stop at the rounding error too.
+        let done = (next - p).abs() <= 1e-15 * p || miss.abs() <= 4.0 * std.f64.EPSILON * (fl.abs() + fr.abs() + jump.abs())
         p = next
-        if done || close {
-            let vl = left.velocity - wave(left, gamma, p).0
-            let vr = right.velocity + wave(right, gamma, p).0
-            return Riemann { left, right, gamma, pressure: p, velocity: 0.5 * (vl + vr) }
-        }
+        if done { return between(left, right, gamma, p) }
     }
     fail ichor.Error { kind: .NotConverged, at: "pressure", message: "the pressure between the waves did not settle" }
+}
+
+priv fn between(left: Gas, right: Gas, gamma: f64, pressure: f64) -> Riemann {
+    let vl = left.velocity - wave(left, gamma, pressure).0
+    let vr = right.velocity + wave(right, gamma, pressure).0
+    Riemann { left, right, gamma, pressure, velocity: 0.5 * (vl + vr) }
 }
 
 /// The gas at position `x` after time `t`, over `t`: `speed = x / t`, m/s.
@@ -200,7 +207,8 @@ priv fn Tube.ghost(t: Tube, near: u64) -> Gas {
 
 /// Advances the gas by `time` and returns the number of steps, which it chooses itself. The
 /// MUSCL-Hancock scheme is second order where the flow is smooth and keeps shocks within a few
-/// cells. Mass and energy are conserved to rounding between closed ends.
+/// cells. Mass and energy are conserved to rounding between closed ends. On failure the tube holds the
+/// last step that worked.
 pub fn Tube.run(mut t: Tube, time: f64, max_steps: u64) -> u64 fails { ichor.Error } {
     check_gamma(t.gamma)?
     ichor.require_nonnegative("time", time)?
@@ -242,13 +250,15 @@ pub fn Tube.run(mut t: Tube, time: f64, max_steps: u64) -> u64 fails { ichor.Err
             let r = if i < n { faces[i].0 } else { mirror(faces[n - 1].1, t.ends) }
             through.push(hllc(l, r, gamma))
         }
+        let next: Vec<Gas> = []
         for i in 0..n {
             let g = gas_of(along(conserved(t.cells[i], gamma), dt / t.dx, through[i], through[i + 1]), gamma)
             if !(g.density > 0.0 && g.pressure > 0.0 && std.f64.is_finite(g.density + g.pressure + g.velocity.abs())) {
                 fail ichor.Error { kind: .NonFinite, at: "cells[$i]", message: "the gas reached a vacuum or stopped being finite" }
             }
-            t.cells[i] = g
+            next.push(g)
         }
+        t.cells = move next
         left = if dt >= left { 0.0 } else { left - dt }
     }
     steps
@@ -282,7 +292,8 @@ pub fn normal_shock(mach: f64, gamma: f64) -> Shock fails { ichor.Error } {
         pressure,
         density,
         temperature: pressure / density,
-        total_pressure: std.f64.pow(density, gamma / (gamma - 1.0)) * std.f64.pow(pressure, -1.0 / (gamma - 1.0)),
+        // One exponent, because for gamma near 1 each power alone overflows.
+        total_pressure: std.f64.exp((gamma * std.f64.ln(density) - std.f64.ln(pressure)) / (gamma - 1.0)),
     }
     ichor.require_finite("mach", s.pressure + s.total_pressure)?
     s

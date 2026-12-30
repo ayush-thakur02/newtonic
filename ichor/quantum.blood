@@ -66,29 +66,66 @@ pub fn Well.levels(w: Well, count: u64) -> Vec<f64> fails { ichor.Error } {
 }
 
 /// The wave function of the level nearest `energy`, with the integral of its square equal to 1 and
-/// its first sizeable value positive. Pass a level from [[ichor.quantum.Well.levels]].
+/// its first sizeable value positive. Pass a level from [[ichor.quantum.Well.levels]]. Levels that
+/// agree to about 1e-14 of the energy scale of the grid cannot be told apart by their energy: use
+/// [[ichor.quantum.Well.states]], which keeps them separate.
 pub fn Well.state(w: Well, energy: f64) -> Vec<f64> fails { ichor.Error } {
     w.check()?
     ichor.require_finite("energy", energy)?
-    let n = w.potential.len()
-    let hop = hop_energy(w)
-    // Inverse iteration. The nudge keeps the matrix from being exactly singular.
-    let shift = energy + 1e-13 * (energy.abs() + hop)
-    let psi: Vec<f64> = [1.0 + 0.1 * std.f64.sin(i.to_f64() * 1.7) for i in 0..n]
-    for _ in 0..4u64 {
-        psi = solve_shifted(w.potential, hop, shift, psi)
-        let sum: f64 = 0.0
-        for x in psi { sum = std.f64.max(sum, x.abs()) }
-        ichor.require_positive("energy", sum)?
-        for x in mut psi { x /= sum }
+    state_beside(w, energy, [])?
+}
+
+/// The wave functions of the lowest `count` levels, each at right angles to all the others. Of
+/// levels that agree to rounding, such as those of two wells far apart, any mixture is a solution,
+/// and these are one valid choice.
+pub fn Well.states(w: Well, count: u64) -> Vec<Vec<f64>> fails { ichor.Error } {
+    let out: Vec<Vec<f64>> = []
+    for e in w.levels(count)? { out.push(state_beside(w, e, out)?) }
+    out
+}
+
+/// Takes the part along each of the `known` states out of `psi` and gives it a norm of 1.
+priv fn clean(mut psi: Vec<f64>, known: [Vec<f64>], dx: f64) fails { ichor.Error } {
+    let most: f64 = 0.0
+    for x in psi { most = std.f64.max(most, x.abs()) }
+    ichor.require_positive("energy", most)?
+    for x in mut psi { x /= most }
+    for k in known {
+        let share: f64 = 0.0
+        for i in 0..psi.len() { share += k[i] * psi[i] * dx }
+        for i in 0..psi.len() { psi[i] -= share * k[i] }
     }
     let norm: f64 = 0.0
-    for x in psi { norm += x * x * w.dx }
-    let sign: f64 = 0.0
-    for x in psi {
-        if sign == 0.0 && x.abs() > 1e-3 { sign = std.f64.signum(x) }
+    for x in psi { norm += x * x * dx }
+    ichor.require_positive("energy", norm)?
+    for x in mut psi { x /= std.f64.sqrt(norm) }
+}
+
+/// Inverse iteration at right angles to the `known` states.
+priv fn state_beside(w: Well, energy: f64, known: [Vec<f64>]) -> Vec<f64> fails { ichor.Error } {
+    let n = w.potential.len()
+    let hop = hop_energy(w)
+    // The nudge keeps the matrix from being exactly singular.
+    let shift = energy + 4.0 * std.f64.EPSILON * (energy.abs() + hop)
+    let psi: Vec<f64> = [1.0 + 0.1 * std.f64.sin(i.to_f64() * 1.7) for i in 0..n]
+    clean(mut psi, known, w.dx)?
+    for turn in 0..60u64 {
+        let before = psi.clone()
+        psi = solve_shifted(w.potential, hop, shift, psi)
+        // Twice, because the first pass leaves rounding errors of whatever it removed.
+        clean(mut psi, known, w.dx)?
+        clean(mut psi, known, w.dx)?
+        let overlap: f64 = 0.0
+        for i in 0..n { overlap += before[i] * psi[i] * w.dx }
+        if turn >= 3 && overlap.abs() > 1.0 - 1e-14 { break }
     }
-    for x in mut psi { x *= sign / std.f64.sqrt(norm) }
+    let sign: f64 = 0.0
+    let most: f64 = 0.0
+    for x in psi { most = std.f64.max(most, x.abs()) }
+    for x in psi {
+        if sign == 0.0 && x.abs() > 1e-3 * most { sign = std.f64.signum(x) }
+    }
+    for x in mut psi { x *= sign }
     psi
 }
 
@@ -144,6 +181,10 @@ pub fn transmission(slabs: [Slab], beyond: f64, energy: f64, mass: f64) -> f64 f
     ichor.require_positive("energy", energy)?
     ichor.require_positive("mass", mass)?
     ichor.require_finite("beyond", beyond)?
+    for i in 0..slabs.len() {
+        ichor.require_finite("slabs[$i].potential", slabs[i].potential)?
+        ichor.require_nonnegative("slabs[$i].width", slabs[i].width)?
+    }
     if energy <= beyond { return 0.0 }
     let scale = std.f64.sqrt(2.0 * mass) / ichor.constants.HBAR
     let k1 = scale * std.f64.sqrt(energy)
@@ -153,8 +194,6 @@ pub fn transmission(slabs: [Slab], beyond: f64, energy: f64, mass: f64) -> f64 f
     // Thick barriers overflow a cosine, so its size is kept apart as an exponent.
     let shrink: f64 = 0.0
     for i in 0..slabs.len() {
-        ichor.require_finite("slabs[$i].potential", slabs[i].potential)?
-        ichor.require_nonnegative("slabs[$i].width", slabs[i].width)?
         let over = energy - slabs[i].potential
         let q = std.f64.sqrt(over.abs()) / std.f64.sqrt(energy)
         let phase = q * k1 * slabs[i].width
@@ -195,12 +234,14 @@ pub struct Packet {
 }
 
 /// A Gaussian packet centred on `center` (m from the first point) whose position has standard
-/// deviation `width`, moving with the given momentum. It is normalised on the grid.
+/// deviation `width`, moving with the given momentum. It is normalised on the grid. Fails when the
+/// momentum is `pi hbar / dx` or more, which the points cannot tell from a smaller one.
 pub fn Packet.gaussian(move well: Well, center: f64, width: f64, momentum: f64) -> Packet fails { ichor.Error } {
     well.check()?
     ichor.require_finite("center", center)?
     ichor.require_positive("width", width)?
     ichor.require_finite("momentum", momentum)?
+    if !(momentum.abs() * well.dx < std.f64.PI * ichor.constants.HBAR) { fail ichor.Error.invalid("momentum", "is too large for this spacing of the points") }
     let psi: Vec<ichor.Complex> = []
     let sum: f64 = 0.0
     for i in 0..well.potential.len() {

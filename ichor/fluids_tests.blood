@@ -155,3 +155,36 @@ test "flows the models do not cover are refused" {
     let t = Tube { cells: Vec.filled<Gas>(3, gas(1.0, 0.0, 1.0)), dx: 1.0, gamma: 1.4, ends: .Open }
     assert (try t.run(1.0, 10)).is_err()
 }
+
+test "gases that part almost fast enough to leave a vacuum are solved" (seed: u64) {
+    // By symmetry the gas between stands still, and each side is a fan.
+    let v = 5.0 * std.f64.sqrt(1.4) * (1.0 - 1e-5)
+    let r = riemann(gas(1.0, -v, 1.0), gas(1.0, v, 1.0), 1.4)?
+    assert r.velocity.abs() < 1e-12
+    assert ichor.testing.close(r.pressure, std.f64.pow(1e-5, 7.0), 1e-9)
+    let _ = riemann(gas(0.248_876_788_503_574_1, -406.426_796_625_453_33, 2_435.848_693_258_631), gas(0.006_942_556_768_933_886, 224.666_113_184_251_8, 0.572_906_417_765_593_3), 1.4)?
+    // Every case short of a vacuum must be solved.
+    let rng = std.rand.seeded(seed)
+    let solved: u64 = 0
+    for _ in 0..5000u64 {
+        let gamma = 1.0 + std.f64.pow(10.0, rng.range_f64(-1.5, 0.3))
+        let l = gas(std.f64.exp(rng.range_f64(-5.0, 5.0)), rng.range_f64(-1.0, 1.0), std.f64.exp(rng.range_f64(-9.0, 9.0)))
+        let r = gas(std.f64.exp(rng.range_f64(-5.0, 5.0)), rng.range_f64(-1.0, 1.0), std.f64.exp(rng.range_f64(-9.0, 9.0)))
+        let reach = 2.0 * (l.sound_speed(gamma) + r.sound_speed(gamma)) / (gamma - 1.0)
+        let moving = Gas { velocity: l.velocity + reach * rng.range_f64(-2.0, 0.95), ..r }
+        let s = riemann(l, moving, gamma)?
+        let (vl, vr) = (l.velocity - wave(l, gamma, s.pressure).0, moving.velocity + wave(moving, gamma, s.pressure).0)
+        assert (vl - vr).abs() < 1e-11 * (reach + vl.abs() + moving.velocity.abs())
+        solved += 1
+    }
+    assert solved == 5000
+}
+
+test "shocks in gases with a heat capacity ratio near 1" {
+    // 50-digit values of the closed form.
+    assert ichor.testing.close(normal_shock(3.0, 1.001)?.total_pressure, 0.106_36, 1e-4)
+    assert ichor.testing.close(normal_shock(100.0, 1.01)?.total_pressure, 3.46e-169, 1e-3)
+    let r = riemann(gas(1.0, 50.0, 1.0), gas(1.0, -50.0, 1.0), 1.001)?
+    let (fl, _) = wave(r.left, 1.001, r.pressure)
+    assert ichor.testing.close(fl, 50.0, 1e-12)
+}

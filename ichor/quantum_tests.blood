@@ -151,3 +151,44 @@ test "quantum input outside the model is refused" {
     assert (try transmission([], 0.0, 0.0, ME)).is_err()
     assert (try Packet.gaussian(move ok, 1.0, 1e-10, 0.0)).is_err()
 }
+
+test "two wells far apart give two separate states each, however close the levels" {
+    // Equal wells with a barrier between: from split levels to levels that agree to the last digit.
+    for gap in [20u64, 60, 200, 600] {
+        let v: Vec<f64> = []
+        for i in 0..gap + 200 { v.push(if i < 100 || i >= gap + 100 { 0.0 } else { 5.0 * EV }) }
+        let w = Well { potential: move v, dx: 1e-11, mass: ME }
+        let e = w.levels(4)?
+        let s = w.states(4)?
+        for a in 0..4u64 {
+            for b in 0..4u64 {
+                let dot: f64 = 0.0
+                for i in 0..gap + 200 { dot += s[a][i] * s[b][i] * w.dx }
+                assert (dot - (if a == b { 1.0 } else { 0.0 })).abs() < 1e-9
+            }
+            // Each solves the Schroedinger equation at its own level.
+            let hop = hop_energy(w)
+            let worst: f64 = 0.0
+            for i in 1..gap + 199 {
+                let left = (w.potential[i] + 2.0 * hop - e[a]) * s[a][i] - hop * (s[a][i - 1] + s[a][i + 1])
+                worst = std.f64.max(worst, left.abs() * std.f64.sqrt(w.dx))
+            }
+            assert worst < 1e-11 * hop
+        }
+    }
+    // Split by far more than rounding, the pair comes apart by energy alone.
+    let v: Vec<f64> = []
+    for i in 0..260u64 { v.push(if i < 100 || i >= 160 { 0.0 } else { 5.0 * EV }) }
+    let w = Well { potential: move v, dx: 1e-11, mass: ME }
+    let e = w.levels(2)?
+    let (a, b) = (w.state(e[0])?, w.state(e[1])?)
+    let dot: f64 = 0.0
+    for i in 0..260u64 { dot += a[i] * b[i] * w.dx }
+    assert dot.abs() < 1e-3
+}
+
+test "bad slabs and momenta the grid cannot carry are refused" {
+    assert (try transmission([Slab { potential: EV, width: -1.0 }], 2.0 * EV, EV, ME)).is_err()
+    let w = Well { potential: Vec.filled<f64>(100, 0.0), dx: 1e-11, mass: ME }
+    assert (try Packet.gaussian(w, 5e-10, 1e-10, 3.2 * HBAR / 1e-11)).is_err()
+}

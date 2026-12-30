@@ -17,12 +17,19 @@ priv fn check_side(n1: f64, n2: f64, angle: f64) fails { ichor.Error } {
     if !(angle >= 0.0 && angle < 0.5 * std.f64.PI) { fail ichor.Error.invalid("angle", "must be from 0 up to, but not including, pi/2") }
 }
 
+/// Square of `n` times the cosine of the ray's angle in a medium of index `n`, or below zero when the
+/// light cannot travel there. Written with cosines, it stays accurate at grazing angles.
+priv fn along_normal_sq(n1: f64, n: f64, angle: f64) -> f64 {
+    let c = n1 * std.f64.cos(angle)
+    (n - n1) * (n + n1) + c * c
+}
+
 /// Snell's law: the angle of the ray that goes on from index `n1` into `n2`, or `.None` when all of
 /// the light is reflected.
 pub fn refraction_angle(n1: f64, n2: f64, angle: f64) -> Option<f64> fails { ichor.Error } {
     check_side(n1, n2, angle)?
-    let s = n1 / n2 * std.f64.sin(angle)
-    if s > 1.0 { .None } else { .Some(std.f64.asin(s)) }
+    let q = along_normal_sq(n1, n2, angle)
+    if q < 0.0 { .None } else { .Some(std.f64.atan2(n1 * std.f64.sin(angle), std.f64.sqrt(q))) }
 }
 
 /// The angle beyond which light in `n1` cannot leave into `n2`. Fails unless `n1` is the larger.
@@ -40,9 +47,11 @@ pub fn brewster_angle(n1: f64, n2: f64) -> f64 fails { ichor.Error } {
 
 /// Fresnel's equations for light going from `n1` into `n2`, neither of which absorbs.
 pub fn fresnel(n1: f64, n2: f64, angle: f64) -> Reflection fails { ichor.Error } {
-    let .Some(out) = refraction_angle(n1, n2, angle)? else { return Reflection { s: 1.0, p: 1.0 } }
+    check_side(n1, n2, angle)?
+    let q = along_normal_sq(n1, n2, angle)
+    if q <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
     let c1 = std.f64.cos(angle)
-    let c2 = std.f64.cos(out)
+    let c2 = std.f64.sqrt(q) / n2
     let s = (n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2)
     let p = (n2 * c1 - n1 * c2) / (n2 * c1 + n1 * c2)
     Reflection { s: s * s, p: p * p }
@@ -63,43 +72,39 @@ pub struct Film {
 pub fn film_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64) -> Reflection fails { ichor.Error } {
     check_side(n1, n2, angle)?
     ichor.require_positive("wavelength", wavelength)?
-    let across = n1 * std.f64.sin(angle)
     for i in 0..films.len() {
         ichor.require_positive("films[$i].index", films[i].index)?
         ichor.require_nonnegative("films[$i].thickness", films[i].thickness)?
-        if films[i].index <= across { fail ichor.Error.invalid("films[$i].index", "reflects all the light at this angle, which this model does not cover") }
+        if along_normal_sq(n1, films[i].index, angle) <= 0.0 { fail ichor.Error.invalid("films[$i].index", "reflects all the light at this angle, which this model does not cover") }
     }
-    if n2 <= across { return Reflection { s: 1.0, p: 1.0 } }
+    if along_normal_sq(n1, n2, angle) <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
     let r = Reflection {
-        s: stack_reflection(n1, films, n2, wavelength, across, false),
-        p: stack_reflection(n1, films, n2, wavelength, across, true),
+        s: stack_reflection(n1, films, n2, wavelength, angle, false),
+        p: stack_reflection(n1, films, n2, wavelength, angle, true),
     }
     ichor.require_finite("films", r.s + r.p)?
     r
 }
 
-/// Admittance of a medium, tilted for the polarisation.
-priv fn admittance(n: f64, across: f64, p: bool) -> f64 {
-    // n times the cosine of the angle inside the medium.
-    let c = std.f64.sqrt((n - across) * (n + across))
-    if p { n * n / c } else { c }
-}
+/// Admittance of a medium in which `n` times the cosine of the ray's angle is `c`.
+priv fn admittance(n: f64, c: f64, p: bool) -> f64 { if p { n * n / c } else { c } }
 
-priv fn stack_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, across: f64, p: bool) -> f64 {
+priv fn stack_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64, p: bool) -> f64 {
     // Electric and magnetic field at the substrate, carried back through each film to the front.
     let e = ichor.Complex { re: 1.0, im: 0.0 }
-    let h = ichor.Complex { re: admittance(n2, across, p), im: 0.0 }
+    let h = ichor.Complex { re: admittance(n2, std.f64.sqrt(along_normal_sq(n1, n2, angle)), p), im: 0.0 }
     for k in 0..films.len() {
         let f = films[films.len() - 1 - k]
-        let y = admittance(f.index, across, p)
-        let phase = std.f64.TAU * f.thickness / wavelength * std.f64.sqrt((f.index - across) * (f.index + across))
+        let inner = std.f64.sqrt(along_normal_sq(n1, f.index, angle))
+        let y = admittance(f.index, inner, p)
+        let phase = std.f64.TAU * f.thickness / wavelength * inner
         let c = ichor.Complex { re: std.f64.cos(phase), im: 0.0 }
         let s = std.f64.sin(phase)
         let front = c.mul(e).add(ichor.Complex { re: 0.0, im: s / y }.mul(h))
         h = ichor.Complex { re: 0.0, im: s * y }.mul(e).add(c.mul(h))
         e = front
     }
-    let y1 = admittance(n1, across, p)
+    let y1 = admittance(n1, n1 * std.f64.cos(angle), p)
     let forward = e.scale(y1)
     forward.sub(h).power() / forward.add(h).power()
 }
@@ -158,6 +163,8 @@ pub fn Rays.image(m: Rays, distance: f64) -> Image fails { ichor.Error } {
     ichor.require_finite("distance", distance)?
     let whole = Rays.space(distance).then(m)
     let to = -whole.b / whole.d
+    // At a focus the two parts of d cancel, but for rounding.
+    if whole.d.abs() <= 8.0 * std.f64.EPSILON * ((m.c * distance).abs() + m.d.abs()) { to = std.f64.INFINITY }
     if !std.f64.is_finite(to) { fail ichor.Error.invalid("distance", "puts the image at infinity") }
     Image { distance: to, magnification: whole.then(Rays.space(to)).a }
 }
@@ -178,6 +185,7 @@ pub fn grating_intensity(slits: u64, width: f64, spacing: f64, wavelength: f64, 
     if slits == 0 { fail ichor.Error.invalid("slits", "must be at least 1") }
     ichor.require_positive("width", width)?
     ichor.require_positive("spacing", spacing)?
+    if slits > 1 && spacing < width { fail ichor.Error.invalid("spacing", "must be at least the width, or the slits overlap") }
     ichor.require_positive("wavelength", wavelength)?
     ichor.require_finite("angle", angle)?
     let s = std.f64.sin(angle) / wavelength
