@@ -1,0 +1,232 @@
+/// Newtonian gravity: N-body systems with symplectic integrators, and exact two-body orbits.
+namespace ichor.gravity
+
+/// Point masses with their state, and the law that couples them.
+/// Build one with [[ichor.gravity.System.new]], which checks it.
+pub struct System {
+    pub mass: Vec<f64>
+    pub pos: Vec<math.DVec3>
+    pub vel: Vec<math.DVec3>
+    /// Gravitational constant in the caller's units.
+    pub g: f64
+    /// Plummer softening length: separations enter as `sqrt(r^2 + softening^2)`.
+    pub softening: f64
+    priv acc: Vec<math.DVec3>
+}
+
+/// Which symplectic method advances a system.
+@derive(Copy, Eq)
+pub enum Method {
+    /// Second-order velocity Verlet (kick-drift-kick), one force evaluation per step.
+    Verlet
+    /// Fourth-order Yoshida composition of three Verlet steps.
+    Yoshida4
+}
+
+/// Checks the bodies and computes their initial accelerations. Coincident bodies need softening.
+pub fn System.new(
+    move mass: Vec<f64>,
+    move pos: Vec<math.DVec3>,
+    move vel: Vec<math.DVec3>,
+    g: f64,
+    softening: f64,
+) -> System fails { ichor.Error } {
+    if mass.len() == 0 { fail ichor.Error.invalid("mass", "needs at least one body") }
+    if pos.len() != mass.len() { fail ichor.Error.invalid("pos", "needs one entry per mass") }
+    if vel.len() != mass.len() { fail ichor.Error.invalid("vel", "needs one entry per mass") }
+    ichor.require_nonnegative("g", g)?
+    ichor.require_nonnegative("softening", softening)?
+    let total: f64 = 0.0
+    for m in mass {
+        ichor.require_nonnegative("mass", m)?
+        total += m
+    }
+    ichor.require_positive("mass", total)?
+    for p in pos { ichor.require_finite_vec("pos", p)? }
+    for v in vel { ichor.require_finite_vec("vel", v)? }
+    let acc = Vec.filled<math.DVec3>(mass.len(), math.DVec3.ZERO)
+    let s = System { mass, pos, vel, g, softening, acc }
+    s.accelerate()
+    s.check()?
+    s
+}
+
+priv fn System.check(s: System) fails { ichor.Error } {
+    for i in 0..s.pos.len() {
+        if !(s.pos[i].is_finite() && s.vel[i].is_finite() && s.acc[i].is_finite()) {
+            fail ichor.Error { kind: .NonFinite, at: "body $i", message: "bodies collided or the state overflowed" }
+        }
+    }
+}
+
+/// Recomputes accelerations by direct summation. Each pair is visited once and pushes both
+/// bodies, so momentum is conserved to rounding.
+priv fn System.accelerate(mut s: System) {
+    let n = s.mass.len()
+    let eps2 = s.softening * s.softening
+    for a in mut s.acc { a = math.DVec3.ZERO }
+    for i in 0..n {
+        let pi = s.pos[i]
+        let mi = s.mass[i]
+        let ai = s.acc[i]
+        for j in i + 1..n {
+            let d = s.pos[j].sub(pi)
+            let r2 = d.length_sq() + eps2
+            let w = s.g / (r2 * std.f64.sqrt(r2))
+            ai = ai.add(d.scale(w * s.mass[j]))
+            s.acc[j] = s.acc[j].sub(d.scale(w * mi))
+        }
+        s.acc[i] = ai
+    }
+}
+
+priv fn System.verlet(mut s: System, dt: f64) {
+    let n = s.mass.len()
+    for i in 0..n {
+        s.vel[i] = s.vel[i].add(s.acc[i].scale(0.5 * dt))
+        s.pos[i] = s.pos[i].add(s.vel[i].scale(dt))
+    }
+    s.accelerate()
+    for i in 0..n { s.vel[i] = s.vel[i].add(s.acc[i].scale(0.5 * dt)) }
+}
+
+/// Advances the system by `steps` steps of `dt` (negative `dt` runs backwards).
+/// On failure the system holds the last state reached.
+pub fn System.run(mut s: System, dt: f64, steps: u64, method: Method) fails { ichor.Error } {
+    ichor.require_finite("dt", dt)?
+    // 1 / (2 - 2^(1/3)): cancels the third-order error of the Verlet step.
+    let w1 = 1.0 / (2.0 - std.f64.cbrt(2.0))
+    let w0 = 1.0 - 2.0 * w1
+    for _ in 0..steps {
+        match method {
+            .Verlet => s.verlet(dt)
+            .Yoshida4 => {
+                s.verlet(w1 * dt)
+                s.verlet(w0 * dt)
+                s.verlet(w1 * dt)
+            }
+        }
+    }
+    s.check()?
+}
+
+/// Kinetic plus potential energy.
+pub fn System.energy(s: System) -> f64 {
+    let e: f64 = 0.0
+    let eps2 = s.softening * s.softening
+    for i in 0..s.mass.len() {
+        e += 0.5 * s.mass[i] * s.vel[i].length_sq()
+        for j in i + 1..s.mass.len() {
+            let r2 = s.pos[j].sub(s.pos[i]).length_sq() + eps2
+            e -= s.g * s.mass[i] * s.mass[j] / std.f64.sqrt(r2)
+        }
+    }
+    e
+}
+
+/// Total linear momentum.
+pub fn System.momentum(s: System) -> math.DVec3 {
+    let p = math.DVec3.ZERO
+    for i in 0..s.mass.len() { p = p.add(s.vel[i].scale(s.mass[i])) }
+    p
+}
+
+/// Total angular momentum about the origin.
+pub fn System.angular_momentum(s: System) -> math.DVec3 {
+    let l = math.DVec3.ZERO
+    for i in 0..s.mass.len() { l = l.add(s.pos[i].cross(s.vel[i].scale(s.mass[i]))) }
+    l
+}
+
+/// Centre of mass.
+pub fn System.center_of_mass(s: System) -> math.DVec3 {
+    let c = math.DVec3.ZERO
+    let total: f64 = 0.0
+    for i in 0..s.mass.len() {
+        c = c.add(s.pos[i].scale(s.mass[i]))
+        total += s.mass[i]
+    }
+    c.scale(1.0 / total)
+}
+
+/// Relative position and velocity of a two-body orbit.
+@derive(Copy)
+pub struct State {
+    pub pos: math.DVec3
+    pub vel: math.DVec3
+}
+
+/// Shape and timing of a bound orbit.
+@derive(Copy)
+pub struct Elements {
+    pub semi_major_axis: f64
+    pub eccentricity: f64
+    pub period: f64
+    pub periapsis: f64
+    pub apoapsis: f64
+}
+
+/// The elements of the bound orbit through `s`, with `mu = G (m1 + m2)`.
+/// Refuses unbound and purely radial motion.
+pub fn elements(s: State, mu: f64) -> Elements fails { ichor.Error } {
+    ichor.require_finite_vec("pos", s.pos)?
+    ichor.require_finite_vec("vel", s.vel)?
+    ichor.require_positive("mu", mu)?
+    let r = s.pos.length()
+    ichor.require_positive("pos", r)?
+    let inv_a = 2.0 / r - s.vel.length_sq() / mu
+    if !(inv_a > 0.0) { fail ichor.Error.invalid("vel", "the orbit is unbound: speed is at or above escape speed") }
+    let a = 1.0 / inv_a
+    let h = s.pos.cross(s.vel)
+    if h.length() == 0.0 { fail ichor.Error.invalid("vel", "the motion is purely radial and hits the centre") }
+    let e = s.vel.cross(h).scale(1.0 / mu).sub(s.pos.scale(1.0 / r)).length()
+    Elements {
+        semi_major_axis: a,
+        eccentricity: e,
+        period: std.f64.TAU * a * std.f64.sqrt(a / mu),
+        periapsis: a * (1.0 - e),
+        apoapsis: a * (1.0 + e),
+    }
+}
+
+/// The exact state after time `t` (either sign) on a bound Kepler orbit, from Lagrange's f and g
+/// functions. Circular and equatorial orbits need no special case.
+pub fn propagate(s: State, mu: f64, t: f64) -> State fails { ichor.Error } {
+    ichor.require_finite("t", t)?
+    let el = elements(s, mu)?
+    let a = el.semi_major_axis
+    let r0 = s.pos.length()
+    let n = std.f64.sqrt(mu / a) / a
+    let left = t - el.period * std.f64.round(t / el.period)
+    let m = n * left
+    // Kepler's equation in the change of eccentric anomaly x:
+    //   m = x - ec sin x + es (1 - cos x), whose slope is r/a > 0, so the root is unique.
+    let ec = 1.0 - r0 / a
+    let es = s.pos.dot(s.vel) / std.f64.sqrt(mu * a)
+    let lo = m - ec.abs() - 2.0 * es.abs()
+    let hi = m + ec.abs() + 2.0 * es.abs()
+    let x = m
+    for _ in 0..100 {
+        let sc = std.f64.sin_cos(x)
+        let miss = x - ec * sc.0 + es * (1.0 - sc.1) - m
+        if miss > 0.0 { hi = x } else { lo = x }
+        let next = x - miss / (1.0 - ec * sc.1 + es * sc.0)
+        // Newton, or bisection when Newton leaves the bracket.
+        if !(next >= lo && next <= hi) { next = 0.5 * (lo + hi) }
+        let moved = (next - x).abs()
+        x = next
+        if moved <= 1e-15 * std.f64.max(1.0, x.abs()) { break }
+    } else {
+        fail ichor.Error { kind: .NotConverged, at: "kepler", message: "Kepler's equation did not converge" }
+    }
+    let sc = std.f64.sin_cos(x)
+    let half = std.f64.sin(0.5 * x)
+    let ver = 2.0 * half * half
+    let f = 1.0 - a / r0 * ver
+    let g = left - (x - sc.0) / n
+    let pos = s.pos.scale(f).add(s.vel.scale(g))
+    let r = pos.length()
+    let fdot = -std.f64.sqrt(mu * a) / (r * r0) * sc.0
+    let gdot = 1.0 - a / r * ver
+    State { pos, vel: s.pos.scale(fdot).add(s.vel.scale(gdot)) }
+}
