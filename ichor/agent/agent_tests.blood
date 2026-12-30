@@ -1,0 +1,114 @@
+namespace ichor.agent
+
+priv fn run(name: str, args: str) -> std.json.Value fails { ichor.Error, std.json.Bad } {
+    call(name, std.json.Value.parse(args)?)?
+}
+
+priv fn number_at(v: std.json.Value, key: str) -> f64 {
+    let .Some(x) = v.get_view(key) else { return std.f64.NAN }
+    x.as_f64() ?? std.f64.NAN
+}
+
+/// Where `args` is refused, or "" when it is accepted.
+priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
+    let parsed = std.json.Value.parse(args)?
+    match try call(name, parsed) {
+        .Ok(_) => "",
+        .Err(e) => e.at.clone(),
+    }
+}
+
+test "every tool runs its example, returns exactly its outputs and repeats itself" {
+    let all = tools()
+    assert all.len() == 18
+    for tool in all {
+        let result = run(tool.name, tool.example)?
+        let .Object { keys, .. } = result else { assert false; return }
+        assert keys.len() == tool.outputs.len()
+        for i in 0..keys.len() { assert keys.get(i) == tool.outputs[i].name }
+        assert (run(tool.name, tool.example)?).encode() == result.encode()
+    }
+}
+
+test "tool names are unique and safe, and schemas are valid JSON" {
+    let seen = Set.new<str>()
+    for tool in tools() {
+        assert seen.insert(tool.name.clone())
+        assert tool.name.len() <= 64
+        for c in tool.name.chars() {
+            let u: u32 = c
+            assert (u >= 97 && u <= 122) || u == 95
+        }
+        let input = std.json.Value.parse(tool.input_schema())?
+        let .Some(properties) = input.get_view("properties") else { assert false; return }
+        assert properties.len() == tool.params.len()
+        let _ = std.json.Value.parse(tool.output_schema())?
+    }
+    let parsed = std.json.Value.parse(catalog())?
+    assert parsed.len() == tools().len()
+}
+
+test "defaults are filled in and results match the library" {
+    let r = run("pendulum_period", r#"{"length":2,"amplitude":1}"#)?
+    assert number_at(r, "period") == ichor.mechanics.pendulum_period(2.0, 1.0, ichor.constants.G_N)?
+}
+
+test "bad arguments are refused at the argument that is wrong" {
+    assert refused_at("carnot", r#"{"hot":500}"#)? == "cold"
+    assert refused_at("carnot", r#"{"hot":500,"cold":300,"warm":400}"#)? == "warm"
+    assert refused_at("carnot", r#"{"hot":"500","cold":300}"#)? == "hot"
+    assert refused_at("carnot", r#"{"hot":500,"hot":600,"cold":300}"#)? == "hot"
+    assert refused_at("carnot", r#"[500,300]"#)? == "arguments"
+    assert refused_at("carnot", r#"{"hot":1e999,"cold":300}"#)? == "hot"
+    assert refused_at("orbit_elements", r#"{"position":[1,2],"velocity":[0,1,0],"mu":1}"#)? == "position"
+    assert refused_at("orbit_elements", r#"{"position":[1,2,null],"velocity":[0,1,0],"mu":1}"#)? == "position[2]"
+    assert refused_at("nbody", r#"{"bodies":[{"mass":1,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "bodies[0].velocity"
+    assert refused_at("nbody", r#"{"bodies":[],"dt":1,"steps":-1}"#)? == "steps"
+    assert refused_at("nbody", r#"{"bodies":[],"dt":1,"steps":2.5}"#)? == "steps"
+    assert refused_at("heat_rod", r#"{"temperature":[1,2,3],"length":1,"diffusivity":1,"left":"open","dt":1,"steps":1}"#)? == "left"
+    assert refused_at("warp_drive", "{}")? == "warp_drive"
+}
+
+test "too much work is refused before it starts" {
+    let balls: str = ""
+    for i in 0..100u64 {
+        if i > 0 { balls.push(",") }
+        balls.push("{\"mass\":1,\"radius\":0.1,\"position\":[$i,0,0]}")
+    }
+    assert refused_at("simulate_balls", "{\"balls\":[$balls],\"dt\":0.001,\"steps\":1000000}")? == "steps"
+}
+
+test "an overflowing result is an error and never null" {
+    assert refused_at("ideal_gas", r#"{"moles":1e300,"temperature":1e300,"volume":1}"#)? == "ideal_gas.pressure"
+}
+
+test "a plan feeds one tool's result into the next" {
+    // Tumble the orbit forward by exactly one period, found by the first step.
+    let state = r#""position":[7000000,0,0],"velocity":[0,7800,1000],"mu":398600441800000"#
+    let plan = "{\"steps\":[{\"id\":\"shape\",\"tool\":\"orbit_elements\",\"args\":{$state}},{\"id\":\"later\",\"tool\":\"orbit_propagate\",\"args\":{$state,\"time\":{\"$$ref\":\"shape.period\"}}},{\"id\":\"height\",\"tool\":\"ideal_gas\",\"args\":{\"moles\":1,\"temperature\":300,\"volume\":{\"$$ref\":\"later.position.0\"}}}]}"
+    let out = run_plan(std.json.Value.parse(plan)?)?
+    let .Some(later) = out.get_view("later") else { assert false; return }
+    let .Some(position) = later.get_view("position") else { assert false; return }
+    let .Some(x) = position.at_view(0) else { assert false; return }
+    assert ichor.testing.close(x.as_f64() ?? 0.0, 7e6, 1e-9)
+    let .Some(gas) = out.get_view("height") else { assert false; return }
+    assert ichor.testing.close(number_at(gas, "pressure"), ichor.constants.R * 300.0 / 7e6, 1e-8)
+}
+
+/// Where `plan` is refused, or "" when it runs.
+priv fn plan_refused_at(plan: str) -> str fails { std.json.Bad } {
+    match try run_plan(std.json.Value.parse(plan)?) {
+        .Ok(_) => "",
+        .Err(e) => e.at.clone(),
+    }
+}
+
+test "broken plans name the step at fault" {
+    let good = r#"{"id":"a","tool":"carnot","args":{"hot":500,"cold":300}}"#
+    assert plan_refused_at("{\"steps\":[$good]}")? == ""
+    assert plan_refused_at("{\"steps\":[$good,$good]}")? == "steps[1].id"
+    assert plan_refused_at(r#"{"steps":[]}"#)? == "steps"
+    assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":500}}]}"#)? == "a.cold"
+    assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":{"$ref":"b.x"},"cold":1}}]}"#)? == "a.args.hot"
+    assert plan_refused_at("{\"steps\":[$good,{\"id\":\"b\",\"tool\":\"carnot\",\"args\":{\"hot\":{\"$$ref\":\"a.nope\"},\"cold\":1}}]}")? == "b.args.hot"
+}

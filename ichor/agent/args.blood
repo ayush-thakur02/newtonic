@@ -1,0 +1,166 @@
+/// Argument checking and typed access.
+namespace ichor.agent
+
+/// Arguments that passed [[ichor.agent.Args.check]]: every declared parameter is present, with
+/// defaults filled in, and nothing else is.
+pub struct Args {
+    priv names: Vec<str>
+    priv values: Vec<std.json.Value>
+}
+
+priv fn bad(at: str, message: str) -> ichor.Error { ichor.Error.invalid(at, message) }
+
+priv fn read_number(v: std.json.Value, at: str) -> f64 fails { ichor.Error } {
+    let .Some(x) = v.as_f64() else { fail bad(at, "must be a number") }
+    ichor.require_finite(at, x)?
+    x
+}
+
+priv fn read_vec3(v: std.json.Value, at: str) -> math.DVec3 fails { ichor.Error } {
+    if !v.is_array() || v.len() != 3 { fail bad(at, "must be an array of 3 numbers") }
+    let out: [f64; 3] = [0.0, 0.0, 0.0]
+    for i in 0..3u64 {
+        let .Some(item) = v.at_view(i) else { fail bad(at, "must be an array of 3 numbers") }
+        out[i] = read_number(item, "$at[$i]")?
+    }
+    math.DVec3.new(out[0], out[1], out[2])
+}
+
+/// Refuses members of `v` outside `allowed`, repeats, and anything but an object.
+priv fn check_members(v: std.json.Value, at: str, allowed: [str]) fails { ichor.Error } {
+    let .Object { keys, .. } = v else { fail bad(at, "must be an object") }
+    for i in 0..keys.len() {
+        let key = keys.get(i)
+        let known = for name in allowed { if key == name { break true } } else { false }
+        let where_at = if at.is_empty() { key.clone() } else { "$at.$key" }
+        if !known { fail bad(where_at, "is not a parameter here; expected one of: ${std.text.join(allowed.to_vec(), ", ")}") }
+        for j in 0..i {
+            if keys.get(j) == key { fail bad(where_at, "is given twice") }
+        }
+    }
+}
+
+priv fn member(v: std.json.Value, at: str, name: str) -> std.json.Value fails { ichor.Error } {
+    let .Some(found) = v.get_view(name) else { fail bad("$at.$name", "is required") }
+    found.to_owned()
+}
+
+/// Checks `raw` against the tool's parameters.
+pub fn Args.check(tool: Tool, raw: std.json.Value) -> Args fails { ichor.Error } {
+    let names: Vec<str> = [p.name.clone() for p in tool.params]
+    if !raw.is_object() { fail bad("arguments", "must be a JSON object") }
+    check_members(raw, "", names)?
+    let values: Vec<std.json.Value> = []
+    for p in tool.params {
+        if raw.get_view(p.name) is .Some(v) {
+            values.push(v.to_owned())
+        } else if p.default is .Some(text) {
+            values.push(std.json.Value.parse(text) catch { _ => fail bad(p.name, "has a malformed default") })
+        } else {
+            fail bad(p.name, "is required")
+        }
+    }
+    Args { names, values }
+}
+
+priv fn Args.find(a: Args, name: str) -> std.json.Value fails { ichor.Error } {
+    for i in 0..a.names.len() {
+        if a.names[i] == name { return a.values[i].clone() }
+    }
+    fail bad(name, "is not declared by this tool")
+}
+
+/// The finite number `name`.
+pub fn Args.number(a: Args, name: str) -> f64 fails { ichor.Error } { read_number(a.find(name)?, name)? }
+
+/// The whole number `name`, at most `limit`.
+pub fn Args.integer(a: Args, name: str, limit: u64) -> u64 fails { ichor.Error } {
+    let .Some(n) = (a.find(name)?).as_u64() else { fail bad(name, "must be a whole number, zero or more") }
+    if n > limit { fail bad(name, "must be at most $limit") }
+    n
+}
+
+/// The vector `name`.
+pub fn Args.vec3(a: Args, name: str) -> math.DVec3 fails { ichor.Error } { read_vec3(a.find(name)?, name)? }
+
+/// The items of the list `name`, at most `limit` of them.
+priv fn Args.items(a: Args, name: str, limit: u64) -> Vec<std.json.Value> fails { ichor.Error } {
+    let v = a.find(name)?
+    if !v.is_array() { fail bad(name, "must be an array") }
+    if v.len() > limit { fail bad(name, "must have at most $limit items") }
+    let out: Vec<std.json.Value> = []
+    for i in 0..v.len() {
+        if v.at_view(i) is .Some(item) { out.push(item.to_owned()) }
+    }
+    out
+}
+
+/// The numbers in the list `name`.
+pub fn Args.numbers(a: Args, name: str, limit: u64) -> Vec<f64> fails { ichor.Error } {
+    let out: Vec<f64> = []
+    let items = a.items(name, limit)?
+    for i in 0..items.len() { out.push(read_number(items[i], "$name[$i]")?) }
+    out
+}
+
+/// What happens at the rod end `name`.
+pub fn Args.end(a: Args, name: str) -> ichor.thermo.End fails { ichor.Error } {
+    match (a.find(name)?).as_str() ?? "" {
+        "fixed" => .Fixed,
+        "insulated" => .Insulated,
+        _ => fail bad(name, "must be \"fixed\" or \"insulated\""),
+    }
+}
+
+/// Point masses with their positions and velocities.
+pub struct Bodies {
+    pub mass: Vec<f64>
+    pub pos: Vec<math.DVec3>
+    pub vel: Vec<math.DVec3>
+}
+
+/// The point masses in the list `name`.
+pub fn Args.bodies(a: Args, name: str, limit: u64) -> Bodies fails { ichor.Error } {
+    let out = Bodies { mass: [], pos: [], vel: [] }
+    let items = a.items(name, limit)?
+    for i in 0..items.len() {
+        let at = "$name[$i]"
+        check_members(items[i], at, ["mass", "position", "velocity"])?
+        out.mass.push(read_number(member(items[i], at, "mass")?, "$at.mass")?)
+        out.pos.push(read_vec3(member(items[i], at, "position")?, "$at.position")?)
+        out.vel.push(read_vec3(member(items[i], at, "velocity")?, "$at.velocity")?)
+    }
+    out
+}
+
+/// The balls in the list `name`.
+pub fn Args.balls(a: Args, name: str, limit: u64) -> Vec<ichor.world.Ball> fails { ichor.Error } {
+    let out: Vec<ichor.world.Ball> = []
+    let items = a.items(name, limit)?
+    for i in 0..items.len() {
+        let at = "$name[$i]"
+        check_members(items[i], at, ["mass", "radius", "position", "velocity", "angular_velocity"])?
+        out.push(ichor.world.Ball {
+            mass: read_number(member(items[i], at, "mass")?, "$at.mass")?,
+            radius: read_number(member(items[i], at, "radius")?, "$at.radius")?,
+            pos: read_vec3(member(items[i], at, "position")?, "$at.position")?,
+            vel: if items[i].get_view("velocity") is .Some(v) { read_vec3(v, "$at.velocity")? } else { math.DVec3.ZERO },
+            omega: if items[i].get_view("angular_velocity") is .Some(v) { read_vec3(v, "$at.angular_velocity")? } else { math.DVec3.ZERO },
+        })
+    }
+    out
+}
+
+/// The planes in the list `name`.
+pub fn Args.planes(a: Args, name: str, limit: u64) -> Vec<ichor.contact.Plane> fails { ichor.Error } {
+    let out: Vec<ichor.contact.Plane> = []
+    let items = a.items(name, limit)?
+    for i in 0..items.len() {
+        let at = "$name[$i]"
+        check_members(items[i], at, ["point", "normal"])?
+        let point = read_vec3(member(items[i], at, "point")?, "$at.point")?
+        let normal = read_vec3(member(items[i], at, "normal")?, "$at.normal")?
+        out.push(ichor.contact.Plane.through(point, normal)?)
+    }
+    out
+}
