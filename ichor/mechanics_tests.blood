@@ -87,3 +87,8 @@ test "the series near critical damping matches the sine it replaces" {
     let c = damped_oscillator(1.0, -zeta, 1.0, zeta, 5.0)?
     assert ichor.testing.close(c.x, decay * std.f64.cos(w * 5.0), 1e-13)
 }
+
+test "a flight too small to resolve is over at once" {
+    assert projectile_drag(40.0, 1e-322, 9.8, 0.005)?.range < 1e-300
+    assert projectile_drag(1e-322, 0.5, 9.8, 0.005)?.range < 1e-300
+}

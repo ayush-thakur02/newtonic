@@ -65,6 +65,8 @@ pub struct World {
     pub friction: f64 = 0.5
     /// Solver sweeps per step.
     pub iterations: u64 = 20
+    /// Contact points and pairs of close solids one call to `run` may handle before it gives up.
+    pub max_contacts: u64 = std.u64.MAX
     /// Contacts of the last step, whose impulses start the next one.
     priv last: Vec<Point> = []
     // The step those impulses belong to, and what else they depend on.
@@ -302,7 +304,7 @@ priv fn sides(n: math.DVec3) -> (math.DVec3, math.DVec3) {
 }
 
 /// Every contact at the current positions, with the impulses of the last step where they match.
-priv fn find_points(w: World, margin: f64) -> Vec<Point> {
+priv fn find_points(w: World, margin: f64, mut tested: u64) -> Vec<Point> {
     let n = w.solids.len()
     let out: Vec<Point> = []
     for i in 0..n {
@@ -324,6 +326,7 @@ priv fn find_points(w: World, margin: f64) -> Vec<Point> {
             if (joint.a == i && other == j) || (joint.a == j && other == i) { joined = true }
         }
         if joined { continue }
+        tested += 1
         for c in ichor.shapes.collide(w.solids[i].shape, w.solids[i].pose(), w.solids[j].shape, w.solids[j].pose(), margin) {
             out.push(point(w, i, j, i, c))
         }
@@ -604,12 +607,16 @@ pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { ichor.Error }
     let allowed = 1e-3 * size
     let resting = 2.0 * w.gravity.length() * dt
     let handled: u64 = 0
+    let tested: u64 = 0
     if !w.joints.is_empty() { settle_joints(mut w) }
     for _ in 0..steps {
         drift(mut w, 0.5 * dt)
         let movers = movers_of(w)
-        let points = find_points(w, 10.0 * allowed)
+        let points = find_points(w, 10.0 * allowed, mut tested)
         handled += points.len()
+        if handled + tested > w.max_contacts {
+            fail ichor.Error { kind: .NotConverged, at: "max_contacts", message: "too many contacts in one run" }
+        }
         for p in mut points {
             let closing = -slip(movers, p).dot(p.normal)
             let gap = std.f64.max(0.0, p.target)

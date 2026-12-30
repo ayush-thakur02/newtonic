@@ -18,7 +18,13 @@ pub fn call(name: str, arguments: std.json.Value) -> std.json.Value fails { icho
     // A stored function's result counts as borrowing its arguments, so keep owned copies.
     let result: std.json.Value = match run(args) {
         .Ok(v) => v.clone(),
-        .Err(e) => fail ichor.Error { kind: e.kind, at: e.at.clone(), message: e.message.clone() },
+        .Err(e) => {
+            let at = e.at.clone()
+            for pair in tool.aliases {
+                if e.kind == .InvalidInput && pair.0 == e.at { at = pair.1.clone() }
+            }
+            fail ichor.Error { kind: e.kind, at, message: e.message.clone() }
+        }
     }
     check_result(result, name)?
     result
@@ -61,18 +67,29 @@ pub fn error_json(e: ichor.Error) -> str {
 /// The most steps one plan may have.
 pub const MAX_PLAN_STEPS: u64 = 64
 
+/// The most JSON values the references of one plan may copy.
+pub const MAX_COPIED: u64 = 1_000_000
+
+/// The most work one plan may do, in calls that each use their whole limit.
+pub const MAX_PLAN_WORK: f64 = 4.0
+
 /// Runs `{"steps":[{"id":..,"tool":..,"args":{..}}]}` in order and returns each step's result
 /// under its id. Anywhere inside `args`, `{"$ref":"id.field"}` stands for an earlier result;
 /// further dots reach into arrays (`"orbit.position.0"`). The first failing step fails the plan,
-/// with the step's id in front of the argument.
-pub fn run_plan(plan: std.json.Value) -> std.json.Value fails { ichor.Error } {
+/// with the step's id in front of the argument. References may copy [[ichor.agent.MAX_COPIED]] values
+/// in all, and no step starts once the plan has done [[ichor.agent.MAX_PLAN_WORK]].
+pub fn run_plan(plan: std.json.Value) -> std.json.Value fails { ichor.Error } { run_within(plan, MAX_PLAN_WORK)? }
+
+priv fn run_within(plan: std.json.Value, limit: f64) -> std.json.Value fails { ichor.Error } {
     check_members(plan, "", ["steps"])?
-    let steps = member(plan, "plan", "steps")?
+    let .Some(steps) = plan.get_view("steps") else { fail bad("steps", "is required") }
     if !steps.is_array() || steps.len() == 0 || steps.len() > MAX_PLAN_STEPS {
         fail bad("steps", "must be an array of 1 to $MAX_PLAN_STEPS steps")
     }
     let results = std.json.object()
     let done: Vec<(str, std.json.Value)> = []
+    let copied: u64 = 0
+    let work: f64 = 0.0
     for i in 0..steps.len() {
         let .Some(step) = steps.at_view(i) else { break }
         let at = "steps[$i]"
@@ -83,10 +100,13 @@ pub fn run_plan(plan: std.json.Value) -> std.json.Value fails { ichor.Error } {
             if d.0 == id { fail bad("$at.id", "is used by an earlier step") }
         }
         let tool = (member(step, at, "tool")?).as_str() ?? ""
-        let args = resolve(member(step, at, "args")?, done, "$id.args")?
+        let found = find(tool) catch { ichor.Error { kind, message, .. } => fail ichor.Error { kind, at: "$at.tool", message: "\"$tool\": $message" } }
+        if work > limit { fail bad(at, "comes after the plan has used up its work limit; split the plan") }
+        let args = resolve(member(step, at, "args")?, done, "$id.args", mut copied)?
         let result = call(tool, args) catch {
             ichor.Error { kind, at: inner, message } => fail ichor.Error { kind, at: "$id.$inner", message: message.clone() },
         }
+        if found.cost is .Some(cost) { work += cost(Args.check(found, args)?, result) }
         results.push(id, result)
         done.push((id, result))
     }
@@ -94,41 +114,56 @@ pub fn run_plan(plan: std.json.Value) -> std.json.Value fails { ichor.Error } {
 }
 
 /// Copies `v` with every `$ref` replaced by what it names.
-priv fn resolve(v: std.json.Value, done: [(str, std.json.Value)], at: str) -> std.json.Value fails { ichor.Error } {
+priv fn resolve(v: std.json.Value, done: [(str, std.json.Value)], at: str, mut copied: u64) -> std.json.Value fails { ichor.Error } {
     match v {
         .List { items } => {
             let out: Vec<std.json.Value> = []
-            for i in 0..items.len() { out.push(resolve(items.get(i), done, "$at[$i]")?) }
+            for i in 0..items.len() { out.push(resolve(items.get(i), done, "$at[$i]", mut copied)?) }
             list(move out)
         }
         .Object { keys, values } => {
             if v.get_view("$$ref") is .Some(target) {
                 let path = target.as_str() ?? ""
                 if keys.len() != 1 || path.is_empty() { fail bad(at, "a reference must be exactly {\"$$ref\": \"id.field\"}") }
-                return follow(path, done, at)?
+                return follow(path, done, at, mut copied)?
             }
             let out = std.json.object()
-            for i in 0..keys.len() { out.push(keys.get(i), resolve(values.get(i), done, "$at.${keys.get(i)}")?) }
+            for i in 0..keys.len() { out.push(keys.get(i), resolve(values.get(i), done, "$at.${keys.get(i)}", mut copied)?) }
             out.finish()
         }
         .Null | .Bool { .. } | .Number { .. } | .Str { .. } => v.clone(),
     }
 }
 
-priv fn follow(path: str, done: [(str, std.json.Value)], at: str) -> std.json.Value fails { ichor.Error } {
+priv fn follow(path: str, done: [(str, std.json.Value)], at: str, mut copied: u64) -> std.json.Value fails { ichor.Error } {
     let parts = path.split(".")
     for d in done {
-        if d.0 != parts[0] { continue }
-        let here = d.1.clone()
-        for part in parts[1..] {
-            let next: Option<std.json.Value> = if here.is_array() {
-                let index = std.num.parse_u64(part) ?? std.u64.MAX
-                if here.at_view(index) is .Some(item) { .Some(item.to_owned()) } else { .None }
-            } else if here.get_view(part) is .Some(item) { .Some(item.to_owned()) } else { .None }
-            let .Some(found) = next else { fail bad(at, "reference \"$path\" has no \"$part\"") }
-            here = found
-        }
-        return here
+        if d.0 == parts[0] { return descend(d.1, parts[1..], path, at, mut copied)? }
     }
     fail bad(at, "reference \"$path\" does not name an earlier step")
+}
+
+/// Walks down `parts` and copies only what it finds there.
+priv fn descend(v: std.json.Value, parts: [str], path: str, at: str, mut copied: u64) -> std.json.Value fails { ichor.Error } {
+    if parts.len() == 0 {
+        copied += count_values(v)
+        if copied > MAX_COPIED { fail bad(at, "copies too much: the references of one plan may copy at most $MAX_COPIED values") }
+        return v.clone()
+    }
+    if v.is_array() {
+        if v.at_view(std.num.parse_u64(parts[0]) ?? std.u64.MAX) is .Some(item) { return descend(item, parts[1..], path, at, mut copied)? }
+    } else if v.get_view(parts[0]) is .Some(item) {
+        return descend(item, parts[1..], path, at, mut copied)?
+    }
+    fail bad(at, "reference \"$path\" has no \"${parts[0]}\"")
+}
+
+priv fn count_values(v: std.json.Value) -> u64 {
+    let n: u64 = 1
+    match v {
+        .List { items } => for i in 0..items.len() { n += count_values(items.get(i)) },
+        .Object { values, .. } => for i in 0..values.len() { n += count_values(values.get(i)) },
+        .Null | .Bool { .. } | .Number { .. } | .Str { .. } => (),
+    }
+    n
 }

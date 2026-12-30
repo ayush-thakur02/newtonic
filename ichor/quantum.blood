@@ -17,7 +17,8 @@ priv fn Well.check(w: Well) fails { ichor.Error } {
     if w.potential.len() < 3 { fail ichor.Error.invalid("potential", "needs at least 3 points") }
     ichor.require_positive("dx", w.dx)?
     ichor.require_positive("mass", w.mass)?
-    ichor.require_positive("dx", hop_energy(w))?
+    let hop = hop_energy(w)
+    if !(hop > 0.0 && std.f64.is_finite(hop)) { fail ichor.Error.invalid("mass", "gives no usable energy scale with this spacing of the points") }
     for v in w.potential { ichor.require_finite("potential", v)? }
 }
 

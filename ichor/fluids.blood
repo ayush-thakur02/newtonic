@@ -79,7 +79,7 @@ pub fn riemann(left: Gas, right: Gas, gamma: f64) -> Riemann fails { ichor.Error
         let (fr, sr) = wave(right, gamma, p)
         let miss = fl + fr + jump
         let next = std.f64.max(p - miss / (sl + sr), 0.1 * p)
-        ichor.require_finite("pressure", next)?
+        ichor.require_finite("velocity", next)?
         // Newton can end by hopping between neighbouring numbers, so stop at the rounding error too.
         let done = (next - p).abs() <= 1e-15 * p || miss.abs() <= 4.0 * std.f64.EPSILON * (fl.abs() + fr.abs() + jump.abs())
         p = next
@@ -317,7 +317,7 @@ pub fn friction_factor(reynolds: f64, relative_roughness: f64) -> f64 fails { ic
     ichor.require_positive("reynolds", reynolds)?
     if !(relative_roughness >= 0.0 && relative_roughness <= 0.05) { fail ichor.Error.invalid("roughness", "must be from 0 to 0.05 of the diameter") }
     if reynolds <= 2300.0 { return 64.0 / reynolds }
-    if reynolds < 4000.0 { fail ichor.Error.invalid("reynolds", "lies between 2300 and 4000, where the flow is neither laminar nor turbulent") }
+    if reynolds < 4000.0 { fail ichor.Error.invalid("reynolds", "gives a Reynolds number between 2300 and 4000, where the flow is neither laminar nor turbulent") }
     // Newton on x = 1 / sqrt(f): x + 2 log10(a + b x) = 0, which is increasing and concave.
     let a = relative_roughness / 3.7
     let b = 2.51 / reynolds
