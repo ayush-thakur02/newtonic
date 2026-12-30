@@ -13,6 +13,9 @@ const MAX_BALL_STEPS: u64 = 50_000_000
 const MAX_IMPACT_WORK: u64 = 10_000_000
 /// Most rod points times steps one call may ask for.
 const MAX_ROD_WORK: u64 = 200_000_000
+/// Most wave points one call may hold, and most points times steps.
+const MAX_WAVE_POINTS: u64 = 40_000
+const MAX_WAVE_WORK: u64 = 200_000_000
 
 priv fn param(name: str, kind: Kind, unit: str, doc: str) -> Param {
     Param { name: name.clone(), kind, unit: unit.clone(), doc: doc.clone() }
@@ -319,6 +322,34 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":[400,300,300,300,300],"length":0.5,"diffusivity":0.00011,"right":"insulated","dt":1,"steps":600}"#,
             run: { a => try run_heat_rod(a) },
         },
+        Tool {
+            name: "vibrating_string",
+            doc: "Motion of a stretched string released from rest, with fixed ends. Exact at the points when time is a whole number of length / ((points - 1) * speed).",
+            params: [
+                param("displacement", .Numbers, "m", "Starting shape at 3 to 40000 evenly spaced points, ends included."),
+                param("length", .Number, "m", "String length."),
+                param("speed", .Number, "m/s", "Wave speed, sqrt(tension / mass per length)."),
+                param("time", .Number, "s", "Elapsed time, above zero; points * steps is at most 2e8."),
+            ],
+            outputs: wave_outputs(),
+            example: r#"{"displacement":[0,0.001,0.002,0.001,0],"length":0.65,"speed":143,"time":0.002}"#,
+            run: { a => try run_vibrating_string(a) },
+        },
+        Tool {
+            name: "vibrating_membrane",
+            doc: "Motion of a stretched rectangular membrane released from rest, with fixed edges.",
+            params: [
+                param("displacement", .Numbers, "m", "Starting shape, row after row, edges included; at most 40000 points."),
+                param("columns", .Integer, "", "Points in each row, at least 3; there must be 3 or more complete rows."),
+                param("width", .Number, "m", "Size along a row."),
+                param("height", .Number, "m", "Size across the rows."),
+                param("speed", .Number, "m/s", "Wave speed, sqrt(tension / mass per area)."),
+                param("time", .Number, "s", "Elapsed time, above zero; points * steps is at most 2e8."),
+            ],
+            outputs: wave_outputs(),
+            example: r#"{"displacement":[0,0,0,0,0,0.001,0.001,0,0,0,0,0],"columns":4,"width":0.3,"height":0.2,"speed":100,"time":0.001}"#,
+            run: { a => try run_vibrating_membrane(a) },
+        },
     ]
 }
 
@@ -328,6 +359,14 @@ priv fn flight_outputs() -> Vec<Output> {
         output("range", .Number, "m", "Horizontal distance covered."),
         output("apex", .Number, "m", "Greatest height above launch."),
         output("impact_speed", .Number, "m/s", "Speed on landing."),
+    ]
+}
+
+priv fn wave_outputs() -> Vec<Output> {
+    [
+        output("displacement", .Numbers, "m", "Final shape at the same points."),
+        output("velocity", .Numbers, "m/s", "Final velocity at the same points."),
+        output("steps", .Integer, "", "Time steps taken."),
     ]
 }
 
@@ -592,4 +631,27 @@ priv fn run_heat_rod(a: Args) -> std.json.Value fails { ichor.Error } {
     out.push("temperature", numbers(rod.temperature))
     out.push("mean", std.json.Value.from_f64(rod.mean()))
     out.finish()
+}
+
+/// Runs `g` for the call's `time` in as few steps as stay stable.
+priv fn finish_wave(a: Args, move g: ichor.waves.Grid) -> std.json.Value fails { ichor.Error } {
+    let time = a.number("time")?
+    let steps = g.steps_for(time)?
+    if steps > MAX_WAVE_WORK / g.u.len() { fail ichor.Error.invalid("time", "too much work for one call: at most $MAX_WAVE_WORK points times steps") }
+    g.run(time / steps.to_f64(), steps)?
+    let out = std.json.object()
+    out.push("displacement", numbers(g.u))
+    out.push("velocity", numbers(g.velocity))
+    out.push("steps", std.json.Value.from_u64(steps))
+    out.finish()
+}
+
+priv fn run_vibrating_string(a: Args) -> std.json.Value fails { ichor.Error } {
+    finish_wave(a, ichor.waves.Grid.string(a.numbers("displacement", MAX_WAVE_POINTS)?, a.number("length")?, a.number("speed")?)?)?
+}
+
+priv fn run_vibrating_membrane(a: Args) -> std.json.Value fails { ichor.Error } {
+    let u = a.numbers("displacement", MAX_WAVE_POINTS)?
+    let nx = a.integer("columns", MAX_WAVE_POINTS)?
+    finish_wave(a, ichor.waves.Grid.membrane(move u, nx, a.number("width")?, a.number("height")?, a.number("speed")?)?)?
 }
