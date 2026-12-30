@@ -47,7 +47,11 @@ example and check that the outputs match the row.
 ## Pull requests
 
 Branch from `main` (`feature/...`, `fix/...` or `docs/...`), keep commits focused, explain *why* in
-the message, and add user-visible changes to `CHANGELOG.md`. CI must pass.
+the message, and add user-visible changes to `CHANGELOG.md`. CI must pass. Only the maintainer
+merges.
+
+The README's pictures come from the engine. If a change alters them, run
+`python3 docs/images/make.py` after building the command.
 
 ## Releases
 

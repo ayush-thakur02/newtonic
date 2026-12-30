@@ -1,18 +1,47 @@
-# Newtonic
+<div align="center">
 
-**A tested physics engine for programs and AI agents, written in [Blood](https://github.com/anomalyco/blood).**
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics that programs and AI agents can trust" width="100%"></picture>
 
-[Agent guide](docs/AGENTS_GUIDE.md) · [Validation](docs/VALIDATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[![CI](https://github.com/ayush-thakur02/newtonic/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
+[![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
+[![MCP server](https://img.shields.io/badge/MCP-33_tools-00b894)](docs/AGENTS_GUIDE.md)
 
-Language models are poor at arithmetic and worse at integrating equations of motion. Newtonic gives them,
-and ordinary programs, physics they can call: 33 tools with JSON Schemas and units, over a library
-whose results are checked against exact solutions, conservation laws and independent methods.
+**A physics engine you can call from code, a shell or a language model.**
+
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 33 tools](#the-33-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+
+</div>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tower-dark.svg"><img src="docs/images/tower-light.svg" alt="A heavy ball knocks over a pyramid of ten boxes, simulated by Newtonic" width="100%"></picture>
+
+Language models are poor at arithmetic and worse at integrating equations of motion. Newtonic gives
+them, and ordinary programs, physics they can call: orbits, collisions, waves, light, quantum wells,
+relativity, gas flow and more.
+
+- **Checked, not assumed.** Every module is compared with something other than itself: an exact
+  solution, a conservation law, an independent method or a published value.
+- **Made for agents.** Each of the 33 tools carries a JSON Schema, units, a working example, and errors
+  that name the argument to fix.
+- **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
+- **Safe to call.** The library has no access to files, network, clock or random numbers, and the
+  compiler enforces it. The same input gives the same output.
 
 > [!WARNING]
 > Newtonic is young, and Blood is pre-alpha. Expect breaking changes, and do not use it where a wrong
 > answer could hurt someone.
 
-## Try it
+## What it can do
+
+Every picture on this page is drawn from the engine's own output, by
+[one script](docs/images/make.py).
+
+| | |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-eight-dark.svg"><img src="docs/images/figure-eight-light.svg" alt="Three equal masses follow the same figure-eight path"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shock-tube-dark.svg"><img src="docs/images/shock-tube-light.svg" alt="Density in a shock tube, falling in steps from left to right"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/coating-dark.svg"><img src="docs/images/coating-light.svg" alt="Bare glass reflects 4.3% of light; with a coating it reflects under 2.6%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tunnelling-dark.svg"><img src="docs/images/tunnelling-light.svg" alt="Two thin barriers with a gap let electrons of certain energies through almost completely"></picture> |
+
+## Quick start
 
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
 
@@ -32,11 +61,76 @@ dist/newtonic call orbit_elements '{"position":[7000000,0,0],"velocity":[0,7800,
 {"semi_major_axis":7658641.648617258,"eccentricity":0.08599979981256511,"period":6670.196132518864,"periapsis":7000000.0,"apoapsis":8317283.297234517}
 ```
 
-To give the tools to an MCP client, configure it to run `newtonic mcp`. The
-[agent guide](docs/AGENTS_GUIDE.md) covers MCP, the command line, errors, and plans that feed one
-tool's result into the next.
+| Command | What it does |
+| --- | --- |
+| `newtonic catalog` | Prints every tool with its schemas, as one JSON array |
+| `newtonic describe TOOL` | Prints one tool |
+| `newtonic call TOOL JSON` | Runs a tool |
+| `newtonic plan FILE` | Runs several tools, feeding results forward |
+| `newtonic mcp` | Serves the tools to an MCP client |
 
-## What it does
+## For AI agents
+
+```mermaid
+flowchart LR
+    A["AI agent"] -->|MCP| S["newtonic mcp"]
+    B["Script or shell"] -->|JSON| C["newtonic call"]
+    D["Blood program"] -->|typed calls| L
+    S --> R["Tool registry<br/>schemas, limits, checks"]
+    C --> R
+    R --> L["Physics library<br/>no host access"]
+    L --> R
+```
+
+Point any MCP client at the binary:
+
+```json
+{
+  "mcpServers": {
+    "newtonic": { "command": "/path/to/newtonic", "args": ["mcp"] }
+  }
+}
+```
+
+A wrong call says what to change, so a model can correct itself:
+
+```json
+{"error":{"kind":"invalid_input","at":"bodies[1].mass","message":"must be finite and >= 0"}}
+```
+
+**Plans** run several tools in one request. `{"$ref": "orbit.period"}` stands for an earlier result, so
+the model never has to copy digits:
+
+```mermaid
+sequenceDiagram
+    participant M as Model
+    participant N as Newtonic
+    M->>N: run_plan: orbit_elements, then orbit_propagate for one period
+    N->>N: orbit_elements gives period = 6670.196...
+    N->>N: orbit_propagate with time = orbit.period
+    N-->>M: both results
+```
+
+Try one with `dist/newtonic plan examples/plans/orbit_period.json`. The
+[agent guide](docs/AGENTS_GUIDE.md) covers errors, limits, exit codes and plans.
+
+## The 33 tools
+
+| Area | Tools |
+| --- | --- |
+| Motion | `projectile` `projectile_drag` `damped_oscillator` `pendulum_period` `free_rotation` `charged_particle` |
+| Gravity | `orbit_elements` `orbit_propagate` `nbody` |
+| Collisions | `sphere_impact_time` `simulate_balls` `simulate_solids` |
+| Heat and gases | `ideal_gas` `van_der_waals` `carnot` `entropy_change` `thermal_radiation` `planck_radiance` `molecular_speeds` `heat_rod` |
+| Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` |
+| Chemistry | `reaction_kinetics` |
+| Quantum | `bound_states` `tunnelling` |
+| Relativity | `space_voyage` `periapsis_advance` `light_deflection` |
+| Fluids | `shock_tube` `normal_shock` `pipe_flow` |
+
+## As a library
+
+The library does more than the tools expose.
 
 | Module | Physics |
 | --- | --- |
@@ -46,7 +140,7 @@ tool's result into the next.
 | `newtonic.rigid` | Rigid-body rotation and motion |
 | `newtonic.charged` | Charged particles in electric and magnetic fields (Boris method) |
 | `newtonic.contact` | Sphere, plane and box contacts, time of impact, broad phase |
-| `newtonic.world` | Balls with bounce, friction, spin and stacking |
+| `newtonic.world` | Balls with bounce, friction, spin and exactly timed impacts |
 | `newtonic.shapes` | Contacts between boxes, capsules, balls and planes |
 | `newtonic.solids` | Boxes, capsules and balls with friction, stacking, pins, hinges and rods |
 | `newtonic.thermo` | Gas laws, entropy, Carnot limit, black-body radiation, molecular speeds, heat conduction |
@@ -58,16 +152,12 @@ tool's result into the next.
 | `newtonic.fluids` | Shock tubes, one-dimensional gas dynamics, normal shocks, pipe flow |
 | `newtonic.agent` | The tool registry, argument checking and plans |
 
-The library has no access to files, network, clock or random numbers, and the compiler enforces it.
-
-## Use it as a library
-
-Add the package to `package.blood`. Your package also needs a direct dependency on `math` if it
-builds vectors itself.
+Add it to `package.blood`. Your package also needs a direct dependency on `math` if it builds vectors
+itself.
 
 ```blood
 deps: [
-    Dep { name: "newtonic", source: .Git { url: "https://github.com/ayush-thakur02/newtonic", tag: "v0.1.0", path: "newtonic" }, caps: [] }
+    Dep { name: "newtonic", source: .Git { url: "https://github.com/ayush-thakur02/newtonic", branch: "main", path: "newtonic" }, caps: [] }
     Dep { name: "math", source: .Blood, caps: [] }
 ]
 ```
@@ -77,16 +167,46 @@ let start = newtonic.gravity.State { pos: math.DVec3.new(7.0e6, 0.0, 0.0), vel: 
 let later = newtonic.gravity.propagate(start, 3.986_004_418e14, 3600.0)?
 ```
 
-[`examples/orbit`](examples/orbit/main.blood) solves one problem three ways and compares the answers.
+`package.lock` pins the exact commit. [`examples/orbit`](examples/orbit/main.blood) solves one problem
+three ways and compares the answers.
+
+## How it fits together
+
+```mermaid
+flowchart TB
+    subgraph apps["Applications: may use stdio and files"]
+        CLI["newtonic_cli<br/>command line and MCP server"]
+    end
+    subgraph core["newtonic: no capabilities"]
+        AG["agent<br/>registry, checks, plans"]
+        subgraph physics["Physics"]
+            ME["mechanics, gravity,<br/>rigid, charged"]
+            CO["contact, world,<br/>shapes, solids"]
+            MA["thermo, kinetics,<br/>fluids"]
+            WA["waves, optics,<br/>quantum, relativity"]
+        end
+        ODE["ode: RK4, Dormand-Prince, Radau"]
+    end
+    CLI --> AG --> physics --> ODE
+```
+
+[ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the decisions behind it.
 
 ## How far to trust it
 
 [VALIDATION.md](docs/VALIDATION.md) lists what each module is compared with, the tolerance, and the
-known limits. Some examples:
+known limits. Every row is a test that runs in CI. Some examples:
 
-- Integrators are tested for their *order*, by measuring how the error falls as the step halves.
-- A sliding ball ends up rolling at 5/7 of its speed, to 1 part in 10⁹.
-- Planck's law, integrated numerically, gives back the Stefan-Boltzmann law to 1 part in 10⁹.
+| Check | Agreement |
+| --- | --- |
+| A sliding ball ends up rolling at 5/7 of its speed | 1 part in 10⁹ |
+| Planck's law, integrated, gives back the Stefan-Boltzmann law | 1 part in 10⁹ |
+| Mercury's orbit turns 42.98 arcseconds a century | 0.1% |
+| The figure-eight orbit of three bodies closes | 1 part in 10⁶ |
+| Tunnelling through 5,000 cells follows Kronig and Penney | 1 part in 10⁸ |
+| Shock tubes reproduce Toro's published states | every printed digit |
+
+Numerical methods are also tested for their *order*, by measuring how the error falls as the step halves.
 
 ## Speed
 
@@ -94,12 +214,23 @@ Median time on one core of a 2.6 GHz Intel Xeon cloud machine, from `blood bench
 
 | Benchmark | Time |
 | --- | --- |
-| Gravity, 1,000 bodies, one Verlet step (499,500 pairs) | 2.6 ms |
-| Broad phase over 1,000 crowded boxes | 1.1 ms |
-| 100 balls resting on a floor in contact, one step | 0.30 ms |
-| Exact orbit propagation | 0.32 µs |
-| Rigid-body step | 0.37 µs |
+| Gravity, 1,000 bodies, one Verlet step, every pair | 2.9 ms |
+| Gravity, 10,000 bodies, one step with the Barnes-Hut tree | 31 ms |
+| Broad phase over 1,000 crowded boxes | 1.0 ms |
+| 100 balls resting on a floor, one step | 0.31 ms |
+| Ten stacked boxes, one step | 0.13 ms |
+| Exact orbit propagation | 0.41 µs |
+| Rigid-body step | 0.39 µs |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Newtonic is under the [MIT license](LICENSE).
+Bug reports, corrections and new physics are welcome. Fork the repository, make a branch and open a pull
+request. The maintainer reviews and merges every change. [CONTRIBUTING.md](CONTRIBUTING.md) explains
+the one firm rule: compare every result with something other than itself.
+
+Good places to start are the [open issues](https://github.com/ayush-thakur02/newtonic/issues) and the
+[roadmap](docs/ROADMAP.md).
+
+## License
+
+[MIT](LICENSE). See [THIRD-PARTY.md](THIRD-PARTY.md) for what the binary includes.
