@@ -20,7 +20,7 @@ priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
 
 test "every tool runs its example, returns exactly its outputs and repeats itself" {
     let all = tools()
-    assert all.len() == 22
+    assert all.len() == 23
     for tool in all {
         let result = run(tool.name, tool.example)?
         let .Object { keys, .. } = result else { assert false; return }
@@ -68,6 +68,8 @@ test "bad arguments are refused at the argument that is wrong" {
     assert refused_at("heat_rod", r#"{"temperature":[1,2,3],"length":1,"diffusivity":1,"left":"open","dt":1,"steps":1}"#)? == "left"
     assert refused_at("reaction_kinetics", r#"{"concentration":[1],"reactions":[{"reactants":[0.5],"products":[],"rate":1}],"time":1}"#)? == "reactions[0].reactants[0]"
     assert refused_at("reaction_kinetics", r#"{"concentration":[1],"reactions":[{"reactants":[0],"products":[1],"rate":1}],"time":1}"#)? == "reactions[0].products"
+    assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "solids[0]"
+    assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"radius":1,"position":[0,0,0]}],"joints":[{"type":"glue","a":0,"point":[0,0,0]}],"dt":1,"steps":1}"#)? == "joints[0].type"
     assert refused_at("warp_drive", "{}")? == "warp_drive"
 }
 
@@ -122,4 +124,15 @@ test "broken plans name the step at fault" {
     assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":500}}]}"#)? == "a.cold"
     assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"carnot","args":{"hot":{"$ref":"b.x"},"cold":1}}]}"#)? == "a.args.hot"
     assert plan_refused_at("{\"steps\":[$good,{\"id\":\"b\",\"tool\":\"carnot\",\"args\":{\"hot\":{\"$$ref\":\"a.nope\"},\"cold\":1}}]}")? == "b.args.hot"
+}
+
+test "solids given back to the tool carry on where they stopped" {
+    let both = r#"{"solids":[{"size":[1,2,3],"mass":2,"position":[0,5,0],"rotation":[0.3,0.4,-0.2],"velocity":[1,0,0],"angular_velocity":[0.5,2,0.1]}],"dt":0.001,"steps":1000}"#
+    let half = both.replace("1000", "500")
+    let whole = run("simulate_solids", both)?
+    let first = run("simulate_solids", half)?
+    let .Some(solids) = first.get_view("solids") else { assert false; return }
+    let state = solids.encode()
+    let second = run("simulate_solids", "{\"solids\":$state,\"dt\":0.001,\"steps\":500}")?
+    assert ichor.testing.close(number_at(second, "kinetic_energy"), number_at(whole, "kinetic_energy"), 1e-9)
 }

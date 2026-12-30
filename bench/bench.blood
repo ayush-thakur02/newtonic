@@ -61,6 +61,23 @@ pub fn bench_nbody_2000(mut b: std.perf.Bencher) -> u64 {
     s.pos[0].x.to_bits()
 }
 
+/// One 1/240 s step of a resting stack of ten boxes.
+pub fn bench_solids_stack_10(mut b: std.perf.Bencher) -> u64 {
+    let solids: Vec<ichor.solids.Solid> = []
+    for i in 0..10u64 {
+        let shape = ichor.shapes.Shape.Box { half: math.DVec3.splat(0.5) }
+        solids.push(ichor.solids.Solid.new(shape, 1.0, math.DVec3.new(0.0, 0.5 + i.to_f64(), 0.0)) catch {
+            ichor.Error { at, message, .. } => return failed(at, message)
+        })
+    }
+    let w = ichor.solids.World.new(move solids, math.DVec3.new(0.0, -9.8, 0.0))
+    w.planes.push(ichor.contact.Plane { normal: math.DVec3.Y, offset: 0.0 })
+    while b.step() {
+        let _ = w.run(1.0 / 240.0, 1) catch { ichor.Error { at, message, .. } => return failed(at, message) }
+    }
+    w.solids[9].body.pos.y.to_bits()
+}
+
 /// Broad phase over 1000 boxes in a cube with sides of ten box widths.
 pub fn bench_broad_phase_1000(mut b: std.perf.Bencher) -> u64 {
     let rng = std.rand.seeded(7)

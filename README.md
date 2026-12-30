@@ -5,7 +5,7 @@
 [Agent guide](docs/AGENTS_GUIDE.md) · [Validation](docs/VALIDATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 Language models are poor at arithmetic and worse at integrating equations of motion. Ichor gives them,
-and ordinary programs, physics they can call: 22 tools with JSON Schemas and units, over a library
+and ordinary programs, physics they can call: 23 tools with JSON Schemas and units, over a library
 whose results are checked against exact solutions, conservation laws and independent methods.
 
 > [!WARNING]
@@ -47,6 +47,8 @@ tool's result into the next.
 | `ichor.charged` | Charged particles in electric and magnetic fields (Boris method) |
 | `ichor.contact` | Sphere, plane and box contacts, time of impact, broad phase |
 | `ichor.world` | Balls with bounce, friction, spin and stacking |
+| `ichor.shapes` | Contacts between boxes, capsules, balls and planes |
+| `ichor.solids` | Boxes, capsules and balls with friction, stacking, pins, hinges and rods |
 | `ichor.thermo` | Gas laws, entropy, Carnot limit, black-body radiation, molecular speeds, heat conduction |
 | `ichor.waves` | Waves on strings and rectangular membranes |
 | `ichor.kinetics` | Chemical reactions under the law of mass action |

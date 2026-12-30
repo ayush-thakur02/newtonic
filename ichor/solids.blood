@@ -1,0 +1,610 @@
+/// Rigid balls, capsules and boxes with friction, stacking and joints.
+///
+/// Each step moves the solids half way, corrects their velocities for gravity, contacts and joints
+/// together, and moves them the other half. That is symmetric in time, so motion on joints is
+/// second order in `dt`, and free fall is exact. Contacts are found once a step: a solid that moves
+/// further than its own thickness in one step can pass through a thin one. For balls alone,
+/// [[ichor.world]] times impacts exactly.
+namespace ichor.solids
+
+/// One rigid body and its shape.
+pub struct Solid {
+    pub shape: ichor.shapes.Shape
+    /// Mass, position, velocity, orientation and spin.
+    pub body: ichor.rigid.Body
+    /// Never moves, whatever hits it.
+    pub fixed: bool = false
+}
+
+/// What a joint holds together.
+@derive(Copy, Eq)
+pub enum Joint.Kind {
+    /// The two anchors stay at one point, and the solids turn freely about it.
+    Pin
+    /// As `Pin`, but the solids turn only about one shared axis.
+    Hinge
+    /// The two anchors stay the same distance apart.
+    Rod
+}
+
+/// A joint between solid `a` and solid `b`, or the world. Build one with [[ichor.solids.World.pin]],
+/// `hinge` or `rod`. Jointed solids do not collide with each other.
+pub struct Joint {
+    pub kind: Joint.Kind
+    pub a: u64
+    pub b: Option<u64>
+    /// Anchor in the frame of `a`.
+    pub anchor_a: math.DVec3
+    /// Anchor in the frame of `b`, or in the world.
+    pub anchor_b: math.DVec3
+    /// Hinge axis in the same two frames.
+    pub axis_a: math.DVec3
+    pub axis_b: math.DVec3
+    /// Length of a rod, m.
+    pub length: f64
+    priv pull: math.DVec3
+    priv twist: math.DVec3
+}
+
+/// Solids, fixed planes, joints and the material they share. Build one with [[ichor.solids.World.new]].
+pub struct World {
+    pub solids: Vec<Solid>
+    pub planes: Vec<ichor.contact.Plane> = []
+    pub joints: Vec<Joint> = []
+    pub gravity: math.DVec3 = math.DVec3.ZERO
+    /// Coefficient of restitution, 0 to 1.
+    pub restitution: f64 = 0.0
+    /// Coefficient of friction, used for both sticking and sliding.
+    pub friction: f64 = 0.5
+    /// Solver sweeps per step.
+    pub iterations: u64 = 20
+    /// Contacts of the last step, whose impulses start the next one.
+    priv last: Vec<Point> = []
+}
+
+/// What the velocity solver needs to know about one solid. The entry after the last solid stands
+/// for the world, which has no velocity and cannot be pushed.
+priv struct Mover {
+    vel: math.DVec3
+    omega: math.DVec3
+    inverse_mass: f64
+    inverse_inertia: math.DMat3
+}
+
+/// One contact point between mover `a` and mover `b`.
+priv struct Point {
+    a: u64
+    b: u64
+    /// Tells planes apart: the solid `a`, or the number of solids, plus one, plus the plane.
+    source: u64
+    normal: math.DVec3
+    side: math.DVec3
+    /// From each centre of mass to the point.
+    arm_a: math.DVec3
+    arm_b: math.DVec3
+    /// The two touching surface points, each in its own solid's frame.
+    local_a: math.DVec3
+    local_b: math.DVec3
+    /// Separation speed the normal impulse aims for.
+    target: f64
+    push: f64
+    drag_1: f64
+    drag_2: f64
+}
+
+/// A solid at rest at `pos`, unrotated, with uniform density.
+pub fn Solid.new(shape: ichor.shapes.Shape, mass: f64, pos: math.DVec3) -> Solid fails { ichor.Error } {
+    shape.check()?
+    ichor.require_positive("mass", mass)?
+    ichor.require_finite_vec("pos", pos)?
+    let body = ichor.rigid.Body.new(mass, shape.inertia(mass), math.DVec3.ZERO)?
+    body.pos = pos
+    Solid { shape, body }
+}
+
+/// A world with no planes or joints yet. Set the other fields before running it.
+pub fn World.new(move solids: Vec<Solid>, gravity: math.DVec3) -> World { World { solids: move solids, gravity } }
+
+/// Position and orientation.
+pub fn Solid.pose(s: Solid) -> ichor.shapes.Pose { ichor.shapes.Pose { pos: s.body.pos, rotation: s.body.orientation } }
+
+/// Sets the angular velocity, given in the world frame, rad/s.
+pub fn Solid.set_omega(mut s: Solid, omega: math.DVec3) {
+    s.body.body_momentum = s.body.orientation.conjugate().mul_vec3(omega).mul(s.body.inertia)
+}
+
+priv fn pose_of(w: World, i: u64) -> ichor.shapes.Pose {
+    if i < w.solids.len() { w.solids[i].pose() } else { ichor.shapes.Pose { pos: math.DVec3.ZERO } }
+}
+
+priv fn check_pair(w: World, a: u64, b: Option<u64>) fails { ichor.Error } {
+    if a >= w.solids.len() { fail ichor.Error.invalid("joint.a", "names a solid that does not exist") }
+    if b is .Some(j) {
+        if j >= w.solids.len() { fail ichor.Error.invalid("joint.b", "names a solid that does not exist") }
+        if j == a { fail ichor.Error.invalid("joint.b", "must differ from joint.a") }
+    }
+}
+
+/// Pins solid `a` to solid `b`, or to the world when `b` is `.None`, at a world `point`.
+pub fn World.pin(mut w: World, a: u64, b: Option<u64>, point: math.DVec3) fails { ichor.Error } {
+    ichor.require_finite_vec("joint.point", point)?
+    check_pair(w, a, b)?
+    let pa = pose_of(w, a)
+    let pb = pose_of(w, b ?? std.u64.MAX)
+    w.joints.push(Joint {
+        kind: .Pin,
+        a,
+        b,
+        anchor_a: pa.invert(point),
+        anchor_b: pb.invert(point),
+        axis_a: math.DVec3.ZERO,
+        axis_b: math.DVec3.ZERO,
+        length: 0.0,
+        pull: math.DVec3.ZERO,
+        twist: math.DVec3.ZERO,
+    })
+}
+
+/// A hinge at a world `point` about a world `axis`.
+pub fn World.hinge(mut w: World, a: u64, b: Option<u64>, point: math.DVec3, axis: math.DVec3) fails { ichor.Error } {
+    let .Some(n) = axis.try_normalize() else { fail ichor.Error.invalid("joint.axis", "must be finite and nonzero") }
+    w.pin(a, b, point)?
+    let k = w.joints.len() - 1
+    w.joints[k].kind = .Hinge
+    w.joints[k].axis_a = pose_of(w, a).rotation.conjugate().mul_vec3(n)
+    w.joints[k].axis_b = pose_of(w, b ?? std.u64.MAX).rotation.conjugate().mul_vec3(n)
+}
+
+/// A massless rod from the world point `from` on solid `a` to the world point `to` on solid `b` or
+/// the world. It keeps the length it has now.
+pub fn World.rod(mut w: World, a: u64, b: Option<u64>, from: math.DVec3, to: math.DVec3) fails { ichor.Error } {
+    ichor.require_finite_vec("joint.from", from)?
+    ichor.require_finite_vec("joint.to", to)?
+    ichor.require_positive("joint.length", from.distance(to))?
+    w.pin(a, b, from)?
+    let k = w.joints.len() - 1
+    w.joints[k].kind = .Rod
+    w.joints[k].anchor_b = pose_of(w, b ?? std.u64.MAX).invert(to)
+    w.joints[k].length = from.distance(to)
+}
+
+priv fn check_world(w: World) fails { ichor.Error } {
+    ichor.require_finite_vec("gravity", w.gravity)?
+    ichor.require_nonnegative("friction", w.friction)?
+    if !(w.restitution >= 0.0 && w.restitution <= 1.0) {
+        fail ichor.Error.invalid("restitution", "must be between 0 and 1")
+    }
+    if w.iterations == 0 { fail ichor.Error.invalid("iterations", "must be at least 1") }
+    for s in w.solids {
+        s.shape.check()?
+        ichor.require_positive("mass", s.body.mass)?
+        ichor.require_finite_vec("pos", s.body.pos)?
+        ichor.require_finite_vec("vel", s.body.vel)?
+        ichor.require_finite_vec("angular momentum", s.body.body_momentum)?
+        if !((s.body.orientation.length() - 1.0).abs() < 1e-6) { fail ichor.Error.invalid("orientation", "must be a unit quaternion") }
+    }
+    for j in w.joints { check_pair(w, j.a, j.b)? }
+}
+
+priv fn point_velocity(m: Mover, arm: math.DVec3) -> math.DVec3 { m.vel.add(m.omega.cross(arm)) }
+
+/// Applies `impulse` to mover `b` and its opposite to mover `a`.
+priv fn strike(mut movers: Vec<Mover>, a: u64, arm_a: math.DVec3, b: u64, arm_b: math.DVec3, impulse: math.DVec3) {
+    movers[a].vel = movers[a].vel.sub(impulse.scale(movers[a].inverse_mass))
+    movers[a].omega = movers[a].omega.sub(movers[a].inverse_inertia.mul_vec3(arm_a.cross(impulse)))
+    movers[b].vel = movers[b].vel.add(impulse.scale(movers[b].inverse_mass))
+    movers[b].omega = movers[b].omega.add(movers[b].inverse_inertia.mul_vec3(arm_b.cross(impulse)))
+}
+
+/// Speed that a unit impulse along `n` adds at the point.
+priv fn softness(m: Mover, arm: math.DVec3, n: math.DVec3) -> f64 {
+    let turn = arm.cross(n)
+    m.inverse_mass + turn.dot(m.inverse_inertia.mul_vec3(turn))
+}
+
+/// The velocity that a unit impulse along `n` adds at the point.
+priv fn response(m: Mover, arm: math.DVec3, n: math.DVec3) -> math.DVec3 {
+    n.scale(m.inverse_mass).add(m.inverse_inertia.mul_vec3(arm.cross(n)).cross(arm))
+}
+
+/// [[ichor.solids.response]] of both sides to impulses in every direction, as a matrix.
+priv fn softness_matrix(ma: Mover, arm_a: math.DVec3, mb: Mover, arm_b: math.DVec3) -> math.DMat3 {
+    math.DMat3.from_cols(
+        response(ma, arm_a, math.DVec3.X).add(response(mb, arm_b, math.DVec3.X)),
+        response(ma, arm_a, math.DVec3.Y).add(response(mb, arm_b, math.DVec3.Y)),
+        response(ma, arm_a, math.DVec3.Z).add(response(mb, arm_b, math.DVec3.Z)),
+    )
+}
+
+priv fn mover(s: Solid) -> Mover {
+    let r = s.body.orientation.to_mat3()
+    let i = s.body.inertia
+    let still = s.fixed
+    Mover {
+        vel: if still { math.DVec3.ZERO } else { s.body.vel },
+        omega: if still { math.DVec3.ZERO } else { s.body.omega() },
+        inverse_mass: if still { 0.0 } else { 1.0 / s.body.mass },
+        inverse_inertia: if still { math.DMat3.from_diagonal(math.DVec3.ZERO) } else {
+            r.mul(math.DMat3.from_diagonal(math.DVec3.ONE.div(i))).mul(r.transpose())
+        },
+    }
+}
+
+/// Unit vectors that complete `n` to a right-handed frame.
+priv fn sides(n: math.DVec3) -> (math.DVec3, math.DVec3) {
+    let other = if n.x.abs() < 0.6 { math.DVec3.X } else { math.DVec3.Y }
+    let s = n.cross(other).normalize_or_zero()
+    (s, n.cross(s))
+}
+
+/// Every contact at the current positions, with the impulses of the last step where they match.
+priv fn find_points(w: World, margin: f64) -> Vec<Point> {
+    let n = w.solids.len()
+    let out: Vec<Point> = []
+    for i in 0..n {
+        if w.solids[i].fixed { continue }
+        for k in 0..w.planes.len() {
+            for c in ichor.shapes.collide_plane(w.planes[k], w.solids[i].shape, w.solids[i].pose(), margin) {
+                out.push(point(w, n, i, n + 1 + k, c))
+            }
+        }
+    }
+    let boxes: Vec<ichor.contact.Bounds> = [s.shape.bounds(s.pose(), margin) for s in w.solids]
+    for pair in ichor.contact.broad_phase(boxes) {
+        let i = pair.0
+        let j = pair.1
+        if w.solids[i].fixed && w.solids[j].fixed { continue }
+        let joined = false
+        for joint in w.joints {
+            let other = joint.b ?? n
+            if (joint.a == i && other == j) || (joint.a == j && other == i) { joined = true }
+        }
+        if joined { continue }
+        for c in ichor.shapes.collide(w.solids[i].shape, w.solids[i].pose(), w.solids[j].shape, w.solids[j].pose(), margin) {
+            out.push(point(w, i, j, i, c))
+        }
+    }
+    // Both lists are short and in the same order, so look near where the last match was. Each old
+    // impulse is handed on once, or a point that splits in two would push twice as hard.
+    let from: u64 = 0
+    let used = Vec.filled<bool>(w.last.len(), false)
+    for p in mut out {
+        let near = 0.1 * w.solids[p.b].shape.thickness()
+        while from < w.last.len() && order_key(w.last[from]) < order_key(p) { from += 1 }
+        let k = from
+        let found: Option<u64> = .None
+        while k < w.last.len() && order_key(w.last[k]) == order_key(p) {
+            let distance = w.last[k].local_b.distance(p.local_b)
+            if distance < near && !used[k] {
+                near = distance
+                found = .Some(k)
+            }
+            k += 1
+        }
+        if found is .Some(m) {
+            used[m] = true
+            p.push = w.last[m].push
+            p.drag_1 = w.last[m].drag_1
+            p.drag_2 = w.last[m].drag_2
+        }
+    }
+    out
+}
+
+/// Plane contacts come first, by solid and plane; then pairs in ascending order.
+priv fn order_key(p: Point) -> (u64, u64, u64) { if p.a == p.source { (1, p.a, p.b) } else { (0, p.b, p.source) }
+}
+
+priv fn point(w: World, a: u64, b: u64, source: u64, c: ichor.contact.Contact) -> Point {
+    let pa = pose_of(w, a)
+    let pb = pose_of(w, b)
+    let half = c.normal.scale(0.5 * c.depth)
+    Point {
+        a,
+        b,
+        source,
+        normal: c.normal,
+        side: sides(c.normal).0,
+        arm_a: c.point.sub(pa.pos),
+        arm_b: c.point.sub(pb.pos),
+        local_a: pa.invert(c.point.add(half)),
+        local_b: pb.invert(c.point.sub(half)),
+        target: -c.depth,
+        push: 0.0,
+        drag_1: 0.0,
+        drag_2: 0.0,
+    }
+}
+
+priv fn slip(movers: Vec<Mover>, p: Point) -> math.DVec3 {
+    point_velocity(movers[p.b], p.arm_b).sub(point_velocity(movers[p.a], p.arm_a))
+}
+
+priv fn solve_point(mut movers: Vec<Mover>, mut p: Point, friction: f64) {
+    let s1 = p.side
+    let s2 = p.normal.cross(s1)
+    if friction > 0.0 {
+        let u = slip(movers, p)
+        let k1 = softness(movers[p.a], p.arm_a, s1) + softness(movers[p.b], p.arm_b, s1)
+        let k2 = softness(movers[p.a], p.arm_a, s2) + softness(movers[p.b], p.arm_b, s2)
+        let d1 = p.drag_1 - u.dot(s1) / k1
+        let d2 = p.drag_2 - u.dot(s2) / k2
+        let size = std.f64.hypot(d1, d2)
+        let limit = friction * p.push
+        if size > limit {
+            d1 *= limit / size
+            d2 *= limit / size
+        }
+        strike(mut movers, p.a, p.arm_a, p.b, p.arm_b, s1.scale(d1 - p.drag_1).add(s2.scale(d2 - p.drag_2)))
+        p.drag_1 = d1
+        p.drag_2 = d2
+    }
+    let k = softness(movers[p.a], p.arm_a, p.normal) + softness(movers[p.b], p.arm_b, p.normal)
+    // Clamping the running total lets later sweeps take back an earlier push, but never pull.
+    let push = std.f64.max(0.0, p.push + (p.target - slip(movers, p).dot(p.normal)) / k)
+    strike(mut movers, p.a, p.arm_a, p.b, p.arm_b, p.normal.scale(push - p.push))
+    p.push = push
+}
+
+/// A joint's geometry at the middle of a step.
+priv struct Held {
+    a: u64
+    b: u64
+    arm_a: math.DVec3
+    arm_b: math.DVec3
+    /// From the anchor on `a` to the anchor on `b`.
+    gap: math.DVec3
+    /// Impulse per unit of anchor speed, for `Pin` and `Hinge`.
+    stiffness: math.DMat3
+    /// Hinge axis on each side.
+    axis_a: math.DVec3
+    axis_b: math.DVec3
+    /// Velocity and spin of `b` relative to `a` when the joint was held.
+    speed: math.DVec3
+    spin: math.DVec3
+}
+
+priv fn hold(w: World, movers: Vec<Mover>, j: Joint) -> Held {
+    let b = j.b ?? w.solids.len()
+    let pa = pose_of(w, j.a)
+    let pb = pose_of(w, b)
+    let arm_a = pa.rotation.mul_vec3(j.anchor_a)
+    let arm_b = pb.rotation.mul_vec3(j.anchor_b)
+    let soft = softness_matrix(movers[j.a], arm_a, movers[b], arm_b)
+    Held {
+        a: j.a,
+        b,
+        arm_a,
+        arm_b,
+        gap: pb.pos.add(arm_b).sub(pa.pos.add(arm_a)),
+        // Two fixed solids have nothing to solve.
+        stiffness: soft.try_inverse() ?? math.DMat3.from_diagonal(math.DVec3.ZERO),
+        axis_a: pa.rotation.mul_vec3(j.axis_a),
+        axis_b: pb.rotation.mul_vec3(j.axis_b),
+        speed: point_velocity(movers[b], arm_b).sub(point_velocity(movers[j.a], arm_a)),
+        spin: movers[b].omega.sub(movers[j.a].omega),
+    }
+}
+
+/// The angular impulse on `b` that cancels `rate` across the hinge axis `n`.
+priv fn straighten(movers: Vec<Mover>, h: Held, n: math.DVec3, rate: math.DVec3) -> math.DVec3 {
+    let (s, t) = sides(n)
+    let on_s = movers[h.a].inverse_inertia.mul_vec3(s).add(movers[h.b].inverse_inertia.mul_vec3(s))
+    let on_t = movers[h.a].inverse_inertia.mul_vec3(t).add(movers[h.b].inverse_inertia.mul_vec3(t))
+    let a = s.dot(on_s)
+    let b = s.dot(on_t)
+    let d = t.dot(on_t)
+    let det = a * d - b * b
+    if det <= 0.0 { return math.DVec3.ZERO }
+    let x = rate.dot(s)
+    let y = rate.dot(t)
+    s.scale(-(d * x - b * y) / det).add(t.scale(-(a * y - b * x) / det))
+}
+
+priv fn twist_by(mut movers: Vec<Mover>, h: Held, impulse: math.DVec3) {
+    movers[h.a].omega = movers[h.a].omega.sub(movers[h.a].inverse_inertia.mul_vec3(impulse))
+    movers[h.b].omega = movers[h.b].omega.add(movers[h.b].inverse_inertia.mul_vec3(impulse))
+}
+
+/// One sweep of a joint. With `mirror` 1 the relative velocity across the joint becomes the opposite
+/// of what it was when the joint was held. Seen from the middle of a step, that closes the joint at
+/// the end as it was closed at the start. With `mirror` 0 the relative velocity stops.
+priv fn solve_joint(mut movers: Vec<Mover>, mut j: Joint, h: Held, mirror: f64) {
+    if j.kind == .Hinge {
+        let twist = straighten(movers, h, h.axis_a, movers[h.b].omega.sub(movers[h.a].omega).add(h.spin.scale(mirror)))
+        twist_by(mut movers, h, twist)
+        j.twist = j.twist.add(twist)
+    }
+    let u = point_velocity(movers[h.b], h.arm_b).sub(point_velocity(movers[h.a], h.arm_a)).add(h.speed.scale(mirror))
+    let pull = if j.kind == .Rod {
+        let n = h.gap.normalize_or_zero()
+        let k = softness(movers[h.a], h.arm_a, n) + softness(movers[h.b], h.arm_b, n)
+        n.scale(if k > 0.0 { -u.dot(n) / k } else { 0.0 })
+    } else {
+        h.stiffness.mul_vec3(u).neg()
+    }
+    strike(mut movers, h.a, h.arm_a, h.b, h.arm_b, pull)
+    j.pull = j.pull.add(pull)
+}
+
+/// Moves solid `i` by a push and a turn without changing its velocity.
+priv fn nudge(mut w: World, i: u64, shift: math.DVec3, turn: math.DVec3) {
+    if i >= w.solids.len() || w.solids[i].fixed { return }
+    w.solids[i].body.pos = w.solids[i].body.pos.add(shift)
+    let angle = turn.length()
+    if angle > 0.0 {
+        let omega = w.solids[i].body.omega()
+        let q = math.DQuat.from_axis_angle(turn.scale(1.0 / angle), angle)
+        w.solids[i].body.orientation = q.mul(w.solids[i].body.orientation).normalize_or_identity()
+        w.solids[i].set_omega(omega)
+    }
+}
+
+/// Moves both sides of a joint or contact as `impulse` would, to close a gap.
+priv fn nudge_pair(mut w: World, ma: Mover, a: u64, arm_a: math.DVec3, mb: Mover, b: u64, arm_b: math.DVec3, impulse: math.DVec3) {
+    nudge(mut w, a, impulse.scale(-ma.inverse_mass), ma.inverse_inertia.mul_vec3(arm_a.cross(impulse)).neg())
+    nudge(mut w, b, impulse.scale(mb.inverse_mass), mb.inverse_inertia.mul_vec3(arm_b.cross(impulse)))
+}
+
+/// Puts joints back together and pushes deep contacts apart. Both errors are tiny: they are what
+/// one step of curved motion leaves behind.
+priv fn correct(mut w: World, movers: Vec<Mover>, points: Vec<Point>, allowed: f64) {
+    for k in 0..w.joints.len() {
+        let kind = w.joints[k].kind
+        if kind == .Hinge {
+            let h = hold(w, movers, w.joints[k])
+            let turn = straighten(movers, h, h.axis_a, h.axis_a.cross(h.axis_b))
+            nudge(mut w, h.a, math.DVec3.ZERO, movers[h.a].inverse_inertia.mul_vec3(turn).neg())
+            nudge(mut w, h.b, math.DVec3.ZERO, movers[h.b].inverse_inertia.mul_vec3(turn))
+        }
+        let h = hold(w, movers, w.joints[k])
+        let impulse = if kind == .Rod {
+            let n = h.gap.normalize_or_zero()
+            let soft = softness(movers[h.a], h.arm_a, n) + softness(movers[h.b], h.arm_b, n)
+            n.scale(if soft > 0.0 { (w.joints[k].length - h.gap.length()) / soft } else { 0.0 })
+        } else {
+            h.stiffness.mul_vec3(h.gap).neg()
+        }
+        nudge_pair(mut w, movers[h.a], h.a, h.arm_a, movers[h.b], h.b, h.arm_b, impulse)
+    }
+    for p in points {
+        let pa = pose_of(w, p.a)
+        let pb = pose_of(w, p.b)
+        let on_a = pa.apply(p.local_a)
+        let on_b = pb.apply(p.local_b)
+        let depth = on_a.sub(on_b).dot(p.normal)
+        if depth <= allowed { continue }
+        let arm_a = on_a.sub(pa.pos)
+        let arm_b = on_b.sub(pb.pos)
+        let soft = softness(movers[p.a], arm_a, p.normal) + softness(movers[p.b], arm_b, p.normal)
+        // A gentle share each step keeps stacks from jumping.
+        nudge_pair(mut w, movers[p.a], p.a, arm_a, movers[p.b], p.b, arm_b, p.normal.scale(0.2 * (depth - allowed) / soft))
+    }
+}
+
+/// Removes what is left of the anchors' relative velocity where the solids now are. With the
+/// anchors meeting at both ends of the step there is next to nothing, unless a solid was given a
+/// velocity its joints do not allow.
+priv fn settle_joints(mut w: World) {
+    let movers = movers_of(w)
+    let held: Vec<Held> = [hold(w, movers, j) for j in w.joints]
+    for _ in 0..w.iterations {
+        for k in 0..held.len() {
+            // The impulses that carry over to the next step are those of its middle.
+            let pull = w.joints[k].pull
+            let twist = w.joints[k].twist
+            solve_joint(mut movers, mut w.joints[k], held[k], 0.0)
+            w.joints[k].pull = pull
+            w.joints[k].twist = twist
+        }
+    }
+    store(mut w, movers)
+}
+
+priv fn movers_of(w: World) -> Vec<Mover> {
+    let movers: Vec<Mover> = [mover(s) for s in w.solids]
+    movers.push(Mover {
+        vel: math.DVec3.ZERO,
+        omega: math.DVec3.ZERO,
+        inverse_mass: 0.0,
+        inverse_inertia: math.DMat3.from_diagonal(math.DVec3.ZERO),
+    })
+    movers
+}
+
+priv fn store(mut w: World, movers: Vec<Mover>) {
+    for i in 0..w.solids.len() {
+        if w.solids[i].fixed { continue }
+        w.solids[i].body.vel = movers[i].vel
+        w.solids[i].set_omega(movers[i].omega)
+    }
+}
+
+priv fn drift(mut w: World, dt: f64) {
+    for i in 0..w.solids.len() {
+        if !w.solids[i].fixed { w.solids[i].body.step(math.DVec3.ZERO, math.DVec3.ZERO, dt) }
+    }
+}
+
+/// Advances the world by `steps` steps of `dt` and returns the number of contact points handled,
+/// summed over the steps. On failure the world holds the last state reached.
+pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { ichor.Error } {
+    ichor.require_positive("dt", dt)?
+    check_world(w)?
+    let n = w.solids.len()
+    if n == 0 { return 0 }
+    let size = std.f64.INFINITY
+    for s in w.solids { size = std.f64.min(size, s.shape.thickness()) }
+    // Resting solids sink this far at most, which keeps their contacts alive.
+    let allowed = 1e-3 * size
+    let resting = 2.0 * w.gravity.length() * dt
+    let handled: u64 = 0
+    if !w.joints.is_empty() { settle_joints(mut w) }
+    for _ in 0..steps {
+        drift(mut w, 0.5 * dt)
+        let movers = movers_of(w)
+        let points = find_points(w, 10.0 * allowed)
+        handled += points.len()
+        for p in mut points {
+            let closing = -slip(movers, p).dot(p.normal)
+            let gap = std.f64.max(0.0, p.target)
+            // A gap may close during the step. A real impact bounces, and a slow one rests.
+            let bounce = closing > resting && closing * dt >= gap
+            p.target = if bounce && w.restitution > 0.0 { w.restitution * closing } else { -gap / dt }
+        }
+        let held: Vec<Held> = [hold(w, movers, j) for j in w.joints]
+        for i in 0..n {
+            if movers[i].inverse_mass > 0.0 { movers[i].vel = movers[i].vel.add(w.gravity.scale(dt)) }
+        }
+        for k in 0..held.len() {
+            // The directions a joint can act in have turned since the last step.
+            let n = held[k].gap.normalize_or_zero()
+            let axis = held[k].axis_a
+            if w.joints[k].kind == .Rod { w.joints[k].pull = n.scale(w.joints[k].pull.dot(n)) }
+            w.joints[k].twist = w.joints[k].twist.sub(axis.scale(w.joints[k].twist.dot(axis)))
+            strike(mut movers, held[k].a, held[k].arm_a, held[k].b, held[k].arm_b, w.joints[k].pull)
+            twist_by(mut movers, held[k], w.joints[k].twist)
+        }
+        for p in points {
+            let side = p.side.scale(p.drag_1).add(p.normal.cross(p.side).scale(p.drag_2))
+            strike(mut movers, p.a, p.arm_a, p.b, p.arm_b, p.normal.scale(p.push).add(side))
+        }
+        for sweep in 0..w.iterations {
+            for k in 0..held.len() { solve_joint(mut movers, mut w.joints[k], held[k], 1.0) }
+            // Turn about each time, so that a stack passes corrections down as well as up.
+            for i in 0..points.len() {
+                let k = if sweep % 2 == 0 { i } else { points.len() - 1 - i }
+                solve_point(mut movers, mut points[k], w.friction)
+            }
+        }
+        store(mut w, movers)
+        drift(mut w, 0.5 * dt)
+        correct(mut w, movers, points, allowed)
+        w.last = move points
+        if !w.joints.is_empty() { settle_joints(mut w) }
+    }
+    for i in 0..n {
+        if !(w.solids[i].body.pos.is_finite() && w.solids[i].body.vel.is_finite() && w.solids[i].body.body_momentum.is_finite()) {
+            fail ichor.Error { kind: .NonFinite, at: "solid $i", message: "the state stopped being finite" }
+        }
+    }
+    handled
+}
+
+/// Translational plus rotational kinetic energy of the solids that move, J.
+pub fn World.kinetic_energy(w: World) -> f64 {
+    let e: f64 = 0.0
+    for s in w.solids {
+        if !s.fixed { e += s.body.kinetic_energy() }
+    }
+    e
+}
+
+/// Kinetic energy plus potential energy in gravity, which is zero at the origin, J.
+pub fn World.energy(w: World) -> f64 {
+    let e = w.kinetic_energy()
+    for s in w.solids {
+        if !s.fixed { e -= s.body.mass * w.gravity.dot(s.body.pos) }
+    }
+    e
+}
