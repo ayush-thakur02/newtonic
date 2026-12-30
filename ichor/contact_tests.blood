@@ -1,0 +1,67 @@
+namespace ichor.contact
+
+priv fn ball(x: f64, y: f64, z: f64, radius: f64) -> Sphere { Sphere { center: math.DVec3.new(x, y, z), radius } }
+
+test "sphere contacts report depth, normal and midpoint" {
+    let .Some(c) = sphere_sphere(ball(0.0, 0.0, 0.0, 1.0), ball(1.5, 0.0, 0.0, 1.0)) else { assert false; return }
+    assert ichor.testing.close(c.depth, 0.5, 1e-15)
+    assert c.normal == math.DVec3.X
+    assert ichor.testing.close(c.point.x, 0.75, 1e-15)
+    assert sphere_sphere(ball(0.0, 0.0, 0.0, 1.0), ball(2.1, 0.0, 0.0, 1.0)).is_none()
+    // Concentric spheres still have a usable normal.
+    let .Some(same) = sphere_sphere(ball(0.0, 0.0, 0.0, 1.0), ball(0.0, 0.0, 0.0, 1.0)) else { assert false; return }
+    assert same.normal == math.DVec3.X
+    assert same.depth == 2.0
+}
+
+test "plane and box contacts" {
+    let floor = Plane.through(math.DVec3.new(3.0, 1.0, 0.0), math.DVec3.new(0.0, 5.0, 0.0))?
+    let .Some(c) = plane_sphere(floor, ball(9.0, 1.75, 0.0, 1.0)) else { assert false; return }
+    assert ichor.testing.close(c.depth, 0.25, 1e-15)
+    assert plane_sphere(floor, ball(9.0, 2.5, 0.0, 1.0)).is_none()
+    // A sphere wholly behind the plane is still in contact, so it cannot tunnel through.
+    assert plane_sphere(floor, ball(0.0, -50.0, 0.0, 1.0)).is_some()
+    assert (try Plane.through(math.DVec3.ZERO, math.DVec3.ZERO)).is_err()
+
+    let cube = Bounds { min: math.DVec3.splat(-1.0), max: math.DVec3.splat(1.0) }
+    let .Some(corner) = bounds_sphere(cube, ball(1.5, 1.5, 1.5, 1.0)) else { assert false; return }
+    assert corner.point == math.DVec3.ONE
+    assert ichor.testing.close(corner.depth, 1.0 - 0.5 * std.f64.sqrt(3.0), 1e-14)
+    assert bounds_sphere(cube, ball(1.8, 1.8, 1.8, 1.0)).is_none()
+    let .Some(inside) = bounds_sphere(cube, ball(0.0, -0.9, 0.0, 0.5)) else { assert false; return }
+    assert inside.normal == math.DVec3.NEG_Y
+    assert ichor.testing.close(inside.depth, 0.6, 1e-14)
+}
+
+test "swept spheres touch exactly at the time of impact" (seed: u64, mut random: std.Tape) {
+    let a = ball(0.0, 0.0, 0.0, 0.5)
+    let b = ball(5.0, random.pick(200).to_f64() / 100.0 - 1.0, 0.0, 0.7)
+    let v = math.DVec3.new(-1.0 - random.pick(50).to_f64(), 0.0, 0.0)
+    if time_of_impact(a, math.DVec3.ZERO, b, v, 100.0) is .Some(t) {
+        let at = b.center.add(v.scale(t))
+        assert ichor.testing.close(at.length(), 1.2, 1e-12)
+        assert time_of_impact(a, math.DVec3.ZERO, b, v, 0.5 * t).is_none()
+    } else {
+        assert b.center.y.abs() > 1.2 - 1e-12
+    }
+    assert time_of_impact(a, math.DVec3.ZERO, b, v.neg(), 100.0).is_none()
+}
+
+test "broad phase finds the same pairs as brute force" (seed: u64, mut random: std.Tape) {
+    let boxes: Vec<Bounds> = []
+    for _ in 0..60u64 {
+        // A coarse grid produces many ties and exact touches.
+        let x = random.pick(12).to_f64()
+        let y = random.pick(12).to_f64()
+        let z = random.pick(4).to_f64()
+        boxes.push(ball(x, y, z, 0.5 + random.pick(3).to_f64() * 0.5).bounds())
+    }
+    let want: Vec<(u64, u64)> = []
+    for i in 0..boxes.len() {
+        for j in i + 1..boxes.len() {
+            if boxes[i].overlaps(boxes[j]) { want.push((i, j)) }
+        }
+    }
+    assert want.len() > 0
+    assert broad_phase(boxes) == want
+}
