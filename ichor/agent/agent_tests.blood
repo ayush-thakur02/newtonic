@@ -20,7 +20,7 @@ priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
 
 test "every tool runs its example, returns exactly its outputs and repeats itself" {
     let all = tools()
-    assert all.len() == 25
+    assert all.len() == 27
     for tool in all {
         let result = run(tool.name, tool.example)?
         let .Object { keys, .. } = result else { assert false; return }
@@ -70,6 +70,7 @@ test "bad arguments are refused at the argument that is wrong" {
     assert refused_at("reaction_kinetics", r#"{"concentration":[1],"reactions":[{"reactants":[0],"products":[1],"rate":1}],"time":1}"#)? == "reactions[0].products"
     assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"position":[0,0,0]}],"dt":1,"steps":1}"#)? == "solids[0]"
     assert refused_at("simulate_solids", r#"{"solids":[{"mass":1,"radius":1,"position":[0,0,0]}],"joints":[{"type":"glue","a":0,"point":[0,0,0]}],"dt":1,"steps":1}"#)? == "joints[0].type"
+    assert refused_at("tunnelling", r#"{"potential":[1,2],"width":[1e-10],"energy":1}"#)? == "width"
     assert refused_at("warp_drive", "{}")? == "warp_drive"
 }
 

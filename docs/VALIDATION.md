@@ -41,6 +41,9 @@ What each module is compared with. Every row is a test that runs in CI.
 | `optics` interfaces | Brewster's and critical angles; equal reflection from both sides | 1e-12 |
 | `optics` films | Airy's sum for one film; the closed form of a quarter-wave mirror | 1e-12 |
 | `optics` lenses and gratings | Lensmaker's equation; waves summed from 10,000 points across the slits | 1e-12; 1e-5 |
+| `quantum` levels | Box, and oscillator at (n + 1/2) quanta | 1e-10 on the grid; order 1.98 to 2.02 |
+| `quantum` tunnelling | Closed form of one barrier; full passage at a double barrier's resonance; Kronig and Penney's crystal of 5,000 cells | 1e-9; above 0.999; 1e-8 |
+| `quantum` packets | Speed and spreading of a free packet; a coherent state swings classically; probability | 0.5%; 0.02 nm of 2; 1e-11 |
 
 ## Known limits
 

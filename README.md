@@ -5,7 +5,7 @@
 [Agent guide](docs/AGENTS_GUIDE.md) · [Validation](docs/VALIDATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 Language models are poor at arithmetic and worse at integrating equations of motion. Ichor gives them,
-and ordinary programs, physics they can call: 25 tools with JSON Schemas and units, over a library
+and ordinary programs, physics they can call: 27 tools with JSON Schemas and units, over a library
 whose results are checked against exact solutions, conservation laws and independent methods.
 
 > [!WARNING]
@@ -53,6 +53,7 @@ tool's result into the next.
 | `ichor.waves` | Waves on strings and rectangular membranes |
 | `ichor.kinetics` | Chemical reactions under the law of mass action |
 | `ichor.optics` | Refraction, thin films, lenses and gratings |
+| `ichor.quantum` | Bound states, tunnelling and wave packets in one dimension |
 | `ichor.agent` | The tool registry, argument checking and plans |
 
 The library has no access to files, network, clock or random numbers, and the compiler enforces it.

@@ -424,6 +424,33 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"focal_length":0.05,"distance":0.3}"#,
             run: { a => try run_lens_image(a) },
         },
+        Tool {
+            name: "bound_states",
+            doc: "Energy levels of a particle in a one-dimensional potential sampled at even spacing, between hard walls one spacing outside the ends. Give enough points for several to fit in each wave.",
+            params: [
+                param("potential", .Numbers, "eV", "Potential energy at 3 to 20000 points."),
+                param("spacing", .Number, "m", "Distance between points."),
+                optional("mass", .Number, "kg", "Mass of the particle; an electron when left out.", "9.1093837139e-31"),
+                param("count", .Integer, "", "How many of the lowest levels to find, at most 100."),
+            ],
+            outputs: [output("energy", .Numbers, "eV", "Levels in ascending order.")],
+            example: r#"{"potential":[0,0,0,0,0,0,0,0,0],"spacing":1e-10,"count":2}"#,
+            run: { a => try run_bound_states(a) },
+        },
+        Tool {
+            name: "tunnelling",
+            doc: "Chance that a particle passes a stack of rectangular barriers or wells. The potential is zero where it comes from.",
+            params: [
+                param("potential", .Numbers, "eV", "Potential energy of each layer, at most 10000."),
+                param("width", .Numbers, "m", "Width of each layer."),
+                optional("beyond", .Number, "eV", "Potential energy after the last layer.", "0"),
+                param("energy", .Number, "eV", "Energy of the particle, above zero."),
+                optional("mass", .Number, "kg", "Mass of the particle; an electron when left out.", "9.1093837139e-31"),
+            ],
+            outputs: [output("transmission", .Number, "", "Chance of passing, 0 to 1.")],
+            example: r#"{"potential":[1],"width":[5e-10],"energy":0.5}"#,
+            run: { a => try run_tunnelling(a) },
+        },
     ]
 }
 
@@ -789,4 +816,27 @@ priv fn run_film_reflection(a: Args) -> std.json.Value fails { ichor.Error } {
 priv fn run_lens_image(a: Args) -> std.json.Value fails { ichor.Error } {
     let i = ichor.optics.Rays.lens(a.number("focal_length")?)?.image(a.number("distance")?)?
     record([("image_distance", i.distance), ("magnification", i.magnification)])
+}
+
+priv fn run_bound_states(a: Args) -> std.json.Value fails { ichor.Error } {
+    let ev = ichor.constants.EV
+    let w = ichor.quantum.Well {
+        potential: [v * ev for v in a.numbers("potential", 20_000)?],
+        dx: a.number("spacing")?,
+        mass: a.number("mass")?,
+    }
+    let levels = w.levels(a.integer("count", 100)?)?
+    let out = std.json.object()
+    out.push("energy", numbers([e / ev for e in levels]))
+    out.finish()
+}
+
+priv fn run_tunnelling(a: Args) -> std.json.Value fails { ichor.Error } {
+    let ev = ichor.constants.EV
+    let v = a.numbers("potential", 10_000)?
+    let width = a.numbers("width", 10_000)?
+    if v.len() != width.len() { fail ichor.Error.invalid("width", "needs one entry for each entry of potential") }
+    let slabs: Vec<ichor.quantum.Slab> = [ichor.quantum.Slab { potential: v[i] * ev, width: width[i] } for i in 0..v.len()]
+    let t = ichor.quantum.transmission(slabs, a.number("beyond")? * ev, a.number("energy")? * ev, a.number("mass")?)?
+    record([("transmission", t)])
 }

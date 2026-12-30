@@ -1,7 +1,7 @@
 /// Physical constants in SI units: CODATA 2022 recommended values.
 ///
 /// `C`, `H`, `K_B`, `N_A` and what derives from them alone are exact by the 2019 SI definition.
-/// `BIG_G` is measured, with a relative standard uncertainty of 2.2e-5.
+/// `BIG_G` and `M_E` are measured, with relative standard uncertainties of 2.2e-5 and 3.1e-10.
 namespace ichor.constants
 
 /// Speed of light in vacuum, m/s (exact).
@@ -9,6 +9,15 @@ pub const C: f64 = 299_792_458.0
 
 /// Planck constant, J s (exact).
 pub const H: f64 = 6.626_070_15e-34
+
+/// Reduced Planck constant `H / (2 pi)`, J s (exact).
+pub const HBAR: f64 = 1.054_571_817_646_156_4e-34
+
+/// One electronvolt, J (exact).
+pub const EV: f64 = 1.602_176_634e-19
+
+/// Electron mass, kg.
+pub const M_E: f64 = 9.109_383_713_9e-31
 
 /// Boltzmann constant, J/K (exact).
 pub const K_B: f64 = 1.380_649e-23
