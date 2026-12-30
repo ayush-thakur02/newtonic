@@ -20,6 +20,7 @@ math (Blood)        f64 vectors, matrices, quaternions
 | `ichor/thermo.blood` | Gases, radiation, conduction |
 | `ichor/waves.blood` | Strings and membranes |
 | `ichor/kinetics.blood` | Chemical reactions |
+| `ichor/optics.blood`, `complex.blood` | Light; complex numbers |
 | `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 
 ## Decisions

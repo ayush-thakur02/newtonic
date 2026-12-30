@@ -256,3 +256,18 @@ pub fn Args.add_joints(a: Args, name: str, limit: u64, mut w: ichor.solids.World
         }
     }
 }
+
+/// The films in the list `name`.
+pub fn Args.films(a: Args, name: str, limit: u64) -> Vec<ichor.optics.Film> fails { ichor.Error } {
+    let out: Vec<ichor.optics.Film> = []
+    let items = a.items(name, limit)?
+    for i in 0..items.len() {
+        let at = "$name[$i]"
+        check_members(items[i], at, ["index", "thickness"])?
+        out.push(ichor.optics.Film {
+            index: read_number(member(items[i], at, "index")?, "$at.index")?,
+            thickness: read_number(member(items[i], at, "thickness")?, "$at.thickness")?,
+        })
+    }
+    out
+}

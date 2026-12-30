@@ -16,6 +16,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 - `ichor.solids`: rigid bodies of those shapes with friction, stacking, pins, hinges and rods, and the
   `simulate_solids` tool.
 - `ichor.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
+- `ichor.optics`: refraction, reflection, thin-film stacks, lenses and gratings, and the
+  `film_reflection` and `lens_image` tools. `ichor.Complex` holds complex numbers.
 
 ## 0.1.0
 
