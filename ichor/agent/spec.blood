@@ -1,0 +1,157 @@
+/// Self-describing physics tools for AI agents and other programs that speak JSON.
+///
+/// A [[ichor.agent.Tool]] carries its parameters, units, outputs and a working example beside the
+/// function that runs it. The JSON Schemas are generated from that description, and
+/// [[ichor.agent.call]] checks every argument against it before any physics runs.
+namespace ichor.agent
+
+/// The JSON shape of a parameter or an output.
+@derive(Copy, Eq)
+pub enum Kind {
+    Number
+    /// A whole number, zero or more.
+    Integer
+    /// `[x, y, z]`.
+    Vec3
+    /// A list of numbers.
+    Numbers
+    /// `"fixed"` or `"insulated"`.
+    End
+    /// A list of point masses: `mass`, `position`, `velocity`.
+    Bodies
+    /// A list of balls: `mass`, `radius`, `position`, and optionally `velocity` and
+    /// `angular_velocity`.
+    Balls
+    /// A list of planes: a `point` on the surface and the outward `normal`.
+    Planes
+}
+
+/// One named argument.
+pub struct Param {
+    pub name: str
+    pub kind: Kind
+    /// SI unit, empty when dimensionless or stated in `doc`.
+    pub unit: str
+    pub doc: str
+    /// JSON text used when the argument is left out. `.None` makes it required.
+    pub default: Option<str> = .None
+}
+
+/// One field of a result.
+pub struct Output {
+    pub name: str
+    pub kind: Kind
+    pub unit: str
+    pub doc: str
+}
+
+/// A callable physics tool.
+pub struct Tool {
+    /// Letters, digits and `_` only, so every agent framework accepts it.
+    pub name: str
+    pub doc: str
+    pub params: Vec<Param>
+    pub outputs: Vec<Output>
+    /// JSON arguments that work as they stand.
+    pub example: str
+    pub run: fn(Args) -> Result<std.json.Value, ichor.Error>
+}
+
+priv const NUMBER: str = r#"{"type":"number"}"#
+priv const TRIPLE: str = r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3}"#
+
+priv fn object_schema(fields: [(str, str)], required: [str]) -> str {
+    let out: str = r#"{"type":"object","properties":{"#
+    for i in 0..fields.len() {
+        if i > 0 { out.push(",") }
+        out.push(std.json.encode(fields[i].0))
+        out.push(":")
+        out.push(fields[i].1)
+    }
+    out.push(r#"},"required":["#)
+    for i in 0..required.len() {
+        if i > 0 { out.push(",") }
+        out.push(std.json.encode(required[i]))
+    }
+    out.push(r#"],"additionalProperties":false}"#)
+    out
+}
+
+priv fn Kind.element(kind: Kind) -> Option<str> {
+    match kind {
+        .Numbers => .Some(NUMBER.clone()),
+        .Bodies => .Some(object_schema(
+            [("mass", NUMBER), ("position", TRIPLE), ("velocity", TRIPLE)],
+            ["mass", "position", "velocity"],
+        )),
+        .Balls => .Some(object_schema(
+            [("mass", NUMBER), ("radius", NUMBER), ("position", TRIPLE), ("velocity", TRIPLE), ("angular_velocity", TRIPLE)],
+            ["mass", "radius", "position"],
+        )),
+        .Planes => .Some(object_schema([("point", TRIPLE), ("normal", TRIPLE)], ["point", "normal"])),
+        .Number | .Integer | .Vec3 | .End => .None,
+    }
+}
+
+/// The schema of one field, with `doc` and `unit` in its description.
+priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> str {
+    let out: str = match kind {
+        .Number => r#"{"type":"number""#,
+        .Integer => r#"{"type":"integer","minimum":0"#,
+        .Vec3 => r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3"#,
+        .End => r#"{"type":"string","enum":["fixed","insulated"]"#,
+        .Numbers | .Bodies | .Balls | .Planes => {
+            let element = kind.element() ?? NUMBER.clone()
+            joined(r#"{"type":"array","items":"#, element)
+        }
+    }
+    let text = if unit.is_empty() { doc.clone() } else { "$doc [$unit]" }
+    out.push(r#","description":"#)
+    out.push(std.json.encode(text))
+    if default is .Some(value) {
+        out.push(r#","default":"#)
+        out.push(value)
+    }
+    out.push("}")
+    out
+}
+
+priv fn joined(a: str, b: str) -> str {
+    let out = a.clone()
+    out.push(b)
+    out
+}
+
+/// The JSON Schema of the tool's arguments.
+pub fn Tool.input_schema(tool: Tool) -> str {
+    let fields: Vec<(str, str)> = [(p.name.clone(), field_schema(p.kind, p.unit, p.doc, p.default)) for p in tool.params]
+    let required: Vec<str> = []
+    for p in tool.params {
+        if p.default.is_none() { required.push(p.name.clone()) }
+    }
+    object_schema(fields, required)
+}
+
+/// The JSON Schema of the tool's result.
+pub fn Tool.output_schema(tool: Tool) -> str {
+    let fields: Vec<(str, str)> = [(o.name.clone(), field_schema(o.kind, o.unit, o.doc, .None)) for o in tool.outputs]
+    let required: Vec<str> = [o.name.clone() for o in tool.outputs]
+    object_schema(fields, required)
+}
+
+/// Everything about the tool as one JSON object: `name`, `description`, `input_schema`,
+/// `output_schema` and `example`.
+pub fn Tool.describe(tool: Tool) -> str {
+    let out: str = r#"{"name":"#
+    out.push(std.json.encode(tool.name))
+    out.push(r#","description":"#)
+    out.push(std.json.encode(tool.doc))
+    out.push(r#","input_schema":"#)
+    out.push(tool.input_schema())
+    out.push(r#","output_schema":"#)
+    out.push(tool.output_schema())
+    out.push(r#","example":"#)
+    out.push(tool.example)
+    out.push("}")
+    out
+}

@@ -10,6 +10,8 @@ pub enum Error.Kind {
     NotConverged
     /// The state overflowed or became NaN.
     NonFinite
+    /// No tool has the requested name.
+    UnknownTool
 }
 
 /// A refused computation. `at` names the argument or stage, `message` says what was wrong.
@@ -25,6 +27,7 @@ pub fn Error.Kind.to_str(kind: Error.Kind) -> str {
         .InvalidInput => "invalid_input",
         .NotConverged => "not_converged",
         .NonFinite => "non_finite",
+        .UnknownTool => "unknown_tool",
     }
 }
 
