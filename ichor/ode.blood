@@ -1,0 +1,167 @@
+/// Initial-value problems `dy/dt = f(t, y)` for systems of any size.
+///
+/// The right-hand side writes the derivative into its third argument:
+/// `{ t, y, dy => dy[0] = -y[0] }`. Every solver fails with `NonFinite` when the state
+/// overflows or becomes NaN, so a result that comes back is a finite one.
+namespace ichor.ode
+
+/// Tolerances and limits for [[ichor.ode.dopri5]].
+@derive(Copy)
+pub struct Options {
+    /// Error allowed per step relative to the size of each component.
+    pub rtol: f64 = 1e-9
+    /// Error allowed per step for components near zero.
+    pub atol: f64 = 1e-12
+    /// First step to try. Zero picks one from the interval.
+    pub h0: f64 = 0.0
+    /// Accepted plus rejected steps before the solver gives up.
+    pub max_steps: u64 = 1_000_000
+}
+
+/// What an adaptive solve did.
+@derive(Copy)
+pub struct Stats {
+    pub accepted: u64 = 0
+    pub rejected: u64 = 0
+    pub evals: u64 = 0
+}
+
+priv fn stage(mut out: Vec<f64>, y: Vec<f64>, h: f64, coeffs: [f64], k: Vec<f64>) {
+    let n = y.len()
+    for i in 0..n {
+        let acc: f64 = 0.0
+        for j in 0..coeffs.len() { acc += coeffs[j] * k[j * n + i] }
+        out[i] = y[i] + h * acc
+    }
+}
+
+priv fn check_finite(y: Vec<f64>, t: f64) fails { ichor.Error } {
+    for v in y {
+        if !std.f64.is_finite(v) {
+            fail ichor.Error { kind: .NonFinite, at: "y", message: "the state stopped being finite near t = $t" }
+        }
+    }
+}
+
+/// Integrates `y` from `t0` to `t1` with `steps` equal steps of the classical fourth-order
+/// Runge-Kutta method. Global error is `O(h^4)` for smooth `f`.
+pub fn rk4(mut y: Vec<f64>, t0: f64, t1: f64, steps: u64, f: (f64, [f64], mut [f64]) -> ()) fails { ichor.Error } {
+    ichor.require_finite("t0", t0)?
+    ichor.require_finite("t1", t1)?
+    if steps == 0 { fail ichor.Error.invalid("steps", "must be at least 1") }
+    check_finite(y, t0)?
+    let n = y.len()
+    let h = (t1 - t0) / steps.to_f64()
+    let k1 = Vec.filled<f64>(n, 0.0)
+    let k2 = Vec.filled<f64>(n, 0.0)
+    let k3 = Vec.filled<f64>(n, 0.0)
+    let k4 = Vec.filled<f64>(n, 0.0)
+    let tmp = Vec.filled<f64>(n, 0.0)
+    for s in 0..steps {
+        // Multiplying instead of accumulating keeps the time free of summed rounding error.
+        let t = t0 + s.to_f64() * h
+        f(t, y.view_of(), mut k1.slice_mut(0, n))
+        for i in 0..n { tmp[i] = y[i] + 0.5 * h * k1[i] }
+        f(t + 0.5 * h, tmp.view_of(), mut k2.slice_mut(0, n))
+        for i in 0..n { tmp[i] = y[i] + 0.5 * h * k2[i] }
+        f(t + 0.5 * h, tmp.view_of(), mut k3.slice_mut(0, n))
+        for i in 0..n { tmp[i] = y[i] + h * k3[i] }
+        f(t + h, tmp.view_of(), mut k4.slice_mut(0, n))
+        for i in 0..n { y[i] += h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) }
+    }
+    check_finite(y, t1)?
+}
+
+const A2: [f64; 1] = [0.2]
+const A3: [f64; 2] = [3.0 / 40.0, 9.0 / 40.0]
+const A4: [f64; 3] = [44.0 / 45.0, -56.0 / 15.0, 32.0 / 9.0]
+const A5: [f64; 4] = [19372.0 / 6561.0, -25360.0 / 2187.0, 64448.0 / 6561.0, -212.0 / 729.0]
+const A6: [f64; 5] = [9017.0 / 3168.0, -355.0 / 33.0, 46732.0 / 5247.0, 49.0 / 176.0, -5103.0 / 18656.0]
+const A7: [f64; 6] = [35.0 / 384.0, 0.0, 500.0 / 1113.0, 125.0 / 192.0, -2187.0 / 6784.0, 11.0 / 84.0]
+/// Fifth-order weights minus the embedded fourth-order weights.
+const E: [f64; 7] = [
+    71.0 / 57600.0,
+    0.0,
+    -71.0 / 16695.0,
+    71.0 / 1920.0,
+    -17253.0 / 339200.0,
+    22.0 / 525.0,
+    -1.0 / 40.0,
+]
+
+/// Integrates `y` from `t0` to `t1` (either direction) with the adaptive Dormand-Prince 5(4)
+/// pair. Each step's estimated error, in the RMS norm weighted by `atol + rtol * |y|`, stays at
+/// or below one.
+pub fn dopri5(
+    mut y: Vec<f64>,
+    t0: f64,
+    t1: f64,
+    options: Options,
+    f: (f64, [f64], mut [f64]) -> (),
+) -> Stats fails { ichor.Error } {
+    ichor.require_finite("t0", t0)?
+    ichor.require_finite("t1", t1)?
+    ichor.require_nonnegative("rtol", options.rtol)?
+    ichor.require_positive("atol", options.atol)?
+    ichor.require_nonnegative("h0", options.h0)?
+    check_finite(y, t0)?
+    let stats = Stats {}
+    let span = t1 - t0
+    let n = y.len()
+    if span == 0.0 || n == 0 { return stats }
+    let dir = std.f64.signum(span)
+    // Seven stages of n derivatives each, one after the other.
+    let k = Vec.filled<f64>(7 * n, 0.0)
+    let next = Vec.filled<f64>(n, 0.0)
+    let t = t0
+    let h = if options.h0 > 0.0 { std.f64.min(options.h0, span.abs()) } else { span.abs() * 1e-3 }
+    f(t, y.view_of(), mut k.slice_mut(0, n))
+    stats.evals += 1
+    while (t1 - t) * dir > 0.0 {
+        if stats.accepted + stats.rejected >= options.max_steps {
+            fail ichor.Error { kind: .NotConverged, at: "max_steps", message: "step budget spent at t = $t" }
+        }
+        let left = (t1 - t).abs()
+        let last = h >= left
+        if last { h = left }
+        let sh = h * dir
+        if !last && t + sh == t {
+            fail ichor.Error { kind: .NotConverged, at: "h", message: "step size underflow at t = $t" }
+        }
+        stage(mut next, y, sh, A2, k)
+        f(t + 0.2 * sh, next.view_of(), mut k.slice_mut(n, 2 * n))
+        stage(mut next, y, sh, A3, k)
+        f(t + 0.3 * sh, next.view_of(), mut k.slice_mut(2 * n, 3 * n))
+        stage(mut next, y, sh, A4, k)
+        f(t + 0.8 * sh, next.view_of(), mut k.slice_mut(3 * n, 4 * n))
+        stage(mut next, y, sh, A5, k)
+        f(t + 8.0 / 9.0 * sh, next.view_of(), mut k.slice_mut(4 * n, 5 * n))
+        stage(mut next, y, sh, A6, k)
+        f(t + sh, next.view_of(), mut k.slice_mut(5 * n, 6 * n))
+        stage(mut next, y, sh, A7, k)
+        f(t + sh, next.view_of(), mut k.slice_mut(6 * n, 7 * n))
+        stats.evals += 6
+        let sum: f64 = 0.0
+        for i in 0..n {
+            let e: f64 = 0.0
+            for j in 0..7u64 { e += E[j] * k[j * n + i] }
+            let r = sh * e / (options.atol + options.rtol * std.f64.max(y[i].abs(), next[i].abs()))
+            sum += r * r
+        }
+        let err = std.f64.sqrt(sum / n.to_f64())
+        if err <= 1.0 {
+            stats.accepted += 1
+            t = if last { t1 } else { t + sh }
+            std.mem.swap(mut y, mut next)
+            check_finite(y, t)?
+            // The last stage is the first stage of the next step.
+            for i in 0..n { k[i] = k[6 * n + i] }
+        } else {
+            stats.rejected += 1
+        }
+        // A NaN estimate fails both comparisons and shrinks the step as far as a huge one does.
+        let grow = if err == 0.0 { 5.0 } else if err > 0.0 { 0.9 * std.f64.pow(err, -0.2) } else { 0.2 }
+        h *= std.f64.clamp(grow, 0.2, 5.0)
+    }
+    stats
+}
