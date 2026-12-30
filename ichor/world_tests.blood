@@ -130,3 +130,97 @@ test "one solver sweep stops a gripping ball's slip exactly" {
     assert w.balls[0].vel.y.abs() < 1e-13
     assert ichor.testing.close(w.balls[0].omega.z, -25.0, 1e-13)
 }
+
+/// Two balls closing at `speed`, off centre, for one second in `steps` steps.
+priv fn fast_pair(speed: f64, steps: u64) -> World fails { ichor.Error } {
+    let w = World {
+        balls: [
+            Ball { mass: 1.0, radius: 0.1, pos: at(-0.45 * speed, 0.05, 0.0), vel: at(speed, 0.0, 0.0) },
+            Ball { mass: 2.0, radius: 0.1, pos: math.DVec3.ZERO },
+        ],
+        friction: 0.3,
+        restitution: 0.9,
+    }
+    let _ = w.run(1.0 / steps.to_f64(), steps)?
+    w
+}
+
+test "a hundred radii per step gives the same impact as a thousandth of the step" {
+    let coarse = fast_pair(10.0, 1)?
+    let fine = fast_pair(10.0, 1000)?
+    // By hand: the offset 0.05 over the reach 0.2 gives a normal with sine 1/4. The reduced mass is
+    // 2/3, and friction either stops the slip (mass 3.5 times lighter) or saturates at 0.3 * push.
+    let cosine = std.f64.sqrt(15.0) / 4.0
+    let push = 1.9 * 10.0 * cosine * 2.0 / 3.0
+    let rub = std.f64.min(0.3 * push, 10.0 * 0.25 / 3.5 * 2.0 / 3.0)
+    let want = at((push * cosine + rub * 0.25) / 2.0, (-push * 0.25 + rub * cosine) / 2.0, 0.0)
+    assert coarse.balls[1].vel.distance(want) < 1e-6
+    for i in 0..2u64 {
+        assert coarse.balls[i].vel.distance(fine.balls[i].vel) < 0.01 * coarse.balls[i].vel.length()
+        assert coarse.balls[i].pos.distance(fine.balls[i].pos) < 0.05
+        assert coarse.balls[i].omega.distance(fine.balls[i].omega) < 0.01 * coarse.balls[i].omega.length()
+    }
+}
+
+test "one step of any length hands momentum down a line of balls" {
+    // Elastic, equal masses: the first stops, and only the last one leaves.
+    let w = World { balls: [Ball { mass: 1.0, radius: 0.5, pos: at(3.0 * i.to_f64(), 0.0, 0.0) } for i in 0u64..5] }
+    w.balls[0].vel = at(1000.0, 0.0, 0.0)
+    assert w.run(1.0, 1)? >= 4
+    for i in 0..4u64 { assert w.balls[i].vel.length() < 1e-9 }
+    assert ichor.testing.close(w.balls[4].vel.x, 1000.0, 1e-12)
+    // Four gaps of 2 m are flown, and the rest of the second belongs to the last ball.
+    assert ichor.testing.close(w.balls[4].pos.x, 12.0 + 1000.0 - 8.0, 1e-9)
+}
+
+test "fast bounces on a floor are timed exactly" {
+    // Falls 5 m under g = 10 in one second, then rises at 0.5 * 10 m/s for the other half second.
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, 5.1, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -10.0, 0.0),
+        restitution: 0.5,
+    }
+    let _ = w.run(0.15, 10)?
+    assert ichor.testing.close(w.balls[0].pos.y, 0.1 + 5.0 * 0.5 - 5.0 * 0.25, 1e-7)
+    assert w.balls[0].vel.y.abs() < 1e-7
+}
+
+test "a fast gas at long steps never overlaps and keeps its energy" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let planes: Vec<ichor.contact.Plane> = []
+    for axis in [math.DVec3.X, math.DVec3.Y, math.DVec3.Z] {
+        planes.push(ichor.contact.Plane { normal: axis, offset: 0.0 })
+        planes.push(ichor.contact.Plane { normal: axis.neg(), offset: -4.0 })
+    }
+    let balls: Vec<Ball> = []
+    for i in 0..27u64 {
+        let pos = at((i % 3).to_f64() + 1.0, (i / 3 % 3).to_f64() + 1.0, (i / 9).to_f64() + 1.0)
+        let vel = at(rng.range_f64(-20.0, 20.0), rng.range_f64(-20.0, 20.0), rng.range_f64(-20.0, 20.0))
+        balls.push(Ball { mass: rng.range_f64(1.0, 4.0), radius: 0.15, pos, vel })
+    }
+    let w = World { balls, planes }
+    let e0 = w.kinetic_energy()
+    for _ in 0..40u64 {
+        // About ten radii per step.
+        let _ = w.run(0.1, 1)?
+        for i in 0..27u64 {
+            let gap = w.balls[i].pos.min(math.DVec3.splat(4.0).sub(w.balls[i].pos))
+            assert gap.x > 0.1 && gap.y > 0.1 && gap.z > 0.1
+            for j in i + 1..27 { assert w.balls[i].pos.distance(w.balls[j].pos) > 0.25 }
+        }
+    }
+    assert ichor.testing.close(w.kinetic_energy(), e0, 1e-9)
+}
+
+test "a run gives up when impacts exceed the budget" {
+    let w = World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, 0.5, 0.0), vel: at(0.0, 1e6, 0.0) }],
+        planes: [floor(), ichor.contact.Plane { normal: math.DVec3.NEG_Y, offset: -1.0 }],
+        max_impacts: 100,
+    }
+    match try w.run(1.0, 1) {
+        .Ok(_) => { assert false }
+        .Err(e) => { assert e.kind == .NotConverged }
+    }
+}

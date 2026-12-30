@@ -9,10 +9,6 @@ Each item lists what must be true before it counts as done. Nothing here is impl
 - A box on a slope stays put when `tan(angle) < friction` and slides at `g (sin - friction cos)` above.
 - A ten-box stack is at rest after 10 s.
 
-**Continuous collision for balls**
-- `World.run` never lets two balls pass through each other, whatever `dt` is.
-- A closing speed of 100 radii per step gives the same result as a step 1000 times shorter, to 1%.
-
 **Joints**
 - Distance and hinge constraints.
 - A rigid pendulum's period matches `pendulum_period` to 0.1% at an amplitude of 2 rad.

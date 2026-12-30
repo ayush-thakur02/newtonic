@@ -9,6 +9,8 @@ const MAX_BODIES: u64 = 500
 const MAX_PAIR_STEPS: u64 = 200_000_000
 /// The same bound for balls, which also run contact sweeps when they crowd together.
 const MAX_BALL_STEPS: u64 = 50_000_000
+/// Most fast impacts times shapes one call may resolve.
+const MAX_IMPACT_WORK: u64 = 10_000_000
 /// Most rod points times steps one call may ask for.
 const MAX_ROD_WORK: u64 = 200_000_000
 
@@ -189,7 +191,7 @@ pub fn tools() -> Vec<Tool> {
         },
         Tool {
             name: "simulate_balls",
-            doc: "Rigid balls and fixed planes with bounce, friction and spin. Keep dt short enough that balls move less than a radius per step.",
+            doc: "Rigid balls and fixed planes with bounce, friction and spin. Fast impacts are timed exactly at any dt; use a short dt for rolling, sliding and stacks.",
             params: [
                 param("balls", .Balls, "", "Uniform solid balls: mass in kg, radius and position in m, velocity in m/s, angular_velocity in rad/s."),
                 optional("planes", .Planes, "", "Fixed planes; balls stay on the side the normal points to.", "[]"),
@@ -504,6 +506,7 @@ priv fn run_simulate_balls(a: Args) -> std.json.Value fails { ichor.Error } {
     let steps = a.integer("steps", MAX_STEPS)?
     let shapes = w.balls.len() + w.planes.len()
     check_work("steps", shapes * shapes, steps, MAX_BALL_STEPS)?
+    w.max_impacts = MAX_IMPACT_WORK / std.num.max<u64>(shapes, 1)
     let contacts = w.run(a.number("dt")?, steps)?
     let balls: Vec<std.json.Value> = []
     for b in w.balls {

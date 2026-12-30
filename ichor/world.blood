@@ -1,9 +1,9 @@
 /// A world of rigid spheres and fixed planes with restitution and Coulomb friction.
 ///
-/// Free flight is exact for constant gravity. Contacts are resolved once per step with
-/// sequential impulses, so bounce timing carries an error proportional to `dt`. Spheres cannot
-/// pass through planes, but two spheres can pass through each other when they close more than
-/// their combined radius in one step: keep `dt` below that.
+/// Free flight is exact for constant gravity. Fast impacts, which close more than a fiftieth of the
+/// radius in one step, stop the step at the moment of touch, so nothing passes through anything
+/// whatever `dt` is. Slower contacts are resolved at the end of the step with sequential impulses,
+/// and their timing carries an error proportional to `dt`.
 namespace ichor.world
 
 /// A uniform solid ball.
@@ -27,7 +27,12 @@ pub struct World {
     pub friction: f64 = 0.0
     /// Solver sweeps per step. Stacks need more than isolated impacts do.
     pub iterations: u64 = 20
+    /// Fast impacts one call to `run` may resolve before it gives up.
+    pub max_impacts: u64 = 10_000_000
 }
+
+/// An impact is fast when it closes more than this share of the (combined) radius in one step.
+const FAST: f64 = 0.02
 
 /// Index of the fixed side in a [[ichor.world.Touch]].
 const FIXED: u64 = std.u64.MAX
@@ -59,6 +64,11 @@ priv fn World.check(w: World) fails { ichor.Error } {
     }
 }
 
+/// The ball a hair larger, so that rounding cannot hide a touch found by [[ichor.world.World.next_impact]].
+priv fn Ball.touch_shape(b: Ball) -> ichor.contact.Sphere {
+    ichor.contact.Sphere { center: b.pos, radius: b.radius * (1.0 + 1e-9) }
+}
+
 priv fn Ball.shape(b: Ball) -> ichor.contact.Sphere { ichor.contact.Sphere { center: b.pos, radius: b.radius } }
 
 /// Velocity of the material point of ball `i` at `arm` from its centre.
@@ -87,18 +97,108 @@ priv fn World.relative_velocity(w: World, t: Touch) -> math.DVec3 {
     w.point_velocity(t.b, w.arm(t.b, t.normal.neg())).sub(va)
 }
 
+/// First root in `[0, horizon]` of `gap + v t + a t^2 / 2`, for a gap that is closing now.
+priv fn plane_impact(gap: f64, v: f64, a: f64, horizon: f64) -> Option<f64> {
+    if gap <= 0.0 { return .Some(0.0) }
+    let disc = v * v - 2.0 * a * gap
+    if disc < 0.0 { return .None }
+    let t = 2.0 * gap / (-v + std.f64.sqrt(disc))
+    if t <= horizon { .Some(t) } else { .None }
+}
+
+/// Time of the first fast impact within `left`. `dt` is the full step, which decides what is fast.
+priv fn World.next_impact(w: World, left: f64, dt: f64) -> Option<f64> {
+    let first: Option<f64> = .None
+    let horizon = left
+    let fastest: f64 = 0.0
+    let smallest = std.f64.INFINITY
+    for b in w.balls {
+        fastest = std.f64.max(fastest, b.vel.length())
+        smallest = std.f64.min(smallest, b.radius)
+        for plane in w.planes {
+            let v = plane.normal.dot(b.vel)
+            if -v * dt <= FAST * b.radius { continue }
+            let gap = plane.normal.dot(b.pos) - plane.offset - b.radius
+            if plane_impact(gap, v, plane.normal.dot(w.gravity), horizon) is .Some(t) {
+                first = .Some(t)
+                horizon = t
+            }
+        }
+    }
+    // No pair can close faster than twice the top speed.
+    if fastest * dt <= FAST * smallest { return first }
+    // Gravity moves all balls alike, so between impacts they pass each other in straight lines.
+    let swept: Vec<ichor.contact.Bounds> = [w.balls[i].swept(horizon) for i in 0..w.balls.len()]
+    for pair in ichor.contact.broad_phase(swept) {
+        let d = w.balls[pair.1].pos.sub(w.balls[pair.0].pos)
+        let v = w.balls[pair.1].vel.sub(w.balls[pair.0].vel)
+        let reach = w.balls[pair.0].radius + w.balls[pair.1].radius
+        if d.dot(v) >= 0.0 || v.length() * dt <= FAST * reach { continue }
+        // Overlapping balls count only while the overlap itself deepens fast, so a pair that was
+        // just resolved cannot stop the step again.
+        if d.length() <= reach && -d.dot(v) * dt <= FAST * reach * d.length() { continue }
+        let hit = ichor.contact.time_of_impact(
+            w.balls[pair.0].shape(),
+            w.balls[pair.0].vel,
+            w.balls[pair.1].shape(),
+            w.balls[pair.1].vel,
+            horizon,
+        )
+        if hit is .Some(t) {
+            first = .Some(t)
+            horizon = t
+        }
+    }
+    first
+}
+
+/// The box around the ball's path over `t`, gravity left out.
+priv fn Ball.swept(b: Ball, t: f64) -> ichor.contact.Bounds {
+    let from = b.shape().bounds()
+    let shift = b.vel.scale(t)
+    ichor.contact.Bounds { min: from.min.min(from.min.add(shift)), max: from.max.max(from.max.add(shift)) }
+}
+
+/// Moves every ball in free flight for `t`.
+priv fn World.fly(mut w: World, t: f64) {
+    let kick = w.gravity.scale(t)
+    for i in 0..w.balls.len() {
+        let v = w.balls[i].vel
+        w.balls[i].pos = w.balls[i].pos.add(v.scale(t)).add(kick.scale(0.5 * t))
+        w.balls[i].vel = v.add(kick)
+    }
+}
+
+/// Resolves every current contact and returns how many there were.
+priv fn World.resolve(mut w: World, resting: f64) -> u64 {
+    let touches = w.touches(resting)
+    if touches.is_empty() { return 0 }
+    for _ in 0..w.iterations {
+        for t in mut touches { w.solve(mut t) }
+    }
+    // Push overlapping bodies apart in proportion to how light they are.
+    for t in touches {
+        let ia = w.inverse_mass(t.a)
+        let ib = w.inverse_mass(t.b)
+        let shift = t.normal.scale(0.8 * std.f64.max(0.0, t.depth) / (ia + ib))
+        if t.a != FIXED { w.balls[t.a].pos = w.balls[t.a].pos.sub(shift.scale(ia)) }
+        w.balls[t.b].pos = w.balls[t.b].pos.add(shift.scale(ib))
+    }
+    touches.len()
+}
+
 priv fn World.touches(w: World, resting: f64) -> Vec<Touch> {
     let touches: Vec<Touch> = []
     for i in 0..w.balls.len() {
         for plane in w.planes {
-            if ichor.contact.plane_sphere(plane, w.balls[i].shape()) is .Some(c) {
+            if ichor.contact.plane_sphere(plane, w.balls[i].touch_shape()) is .Some(c) {
                 touches.push(Touch { a: FIXED, b: i, normal: c.normal, depth: c.depth, target: 0.0 })
             }
         }
     }
-    let boxes: Vec<ichor.contact.Bounds> = [b.shape().bounds() for b in w.balls]
+    let boxes: Vec<ichor.contact.Bounds> = [b.touch_shape().bounds() for b in w.balls]
     for pair in ichor.contact.broad_phase(boxes) {
-        if ichor.contact.sphere_sphere(w.balls[pair.0].shape(), w.balls[pair.1].shape()) is .Some(c) {
+        if ichor.contact.sphere_sphere(w.balls[pair.0].touch_shape(), w.balls[pair.1].touch_shape()) is .Some(c) {
             touches.push(Touch { a: pair.0, b: pair.1, normal: c.normal, depth: c.depth, target: 0.0 })
         }
     }
@@ -140,29 +240,22 @@ priv fn World.solve(mut w: World, mut t: Touch) {
 pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { ichor.Error } {
     ichor.require_positive("dt", dt)?
     w.check()?
-    let kick = w.gravity.scale(dt)
-    let resting = 2.0 * kick.length()
+    let resting = 2.0 * w.gravity.length() * dt
     let resolved: u64 = 0
+    let impacts: u64 = 0
     for _ in 0..steps {
-        for i in 0..w.balls.len() {
-            let v = w.balls[i].vel
-            w.balls[i].pos = w.balls[i].pos.add(v.scale(dt)).add(kick.scale(0.5 * dt))
-            w.balls[i].vel = v.add(kick)
+        let left = dt
+        while w.next_impact(left, dt) is .Some(t) {
+            if impacts == w.max_impacts {
+                fail ichor.Error { kind: .NotConverged, at: "max_impacts", message: "too many fast impacts in one run" }
+            }
+            impacts += 1
+            w.fly(t)
+            resolved += w.resolve(resting)
+            left -= t
         }
-        let touches = w.touches(resting)
-        if touches.is_empty() { continue }
-        resolved += touches.len()
-        for _ in 0..w.iterations {
-            for t in mut touches { w.solve(mut t) }
-        }
-        // Push overlapping bodies apart in proportion to how light they are.
-        for t in touches {
-            let ia = w.inverse_mass(t.a)
-            let ib = w.inverse_mass(t.b)
-            let shift = t.normal.scale(0.8 * t.depth / (ia + ib))
-            if t.a != FIXED { w.balls[t.a].pos = w.balls[t.a].pos.sub(shift.scale(ia)) }
-            w.balls[t.b].pos = w.balls[t.b].pos.add(shift.scale(ib))
-        }
+        w.fly(left)
+        resolved += w.resolve(resting)
     }
     for i in 0..w.balls.len() {
         if !(w.balls[i].pos.is_finite() && w.balls[i].vel.is_finite()) {
