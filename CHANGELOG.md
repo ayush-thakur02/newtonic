@@ -18,6 +18,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 - `ichor.kinetics`: mass-action chemical reactions, and the `reaction_kinetics` tool.
 - `ichor.optics`: refraction, reflection, thin-film stacks, lenses and gratings, and the
   `film_reflection` and `lens_image` tools. `ichor.Complex` holds complex numbers.
+- `ichor.quantum`: bound states, tunnelling and wave packets in one dimension, and the `bound_states`
+  and `tunnelling` tools.
 
 ## 0.1.0
 
