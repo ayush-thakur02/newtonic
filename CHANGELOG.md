@@ -20,6 +20,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
   `film_reflection` and `lens_image` tools. `ichor.Complex` holds complex numbers.
 - `ichor.quantum`: bound states, tunnelling and wave packets in one dimension, and the `bound_states`
   and `tunnelling` tools.
+- `ichor.relativity`: boosts, velocity addition, steady acceleration, clocks, orbits and light around a
+  mass, and the `space_voyage`, `periapsis_advance` and `light_deflection` tools.
 
 ## 0.1.0
 

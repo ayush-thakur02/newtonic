@@ -451,6 +451,48 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"potential":[1],"width":[5e-10],"energy":0.5}"#,
             run: { a => try run_tunnelling(a) },
         },
+        Tool {
+            name: "space_voyage",
+            doc: "A ship that accelerates steadily from rest under special relativity: where it is and what time it is at the start, after some time on its own clock.",
+            params: [
+                optional("acceleration", .Number, "m/s^2", "Acceleration felt on board, above zero.", "9.80665"),
+                param("ship_time", .Number, "s", "Time on the ship's clock; a year is about 3.156e7."),
+            ],
+            outputs: [
+                output("time", .Number, "s", "Time that passed at the start."),
+                output("distance", .Number, "m", "Distance covered, as measured from the start."),
+                output("speed", .Number, "m/s", "Speed relative to the start."),
+                output("lorentz_factor", .Number, "", "Lorentz factor of that speed."),
+            ],
+            example: r#"{"ship_time":31557600}"#,
+            run: { a => try run_space_voyage(a) },
+        },
+        Tool {
+            name: "periapsis_advance",
+            doc: "How far an orbit's nearest point turns each time round under general relativity, from the exact geodesic around a mass that does not spin.",
+            params: [
+                param("mass", .Number, "kg", "Central mass; 1.9884e30 for the Sun."),
+                param("periapsis", .Number, "m", "Smallest distance from the centre."),
+                param("apoapsis", .Number, "m", "Largest distance from the centre."),
+            ],
+            outputs: [output("advance", .Number, "rad", "Turn of the nearest point per orbit.")],
+            example: r#"{"mass":1.9884e30,"periapsis":4.6e10,"apoapsis":6.982e10}"#,
+            run: { a => try run_periapsis_advance(a) },
+        },
+        Tool {
+            name: "light_deflection",
+            doc: "Angle by which the gravity of a mass that does not spin turns passing light, exact at any field strength.",
+            params: [
+                param("mass", .Number, "kg", "Mass that bends the light."),
+                param("closest", .Number, "m", "Smallest distance of the light from the centre, above 1.5 horizon radii."),
+            ],
+            outputs: [
+                output("deflection", .Number, "rad", "Total turn of the ray."),
+                output("horizon_radius", .Number, "m", "Schwarzschild radius of the mass."),
+            ],
+            example: r#"{"mass":1.9884e30,"closest":6.957e8}"#,
+            run: { a => try run_light_deflection(a) },
+        },
     ]
 }
 
@@ -839,4 +881,19 @@ priv fn run_tunnelling(a: Args) -> std.json.Value fails { ichor.Error } {
     let slabs: Vec<ichor.quantum.Slab> = [ichor.quantum.Slab { potential: v[i] * ev, width: width[i] } for i in 0..v.len()]
     let t = ichor.quantum.transmission(slabs, a.number("beyond")? * ev, a.number("energy")? * ev, a.number("mass")?)?
     record([("transmission", t)])
+}
+
+priv fn run_space_voyage(a: Args) -> std.json.Value fails { ichor.Error } {
+    let v = ichor.relativity.voyage(a.number("acceleration")?, a.number("ship_time")?)?
+    record([("time", v.time), ("distance", v.distance), ("speed", v.speed), ("lorentz_factor", v.lorentz_factor)])
+}
+
+priv fn run_periapsis_advance(a: Args) -> std.json.Value fails { ichor.Error } {
+    record([("advance", ichor.relativity.periapsis_advance(a.number("mass")?, a.number("periapsis")?, a.number("apoapsis")?)?)])
+}
+
+priv fn run_light_deflection(a: Args) -> std.json.Value fails { ichor.Error } {
+    let mass = a.number("mass")?
+    let turn = ichor.relativity.light_deflection(mass, a.number("closest")?)?
+    record([("deflection", turn), ("horizon_radius", ichor.relativity.schwarzschild_radius(mass)?)])
 }

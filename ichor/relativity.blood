@@ -1,0 +1,158 @@
+/// Special relativity, and orbits and light around a mass that does not spin.
+namespace ichor.relativity
+
+const C: f64 = ichor.constants.C
+
+priv fn check_speed(at: str, v: f64) fails { ichor.Error } {
+    if !(v.abs() < C) { fail ichor.Error.invalid(at, "must be below the speed of light") }
+}
+
+/// The Lorentz factor `1 / sqrt(1 - v^2 / c^2)` of the speed `v`.
+pub fn lorentz_factor(v: f64) -> f64 fails { ichor.Error } {
+    check_speed("v", v)?
+    // Written as a product, this stays accurate close to the speed of light.
+    1.0 / std.f64.sqrt((1.0 - v / C) * (1.0 + v / C))
+}
+
+/// Kinetic energy of a mass at speed `v`, J. Accurate at everyday speeds too.
+pub fn kinetic_energy(mass: f64, v: f64) -> f64 fails { ichor.Error } {
+    ichor.require_nonnegative("mass", mass)?
+    let g = lorentz_factor(v)?
+    // (g - 1) c^2 without subtracting nearly equal numbers.
+    mass * g * g / (g + 1.0) * v * v
+}
+
+/// The velocity `u`, measured in a frame that itself moves at `v`, as seen from rest.
+pub fn add_velocities(v: math.DVec3, u: math.DVec3) -> math.DVec3 fails { ichor.Error } {
+    check_speed("v", v.length())?
+    check_speed("u", u.length())?
+    let g = lorentz_factor(v.length())?
+    let along = v.dot(u) / (C * C)
+    v.scale(1.0 + g / (1.0 + g) * along).add(u.scale(1.0 / g)).scale(1.0 / (1.0 + along))
+}
+
+/// A place and a time.
+@derive(Copy)
+pub struct Event {
+    pub t: f64
+    pub pos: math.DVec3
+}
+
+/// The event as described in a frame that moves at `v`, whose origin passed ours at time zero.
+pub fn Event.boost(e: Event, v: math.DVec3) -> Event fails { ichor.Error } {
+    let g = lorentz_factor(v.length())?
+    let along = v.dot(e.pos) / (C * C)
+    Event { t: g * (e.t - along), pos: e.pos.add(v.scale(g * g / (g + 1.0) * along - g * e.t)) }
+}
+
+/// Received over sent frequency for a source that moves away along the line of sight at `v`,
+/// negative when it approaches.
+pub fn doppler_factor(v: f64) -> f64 fails { ichor.Error } {
+    check_speed("v", v)?
+    std.f64.sqrt((1.0 - v / C) / (1.0 + v / C))
+}
+
+/// A ship that has held a constant felt acceleration from rest.
+@derive(Copy)
+pub struct Voyage {
+    /// Time that passed at the start, s.
+    pub time: f64
+    /// Distance from the start, as measured there, m.
+    pub distance: f64
+    /// Speed relative to the start, m/s.
+    pub speed: f64
+    /// Lorentz factor of that speed.
+    pub lorentz_factor: f64
+}
+
+/// Where a ship is after `ship_time` seconds on its own clock at the felt `acceleration`.
+pub fn voyage(acceleration: f64, ship_time: f64) -> Voyage fails { ichor.Error } {
+    ichor.require_positive("acceleration", acceleration)?
+    ichor.require_nonnegative("ship_time", ship_time)?
+    let rapidity = acceleration * ship_time / C
+    let half = std.f64.sinh(0.5 * rapidity)
+    let v = Voyage {
+        time: C / acceleration * std.f64.sinh(rapidity),
+        // cosh(x) - 1 = 2 sinh(x / 2)^2, which keeps short trips accurate.
+        distance: 2.0 * C * C / acceleration * half * half,
+        speed: C * std.f64.tanh(rapidity),
+        lorentz_factor: std.f64.cosh(rapidity),
+    }
+    if !(std.f64.is_finite(v.time) && std.f64.is_finite(v.distance)) {
+        fail ichor.Error { kind: .NonFinite, at: "ship_time", message: "the voyage is too long to describe" }
+    }
+    v
+}
+
+/// Radius of the horizon of a mass, `2 G M / c^2`, m.
+pub fn schwarzschild_radius(mass: f64) -> f64 fails { ichor.Error } {
+    ichor.require_positive("mass", mass)?
+    2.0 * ichor.constants.BIG_G * mass / (C * C)
+}
+
+/// Rate of a clock held still at `radius` from a mass, over the rate of one far away.
+pub fn clock_rate(mass: f64, radius: f64) -> f64 fails { ichor.Error } {
+    let rs = schwarzschild_radius(mass)?
+    ichor.require_finite("radius", radius)?
+    if radius <= rs { fail ichor.Error.invalid("radius", "must be outside the horizon") }
+    std.f64.sqrt(1.0 - rs / radius)
+}
+
+/// How far the nearest point of an orbit turns each time round, rad, from the exact geodesic in
+/// Schwarzschild coordinates. Below about 1e-9 rad, rounding takes over.
+pub fn periapsis_advance(mass: f64, periapsis: f64, apoapsis: f64) -> f64 fails { ichor.Error } {
+    let rs = schwarzschild_radius(mass)?
+    ichor.require_positive("periapsis", periapsis)?
+    ichor.require_finite("apoapsis", apoapsis)?
+    if apoapsis < periapsis { fail ichor.Error.invalid("apoapsis", "must not be below the periapsis") }
+    // With u = 1 / r, (du/dphi)^2 = rs (u - u1) (u2 - u) (u3 - u), and the roots add up to 1 / rs.
+    let near = rs / periapsis
+    let far = rs / apoapsis
+    let last = 1.0 - near - far
+    if last <= near { fail ichor.Error.invalid("periapsis", "lies where no orbit is bound: the body falls in") }
+    // Setting u = middle - swing cos(x) removes both end points, and the trapezoidal rule converges
+    // exponentially on what is left.
+    let middle = 0.5 * (near + far)
+    let swing = 0.5 * (near - far)
+    let n: u64 = 4096
+    let sum: f64 = 0.0
+    for i in 0..n {
+        let x = std.f64.PI * (i.to_f64() + 0.5) / n.to_f64()
+        // 1 / sqrt(q) - 1, without the cancellation.
+        let q = last - middle + swing * std.f64.cos(x)
+        let root = std.f64.sqrt(q)
+        sum += (middle + near + far - swing * std.f64.cos(x)) / (root * (1.0 + root))
+    }
+    std.f64.TAU * sum / n.to_f64()
+}
+
+/// How far a mass turns light that passes at `closest`, its smallest distance in Schwarzschild
+/// coordinates, rad. Exact, and more than a full turn close to the photon sphere at 1.5 horizon radii.
+pub fn light_deflection(mass: f64, closest: f64) -> f64 fails { ichor.Error } {
+    let rs = schwarzschild_radius(mass)?
+    ichor.require_finite("closest", closest)?
+    if closest <= 1.5 * rs { fail ichor.Error.invalid("closest", "must be above 1.5 horizon radii, or the light is captured") }
+    // In units of 1 / rs the roots are u1 < 0 < u2 < u3, with u1 + u3 = 1 - u2.
+    let u2 = rs / closest
+    let a = 1.0 - u2
+    let u3 = 0.5 * (a + std.f64.sqrt(a * a + 4.0 * u2 * a))
+    let u1 = -u2 * a / u3
+    let middle = 0.5 * (u2 + u1)
+    let swing = 0.5 * (u2 - u1)
+    // From infinity, u = 0, to the nearest point, x = pi. Simpson's rule on
+    // 1 / sqrt(u3 - u) - 1, whose leading part is known.
+    let from = std.f64.acos(middle / swing)
+    let n: u64 = 20_000
+    let h = (std.f64.PI - from) / n.to_f64()
+    let sum: f64 = 0.0
+    // 1 - u3, small for weak fields.
+    let rest = u2 + u1
+    for i in 0..n + 1 {
+        let u = middle - swing * std.f64.cos(from + i.to_f64() * h)
+        let root = std.f64.sqrt(u3 - u)
+        let weight = if i == 0 || i == n { 1.0 } else if i % 2 == 1 { 4.0 } else { 2.0 }
+        sum += weight * (rest + u) / (root * (1.0 + root))
+    }
+    // The leading part, 2 (pi - from) - pi, is twice asin(middle / swing).
+    2.0 * std.f64.asin(middle / swing) + 2.0 * sum * h / 3.0
+}

@@ -44,6 +44,9 @@ What each module is compared with. Every row is a test that runs in CI.
 | `quantum` levels | Box, and oscillator at (n + 1/2) quanta | 1e-10 on the grid; order 1.98 to 2.02 |
 | `quantum` tunnelling | Closed form of one barrier; full passage at a double barrier's resonance; Kronig and Penney's crystal of 5,000 cells | 1e-9; above 0.999; 1e-8 |
 | `quantum` packets | Speed and spreading of a free packet; a coherent state swings classically; probability | 0.5%; 0.02 nm of 2; 1e-11 |
+| `relativity` motion | Boosts undone and the interval kept; a voyage against its equation of motion | 1e-13; 1e-9 |
+| `relativity` orbits | Mercury's 42.98 arcseconds a century; `rk4` on the geodesic of a tight orbit | 0.1%; 1e-7 |
+| `relativity` light | Second-order weak-field formula; `rk4` on the geodesic near the photon sphere | 1e-9; 1e-7 |
 
 ## Known limits
 
