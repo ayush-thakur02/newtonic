@@ -180,7 +180,9 @@ priv fn round_round(ra: f64, a: (math.DVec3, math.DVec3), rb: f64, b: (math.DVec
     let da = a.1.sub(a.0)
     let db = b.1.sub(b.0)
     let cross = da.cross(db).length_sq()
-    if cross > 1e-4 * da.length_sq() * db.length_sq() {
+    let square = da.length_sq() * db.length_sq()
+    // Below a millionth of a radian the crossing point is lost in rounding, and it makes no difference.
+    if cross > 1e-12 * square {
         // Nearest point of the two lines, then pulled back into both segments in turn.
         let r = a.0.sub(b.0)
         let s = (da.dot(db) * db.dot(r) - db.length_sq() * da.dot(r)) / cross
@@ -188,7 +190,7 @@ priv fn round_round(ra: f64, a: (math.DVec3, math.DVec3), rb: f64, b: (math.DVec
         let q = nearest_on(b, p)
         let back = nearest_on(a, q)
         add_balls(mut out, back, ra, nearest_on(b, back), rb, margin)
-        return out
+        if cross > 1e-4 * square { return out }
     }
     // Parallel capsules rest along a line, which the ends of the shared stretch hold up.
     add_balls(mut out, a.0, ra, nearest_on(b, a.0), rb, margin)
@@ -198,26 +200,40 @@ priv fn round_round(ra: f64, a: (math.DVec3, math.DVec3), rb: f64, b: (math.DVec
     out
 }
 
-/// A box against a round shape, by testing balls at the ends and at the nearest point of the spine.
+/// A box against a round shape, by testing balls along its spine: at the ends, at the nearest point,
+/// and at both ends of any stretch that runs level with a face.
 priv fn box_round(half: math.DVec3, pa: Pose, radius: f64, spine: (math.DVec3, math.DVec3), margin: f64) -> Vec<ichor.contact.Contact> {
     let from = pa.invert(spine.0)
     let to = pa.invert(spine.1)
     let along = to.sub(from)
-    let spots: Vec<f64> = [0.0]
-    if along.length_sq() > 0.0 {
-        spots.push(1.0)
-        // The squared distance to the box is convex along the spine, so bisect on its slope.
-        let lo: f64 = 0.0
-        let hi: f64 = 1.0
-        for _ in 0..60 {
-            let mid = 0.5 * (lo + hi)
-            let p = from.add(along.scale(mid))
-            if p.sub(p.clamp(half.neg(), half)).dot(along) > 0.0 { hi = mid } else { lo = mid }
-        }
-        spots.push(0.5 * (lo + hi))
-    }
     let out: Vec<ichor.contact.Contact> = []
     let bounds = ichor.contact.Bounds { min: half.neg(), max: half }
+    let spots: Vec<f64> = [0.0]
+    if along.length_sq() > 0.0 {
+        let level = 0.01 * radius * along.length()
+        let first = slope_reaches(half, from, along, -level)
+        let last = slope_reaches(half, from, along, level)
+        let middle = from.add(along.scale(0.5 * (first + last)))
+        if middle == middle.clamp(half.neg(), half) {
+            // The spine itself is inside. All of it leaves the way its middle does, or the parts
+            // near an edge would push sideways.
+            let ball = ichor.contact.Sphere { center: middle, radius }
+            if ichor.contact.bounds_sphere(bounds, ball) is .Some(c) {
+                let face = c.point.dot(c.normal)
+                for t in [first, 0.5 * (first + last), last] {
+                    let p = from.add(along.scale(t))
+                    let depth = radius + face - p.dot(c.normal)
+                    let point = pa.apply(p.sub(c.normal.scale(radius - 0.5 * depth)))
+                    add(mut out, ichor.contact.Contact { point, normal: pa.rotation.mul_vec3(c.normal), depth }, radius)
+                }
+            }
+            return out
+        }
+        spots.push(1.0)
+        spots.push(slope_reaches(half, from, along, 0.0))
+        spots.push(first)
+        spots.push(last)
+    }
     for t in spots {
         let ball = ichor.contact.Sphere { center: from.add(along.scale(t)), radius: radius + margin }
         if ichor.contact.bounds_sphere(bounds, ball) is .Some(c) {
@@ -228,6 +244,19 @@ priv fn box_round(half: math.DVec3, pa: Pose, radius: f64, spine: (math.DVec3, m
         }
     }
     out
+}
+
+/// Where along a segment the slope of the squared distance to a box, halved, first exceeds `slope`.
+/// The squared distance is convex, so its slope only rises, and bisection finds the place.
+priv fn slope_reaches(half: math.DVec3, from: math.DVec3, along: math.DVec3, slope: f64) -> f64 {
+    let lo: f64 = 0.0
+    let hi: f64 = 1.0
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi)
+        let p = from.add(along.scale(mid))
+        if p.sub(p.clamp(half.neg(), half)).dot(along) > slope { hi = mid } else { lo = mid }
+    }
+    0.5 * (lo + hi)
 }
 
 priv fn axes(q: math.DQuat) -> [math.DVec3; 3] { [q.mul_vec3(math.DVec3.X), q.mul_vec3(math.DVec3.Y), q.mul_vec3(math.DVec3.Z)] }
@@ -310,11 +339,13 @@ priv fn clip_face(
     let s = ui[(g + 1) % 3].scale(ei[(g + 1) % 3])
     let t = ui[(g + 2) % 3].scale(ei[(g + 2) % 3])
     let polygon: Vec<math.DVec3> = [center.add(s).add(t), center.sub(s).add(t), center.sub(s).sub(t), center.add(s).sub(t)]
+    // The size that matters is that of the smallest side in play, however big the other box is.
+    let small = std.f64.min(std.f64.min(er[(f + 1) % 3], er[(f + 2) % 3]), std.f64.min(ei[(g + 1) % 3], ei[(g + 2) % 3]))
     for side in 1..3u64 {
         let axis = ur[(f + side) % 3]
         // A corner may overhang a little. Otherwise the edges of two aligned boxes, parallel but for
         // rounding, cross at points that jump along them from step to step.
-        let limit = 1.01 * er[(f + side) % 3]
+        let limit = er[(f + side) % 3] + 0.01 * small
         for sign in [1.0f64, -1.0] {
             // Sutherland-Hodgman: keep what is inside `sign * axis . (p - pr) <= limit`.
             let kept: Vec<math.DVec3> = []
@@ -333,7 +364,7 @@ priv fn clip_face(
     for p in polygon {
         let depth = er[f] - n.dot(p.sub(pr))
         if depth >= -margin {
-            add(mut out, ichor.contact.Contact { point: p.add(n.scale(0.5 * depth)), normal: n, depth }, er[f])
+            add(mut out, ichor.contact.Contact { point: p.add(n.scale(0.5 * depth)), normal: n, depth }, small)
         }
     }
     out

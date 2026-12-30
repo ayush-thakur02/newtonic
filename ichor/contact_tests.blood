@@ -65,3 +65,20 @@ test "broad phase finds the same pairs as brute force" (seed: u64, mut random: s
     assert want.len() > 0
     assert broad_phase(boxes) == want
 }
+
+test "impacts are found from far away and at any speed" {
+    for far in [1e6f64, 1e8, 1e10] {
+        let t = time_of_impact(ball(0.0, 0.0, 0.0, 0.5), math.DVec3.ZERO, ball(far, 0.8, 0.0, 0.5), math.DVec3.new(-1.0, 0.0, 0.0), 1e12)
+        // Off centre by 0.8 of the radii, they touch 0.6 short of level.
+        assert t is .Some(x) && (x - (far - 0.6)).abs() <= 4e-16 * far
+        assert time_of_impact(ball(0.0, 0.0, 0.0, 0.5), math.DVec3.ZERO, ball(far, 1.01, 0.0, 0.5), math.DVec3.new(-1.0, 0.0, 0.0), 1e12).is_none()
+    }
+    let t = time_of_impact(ball(0.0, 0.0, 0.0, 0.5), math.DVec3.ZERO, ball(3.0, 0.0, 0.0, 0.5), math.DVec3.new(-1e200, 0.0, 0.0), 1.0)
+    assert t is .Some(x) && ichor.testing.close(x, 2e-200, 1e-14)
+}
+
+test "planes need a unit normal" {
+    assert (try Plane { normal: math.DVec3.Y.scale(2.0), offset: 0.0 }.check()).is_err()
+    assert (try Plane { normal: math.DVec3.Y, offset: std.f64.INFINITY }.check()).is_err()
+    Plane { normal: math.DVec3.Y, offset: 1.0 }.check()?
+}

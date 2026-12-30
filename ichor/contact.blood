@@ -38,6 +38,12 @@ pub fn Plane.through(point: math.DVec3, normal: math.DVec3) -> Plane fails { ich
     Plane { normal: n, offset: n.dot(point) }
 }
 
+/// Fails unless the normal is a unit vector and the offset is finite.
+pub fn Plane.check(p: Plane) fails { ichor.Error } {
+    if !((p.normal.length() - 1.0).abs() < 1e-6) { fail ichor.Error.invalid("normal", "must be a unit vector: build planes with Plane.through") }
+    ichor.require_finite("offset", p.offset)?
+}
+
 /// The box around a sphere.
 pub fn Sphere.bounds(s: Sphere) -> Bounds {
     let r = math.DVec3.splat(s.radius)
@@ -99,13 +105,19 @@ pub fn time_of_impact(a: Sphere, va: math.DVec3, b: Sphere, vb: math.DVec3, hori
     let d = b.center.sub(a.center)
     let v = vb.sub(va)
     let r = a.radius + b.radius
-    let c = d.dot(d) - r * r
+    let c = (d.length() - r) * (d.length() + r)
     if c <= 0.0 { return .Some(0.0) }
-    let half_b = d.dot(v)
-    let disc = half_b * half_b - v.length_sq() * c
-    if half_b >= 0.0 || disc < 0.0 { return .None }
+    // Scaled first, so that no speed is too high to square.
+    let top = std.f64.max(v.x.abs(), std.f64.max(v.y.abs(), v.z.abs()))
+    if !(top > 0.0 && std.f64.is_finite(top)) { return .None }
+    let scaled = v.scale(1.0 / top)
+    let along = scaled.scale(1.0 / scaled.length())
+    let approach = -d.dot(along)
+    // How far apart the centres pass. As a cross product it stays exact from far away.
+    let miss = d.cross(along).length()
+    if approach <= 0.0 || miss > r { return .None }
     // The smaller root written without subtracting nearly equal numbers.
-    let t = c / (-half_b + std.f64.sqrt(disc))
+    let t = c / (approach + std.f64.sqrt((r - miss) * (r + miss))) / (top * scaled.length())
     if t <= horizon { .Some(t) } else { .None }
 }
 
