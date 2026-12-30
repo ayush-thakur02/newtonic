@@ -1,0 +1,44 @@
+# Validation
+
+What each module is compared with. Every row is a test that runs in CI.
+
+| Module | Compared with | Bound in the test |
+| --- | --- | --- |
+| `constants` | σ and Wien's constant recomputed from the exact SI constants | 1e-13 relative |
+| `ode.rk4` | `exp(-t)`; exact quadrature of a cubic | order 3.9 to 4.1; 1e-14 |
+| `ode.dopri5` | Ten oscillator periods; `exp(sin t)` | 1e-7; work grows as tolerance^(-1/5) |
+| `mechanics.projectile_drag` | Closed form for vertical flight with quadratic drag | 1e-9 |
+| `mechanics.damped_oscillator` | `dopri5` in all three regimes | 1e-9 |
+| `mechanics.pendulum_period` | K(sin 45°) from Γ(1/4); `dopri5` at 2.5 rad | 1e-14; 1e-9 |
+| `gravity` integrators | The exact Kepler orbit | order 1.9 to 2.1 and 3.8 to 4.2 |
+| `gravity` conservation | Momentum, angular momentum and energy over 100 orbits | 1e-13, 1e-13, 2e-5 |
+| `gravity` three bodies | The figure-eight orbit closes (Chenciner and Montgomery, 2000) | 1e-6 |
+| `gravity.propagate` | `dopri5` on inclined orbits; vis-viva on 400,000 orbits up to e = 1 - 1e-8 | 1e-8; 1e-7 / r |
+| `rigid` | Euler's equations by `dopri5`; symmetric-top precession | order 1.95 to 2.05; 1e-6 |
+| `rigid` conservation | Angular momentum through middle-axis flips | 1e-11 |
+| `contact` | Brute force for the broad phase; distance at the time of impact | equal; 1e-12 |
+| `world` impacts | One-dimensional impact formula; right-angle elastic scattering | 1e-12 |
+| `world` friction | A sliding ball ends up rolling at 5/7 of its speed | 1e-9 |
+| `world` bounce | Rebound height e²h at `dt` = 1e-4 | 2e-3 |
+| `thermo` van der Waals | CO₂ critical point as measured; flatness at the critical point | 0.2% and 0.5%; 1e-8 |
+| `thermo` radiation | Planck's law integrated to σT⁴ | 1e-9 |
+| `thermo` molecular speeds | Moments of the Maxwell-Boltzmann density | 1e-9 |
+| `thermo.Rod` | Decay of a sine mode; heat kept by an insulated rod | order 1.95 to 2.05; 1e-11 |
+
+## Known limits
+
+- **Bounce timing is first order.** `world` finds a contact at the end of the step in which it
+  happens. Shorten `dt` for accuracy.
+- **Balls can tunnel through each other** when they close more than their combined radius in one step.
+  They cannot pass through planes.
+- **Energy with symplectic integrators oscillates** instead of drifting. That holds for a fixed `dt`
+  and orbits it resolves; close encounters need softening or a shorter step.
+- **Drag is quadratic with a constant coefficient.** There is no Mach or altitude dependence.
+- **Van der Waals pressure has no Maxwell construction,** so it is unphysical inside the two-phase region.
+- **Direct summation** makes gravity O(n²).
+
+## Reproducibility
+
+The library has no clock, file, network or random access, so the same input gives the same output on
+the same build. A test checks this for every tool. Bit-for-bit equality between CPU architectures or
+compiler versions is not promised.

@@ -1,0 +1,19 @@
+name: Bug or wrong result
+description: A crash, a refused call that should work, or a number that is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The `ichor call` command, plan or code that shows it.
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: Result and expected result
+      description: For a wrong number, say where the right one comes from.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Output of `ichor --version` and `blood --version` }
