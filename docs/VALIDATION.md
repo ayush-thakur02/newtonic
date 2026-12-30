@@ -21,7 +21,8 @@ What each module is compared with. Every row is a test that runs in CI.
 | `contact` | Brute force for the broad phase; distance at the time of impact | equal; 1e-12 |
 | `world` impacts | One-dimensional impact formula; right-angle elastic scattering | 1e-12 |
 | `world` friction | A sliding ball ends up rolling at 5/7 of its speed | 1e-9 |
-| `world` bounce | Rebound height e²h at `dt` = 1e-4 | 2e-3 |
+| `world` bounce | Rebound height e²h at `dt` = 1e-4; a fast bounce at `dt` = 0.15 | 2e-3; 1e-7 |
+| `world` fast impacts | Closed-form impulse at 100 radii per step; a line of balls; a gas at 10 radii per step | 1e-6; 1e-9; no overlaps |
 | `thermo` van der Waals | CO₂ critical point as measured; flatness at the critical point | 0.2% and 0.5%; 1e-8 |
 | `thermo` radiation | Planck's law integrated to σT⁴ | 1e-9 |
 | `thermo` molecular speeds | Moments of the Maxwell-Boltzmann density | 1e-9 |
@@ -29,10 +30,8 @@ What each module is compared with. Every row is a test that runs in CI.
 
 ## Known limits
 
-- **Bounce timing is first order.** `world` finds a contact at the end of the step in which it
-  happens. Shorten `dt` for accuracy.
-- **Balls can tunnel through each other** when they close more than their combined radius in one step.
-  They cannot pass through planes.
+- **Slow contacts are timed to first order.** An impact that closes less than 1/50 of a radius per step
+  is found at the end of the step. Faster ones are timed exactly. Shorten `dt` for rolling and stacks.
 - **Energy with symplectic integrators oscillates** instead of drifting. That holds for a fixed `dt`
   and orbits it resolves; close encounters need softening or a shorter step.
 - **Drag is quadratic with a constant coefficient.** There is no Mach or altitude dependence.

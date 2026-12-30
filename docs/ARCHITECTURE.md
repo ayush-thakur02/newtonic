@@ -36,8 +36,9 @@ others. Two-body orbits have an exact solution, so they use it.
 is conserved to rounding and the orientation needs no drift correction beyond normalization.
 
 **Contacts use sequential impulses with accumulated clamping.** This is the usual game-physics method:
-simple, stable for stacks and exact for isolated impacts. It is not event-driven; see the known limits
-in [VALIDATION.md](VALIDATION.md).
+simple, stable for stacks and exact for isolated impacts. Fast impacts interrupt the step at the moment
+of touch, so nothing tunnels. Slow ones wait for the end of the step, which keeps resting stacks from
+causing endless tiny events.
 
 **Fail, never NaN.** Physics functions check their inputs and results. JSON cannot carry NaN and would
 write `null`, so the agent layer also refuses results that overflow.
