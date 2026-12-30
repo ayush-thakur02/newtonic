@@ -139,3 +139,33 @@ test "clocks on the ground run slow by g h / c^2" {
     assert (try light_deflection(earth, 1.4 * rs)).is_err()
     assert (try voyage(10.0, 1e12)).is_err()
 }
+
+test "light next to the photon sphere and far from the Sun bends by the right amount" {
+    let rs = schwarzschild_radius(1e31)?
+    // From the closed form in elliptic integrals, worked out with 50 digits.
+    assert ichor.testing.close(light_deflection(1e31, 1.5 * rs * (1.0 + 1e-7))?, 31.430_496_42, 1e-8)
+    assert ichor.testing.close(light_deflection(1e31, 1.5 * rs * (1.0 + 1e-10))?, 45.246_006_7, 1e-6)
+    // Very weak fields, and the hand-over from the series.
+    assert ichor.testing.close(light_deflection(1.0, 1.0)?, 2.0 * schwarzschild_radius(1.0)?, 1e-14)
+    let (a, b) = (light_deflection(1e31, 0.5 * rs / 2.9999e-5)?, light_deflection(1e31, 0.5 * rs / 3.0001e-5)?)
+    assert ichor.testing.close((b - a) / (0.5 * (a + b)), 0.0002 / 3.0, 2e-4)
+}
+
+test "orbits next to the last one that escapes capture turn many times" {
+    let rs = schwarzschild_radius(1e31)?
+    let last = 24.0 / 11.0 * rs
+    assert ichor.testing.close(periapsis_advance(1e31, last * (1.0 + 1e-6), 12.0 * rs)?, 44.974, 1e-4)
+    assert ichor.testing.close(periapsis_advance(1e31, last * (1.0 + 1e-8), 12.0 * rs)?, 60.015, 1e-4)
+    // And a satellite of a pebble: Einstein's first-order formula, far below 1e-16 of a turn.
+    assert ichor.testing.close(periapsis_advance(1.0, 1.0, 3.0)?, 1.5 * std.f64.PI * schwarzschild_radius(1.0)? * (1.0 + 1.0 / 3.0), 1e-12)
+}
+
+test "speeds within a hair of light's keep their digits" {
+    let v = C * (1.0 - 1e-14)
+    let gap = (C - v) / C
+    assert ichor.testing.close(lorentz_factor(v)?, 1.0 / std.f64.sqrt(gap * (2.0 - gap)), 1e-14)
+    assert ichor.testing.close(doppler_factor(v)?, std.f64.sqrt(gap / (2.0 - gap)), 1e-14)
+    let sum = add_velocities(math.DVec3.X.scale(v), math.DVec3.new(0.6, 0.79, 0.0).scale(C))?
+    assert sum.length() < C
+    assert add_velocities(math.DVec3.X.scale(v), math.DVec3.X.scale(v))?.length() < C
+}

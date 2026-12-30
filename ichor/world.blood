@@ -3,7 +3,8 @@
 /// Free flight is exact for constant gravity. Fast impacts, which close more than a fiftieth of the
 /// radius in one step, stop the step at the moment of touch, so nothing passes through anything
 /// whatever `dt` is. Slower contacts are resolved at the end of the step with sequential impulses,
-/// and their timing carries an error proportional to `dt`.
+/// and their timing carries an error proportional to `dt`. When gravity could turn a slow contact
+/// into a fast one within a step, the step is split until it cannot.
 namespace ichor.world
 
 /// A uniform solid ball.
@@ -27,7 +28,8 @@ pub struct World {
     pub friction: f64 = 0.0
     /// Solver sweeps per step. Stacks need more than isolated impacts do.
     pub iterations: u64 = 20
-    /// Fast impacts one call to `run` may resolve before it gives up.
+    /// Fast impacts one call to `run` may resolve, extra parts of split steps included, before it
+    /// gives up.
     pub max_impacts: u64 = 10_000_000
 }
 
@@ -55,6 +57,7 @@ priv fn World.check(w: World) fails { ichor.Error } {
         fail ichor.Error.invalid("restitution", "must be between 0 and 1")
     }
     if w.iterations == 0 { fail ichor.Error.invalid("iterations", "must be at least 1") }
+    for p in w.planes { p.check()? }
     for b in w.balls {
         ichor.require_positive("mass", b.mass)?
         ichor.require_positive("radius", b.radius)?
@@ -66,7 +69,9 @@ priv fn World.check(w: World) fails { ichor.Error } {
 
 /// The ball a hair larger, so that rounding cannot hide a touch found by [[ichor.world.World.next_impact]].
 priv fn Ball.touch_shape(b: Ball) -> ichor.contact.Sphere {
-    ichor.contact.Sphere { center: b.pos, radius: b.radius * (1.0 + 1e-9) }
+    // Far from the origin, positions are the coarser of the two.
+    let far = std.f64.max(b.pos.x.abs(), std.f64.max(b.pos.y.abs(), b.pos.z.abs()))
+    ichor.contact.Sphere { center: b.pos, radius: b.radius * (1.0 + 1e-9) + 8.0 * std.f64.EPSILON * far }
 }
 
 priv fn Ball.shape(b: Ball) -> ichor.contact.Sphere { ichor.contact.Sphere { center: b.pos, radius: b.radius } }
@@ -240,13 +245,22 @@ priv fn World.solve(mut w: World, mut t: Touch) {
 pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { ichor.Error } {
     ichor.require_positive("dt", dt)?
     w.check()?
-    let resting = 2.0 * w.gravity.length() * dt
+    // Whether an impact is fast is judged by the velocity at the start of a step, so gravity must not
+    // change that much. Split the steps until it moves a ball by less than a fast impact would.
+    let smallest = std.f64.INFINITY
+    for b in w.balls { smallest = std.f64.min(smallest, b.radius) }
+    let parts = std.f64.max(1.0, std.f64.ceil(dt * std.f64.sqrt(w.gravity.length() / (FAST * smallest))))
+    if !((parts - 1.0) * steps.to_f64() <= w.max_impacts.to_f64()) {
+        fail ichor.Error.invalid("dt", "is so long that gravity makes balls skip contacts, and splitting it would exceed max_impacts")
+    }
+    let h = dt / parts
+    let resting = 2.0 * w.gravity.length() * h
     let resolved: u64 = 0
-    let impacts: u64 = 0
-    for _ in 0..steps {
-        let left = dt
-        while w.next_impact(left, dt) is .Some(t) {
-            if impacts == w.max_impacts {
+    let impacts = (parts.to_u64() - 1) * steps
+    for _ in 0..steps * parts.to_u64() {
+        let left = h
+        while w.next_impact(left, h) is .Some(t) {
+            if impacts >= w.max_impacts {
                 fail ichor.Error { kind: .NotConverged, at: "max_impacts", message: "too many fast impacts in one run" }
             }
             impacts += 1

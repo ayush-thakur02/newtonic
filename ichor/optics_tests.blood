@@ -113,3 +113,35 @@ test "optics refuses what it cannot describe" {
     assert (try Rays.lens(0.0)).is_err()
     assert (try grating_intensity(0, 1.0, 1.0, 1.0, 0.0)).is_err()
 }
+
+test "interfaces and films stay accurate right up to grazing" {
+    // Indices so close, and an angle so grazing, that q = n2 cos(t2) is sqrt(3) times cos(t1).
+    let step = std.f64.pow(2.0, -40.0)
+    let angle = 0.5 * PI - std.f64.sqrt(step)
+    let root = (std.f64.sqrt(3.0) - 1.0) / (std.f64.sqrt(3.0) + 1.0)
+    let r = fresnel(1.0, 1.0 + step, angle)?
+    assert ichor.testing.close(r.s, root * root, 1e-8)
+    assert ichor.testing.close(film_reflection(1.0, [], 1.0 + step, 5e-7, angle)?.s, root * root, 1e-8)
+    for d in [1e-7f64, 1e-9, 1e-12] {
+        // 1 - R is 4 cos(t1) / q for s light, to first order.
+        let g = fresnel(1.0, 1.5, 0.5 * PI - d)?
+        assert ichor.testing.close(1.0 - g.s, 4.0 * d / std.f64.sqrt(1.25), 1e-3)
+        // A film that does nothing changes nothing.
+        let same = film_reflection(1.0, [Film { index: 1.0, thickness: 1e-7 }], 1.5, 5e-7, 0.5 * PI - d)?
+        assert (same.s - g.s).abs() < 1e-14 && (same.p - g.p).abs() < 1e-14
+        // No interface, no reflection.
+        assert fresnel(1.3, 1.3, 0.5 * PI - d)?.p < 1e-28
+    }
+}
+
+test "an object at the focus has no image, and slits may not overlap" {
+    // 3 f with f = 0.1 does not round to 0.3, and so on.
+    for k in 1..200u64 {
+        let f = k.to_f64() * 0.1
+        let lens = Rays.lens(f)?
+        assert (try lens.image(f)).is_err()
+        assert (try Rays.space(0.3 * f).then(lens).image(0.7 * f)).is_err()
+    }
+    assert (try grating_intensity(3, 2e-6, 1e-6, 5e-7, 0.1)).is_err()
+    assert grating_intensity(1, 2e-6, 1e-6, 5e-7, 0.0)? == 1.0
+}

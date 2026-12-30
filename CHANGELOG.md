@@ -24,6 +24,19 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
   mass, and the `space_voyage`, `periapsis_advance` and `light_deflection` tools.
 - `ichor.fluids`: the exact Riemann problem, one-dimensional gas dynamics, normal shocks and pipe flow,
   and the `shock_tube`, `normal_shock` and `pipe_flow` tools.
+- `ichor.quantum`: `Well.states` keeps nearly equal levels apart.
+- Tools: list and step limits are in the schemas; plans have copy and work limits; errors name the
+  argument as the tool calls it; whole numbers may be written `1000.0`; `free_rotation` reports
+  `energy_drift`; fixed solids stay fixed when their state is given back.
+- `ichor.agent.Args`: limits moved from the accessors to `Param.up_to`.
+
+Fixed in modules that 0.1.0 already had:
+
+- `gravity.propagate` was wrong for orbits within about 1e-8 of a parabola.
+- `gravity.System.run` used old forces for its first step after a public field was edited.
+- `contact.time_of_impact` lost accuracy beyond 1e8 radii and overflowed at extreme speeds.
+- `world`: a single long step could carry a slowly moving ball through a floor.
+- `projectile_drag` never returned for flights shorter than 1e-300 s.
 
 ## 0.1.0
 

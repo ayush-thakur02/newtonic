@@ -160,8 +160,54 @@ test "swapping the shapes reverses the normal and nothing else" (seed: u64) {
                 if back is .Some(r) {
                     // Boxes may settle for a face within the bias of the shallowest axis.
                     assert (t.depth - r.depth).abs() < 0.02
+                    if !(a is .Box { .. } && b is .Box { .. }) { assert t.normal.distance(r.normal.neg()) < 1e-9 }
                 }
             }
         }
+    }
+}
+
+test "a small crate keeps its corners on a huge box" {
+    let ground = Shape.Box { half: math.DVec3.splat(50.0) }
+    let crate = Shape.Box { half: math.DVec3.splat(0.25) }
+    let low = Pose { pos: math.DVec3.ZERO }
+    assert collide(ground, low, crate, Pose { pos: math.DVec3.new(3.0, 50.249, 1.0) }, 0.0).len() == 4
+    assert collide(crate, Pose { pos: math.DVec3.new(3.0, 50.249, 1.0) }, ground, low, 0.0).len() == 4
+    // Hanging 0.2 over the edge, it is held up only where there is ground.
+    for c in collide(ground, low, crate, Pose { pos: math.DVec3.new(49.95, 50.249, 0.0) }, 0.0) { assert c.point.x < 50.003 }
+}
+
+test "a capsule across a narrower box rests on both edges" {
+    let turn = math.DQuat.from_rotation_y(0.5 * std.f64.PI)
+    let rod = Shape.Capsule { radius: 0.1, half: 2.0 }
+    let block = Shape.Box { half: math.DVec3.splat(0.5) }
+    for tilt in [0.0f64, 1e-6, 1e-3] {
+        let pose = Pose { pos: math.DVec3.new(0.0, 0.595, 0.0), rotation: math.DQuat.from_rotation_z(tilt).mul(turn) }
+        let cs = collide(block, Pose { pos: math.DVec3.ZERO }, rod, pose, 0.0)
+        let (left, right) = (0.0f64, 0.0f64)
+        for c in cs {
+            left = std.f64.min(left, c.point.x)
+            right = std.f64.max(right, c.point.x)
+            assert c.normal.y > 0.999_9
+        }
+        assert (left + 0.5).abs() < 0.01 && (right - 0.5).abs() < 0.01
+    }
+    // Pushed in so far that the spine is inside, every contact still points the short way out.
+    let deep = Pose { pos: math.DVec3.new(0.0, 0.45, 0.0), rotation: turn }
+    let cs = collide(block, Pose { pos: math.DVec3.ZERO }, rod, deep, 0.0)
+    assert cs.len() >= 2
+    for c in cs {
+        assert c.normal.y > 0.999_999
+        assert ichor.testing.close(c.depth, 0.15, 1e-9)
+    }
+}
+
+test "long capsules that cross at a tiny angle touch where they cross" {
+    let rod = Shape.Capsule { radius: 0.1, half: 50.0 }
+    for angle in [0.009f64, 1e-3, 1e-5] {
+        let turned = Pose { pos: math.DVec3.new(0.0, 0.1, 0.0), rotation: math.DQuat.from_rotation_y(angle) }
+        let .Some(c) = deepest(collide(rod, Pose { pos: math.DVec3.ZERO }, rod, turned, 0.0)) else { assert false; return }
+        assert ichor.testing.close(c.depth, 0.1, 1e-6)
+        assert c.normal.y > 0.999_999
     }
 }

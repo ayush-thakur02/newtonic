@@ -5,6 +5,12 @@
 /// second order in `dt`, and free fall is exact. Contacts are found once a step: a solid that moves
 /// further than its own thickness in one step can pass through a thin one. For balls alone,
 /// [[ichor.world]] times impacts exactly.
+///
+/// The solver sweeps a fixed number of times, so it suits solids whose masses are within a factor of
+/// about 100 of each other. A stack with a far heavier solid on top sinks, and pins that carry one
+/// stretch, unless `iterations` and the number of steps go up. Keep the distance that gravity adds in
+/// a step, `g dt^2`, well below the smallest thickness; elastic bounces at coarse steps can gain a few
+/// percent of energy.
 namespace ichor.solids
 
 /// One rigid body and its shape.
@@ -28,7 +34,8 @@ pub enum Joint.Kind {
 }
 
 /// A joint between solid `a` and solid `b`, or the world. Build one with [[ichor.solids.World.pin]],
-/// `hinge` or `rod`. Jointed solids do not collide with each other.
+/// `hinge` or `rod`. Jointed solids do not collide with each other. Joints name solids by their place
+/// in the list, so removing a solid means renumbering them.
 pub struct Joint {
     pub kind: Joint.Kind
     pub a: u64
@@ -58,8 +65,13 @@ pub struct World {
     pub friction: f64 = 0.5
     /// Solver sweeps per step.
     pub iterations: u64 = 20
+    /// Contact points and pairs of close solids one call to `run` may handle before it gives up.
+    pub max_contacts: u64 = std.u64.MAX
     /// Contacts of the last step, whose impulses start the next one.
     priv last: Vec<Point> = []
+    // The step those impulses belong to, and what else they depend on.
+    priv last_dt: f64 = 0.0
+    priv last_setting: Vec<f64> = []
 }
 
 /// What the velocity solver needs to know about one solid. The entry after the last solid stands
@@ -175,15 +187,69 @@ priv fn check_world(w: World) fails { ichor.Error } {
         fail ichor.Error.invalid("restitution", "must be between 0 and 1")
     }
     if w.iterations == 0 { fail ichor.Error.invalid("iterations", "must be at least 1") }
+    for p in w.planes { p.check()? }
     for s in w.solids {
         s.shape.check()?
         ichor.require_positive("mass", s.body.mass)?
+        ichor.require_positive("inertia.x", s.body.inertia.x)?
+        ichor.require_positive("inertia.y", s.body.inertia.y)?
+        ichor.require_positive("inertia.z", s.body.inertia.z)?
         ichor.require_finite_vec("pos", s.body.pos)?
         ichor.require_finite_vec("vel", s.body.vel)?
         ichor.require_finite_vec("angular momentum", s.body.body_momentum)?
         if !((s.body.orientation.length() - 1.0).abs() < 1e-6) { fail ichor.Error.invalid("orientation", "must be a unit quaternion") }
     }
-    for j in w.joints { check_pair(w, j.a, j.b)? }
+    for j in w.joints {
+        check_pair(w, j.a, j.b)?
+        ichor.require_finite_vec("joint.anchor_a", j.anchor_a)?
+        ichor.require_finite_vec("joint.anchor_b", j.anchor_b)?
+        if j.kind == .Rod { ichor.require_positive("joint.length", j.length)? }
+        if j.kind == .Hinge && !((j.axis_a.length() - 1.0).abs() < 1e-6 && (j.axis_b.length() - 1.0).abs() < 1e-6) {
+            fail ichor.Error.invalid("joint.axis", "must be a unit vector")
+        }
+    }
+}
+
+/// Everything but the step that the impulses of a resting world depend on.
+priv fn setting(w: World) -> Vec<f64> {
+    let out: Vec<f64> = [w.gravity.x, w.gravity.y, w.gravity.z, w.friction, w.solids.len().to_f64(), w.joints.len().to_f64()]
+    for s in w.solids { out.push(if s.fixed { 0.0 } else { s.body.mass }) }
+    for j in w.joints {
+        out.push(j.a.to_f64())
+        out.push((j.b ?? w.solids.len()).to_f64())
+    }
+    for p in w.planes {
+        for x in [p.normal.x, p.normal.y, p.normal.z, p.offset] { out.push(x) }
+    }
+    out
+}
+
+/// Makes the impulses kept from the last run fit this one, or drops them.
+priv fn carry_over(mut w: World, dt: f64) {
+    let now = setting(w)
+    let same = w.last_dt > 0.0 && now.len() == w.last_setting.len()
+    for i in 0..now.len() {
+        if same && now[i] != w.last_setting[i] { same = false }
+    }
+    // Under a steady load an impulse grows with the length of the step.
+    let k = if same { dt / w.last_dt } else { 0.0 }
+    if k != 1.0 {
+        if same {
+            for p in mut w.last {
+                p.push *= k
+                p.drag_1 *= k
+                p.drag_2 *= k
+            }
+        } else {
+            w.last = []
+        }
+        for j in mut w.joints {
+            j.pull = j.pull.scale(k)
+            j.twist = j.twist.scale(k)
+        }
+    }
+    w.last_dt = dt
+    w.last_setting = now
 }
 
 priv fn point_velocity(m: Mover, arm: math.DVec3) -> math.DVec3 { m.vel.add(m.omega.cross(arm)) }
@@ -238,7 +304,7 @@ priv fn sides(n: math.DVec3) -> (math.DVec3, math.DVec3) {
 }
 
 /// Every contact at the current positions, with the impulses of the last step where they match.
-priv fn find_points(w: World, margin: f64) -> Vec<Point> {
+priv fn find_points(w: World, margin: f64, mut tested: u64) -> Vec<Point> {
     let n = w.solids.len()
     let out: Vec<Point> = []
     for i in 0..n {
@@ -260,6 +326,7 @@ priv fn find_points(w: World, margin: f64) -> Vec<Point> {
             if (joint.a == i && other == j) || (joint.a == j && other == i) { joined = true }
         }
         if joined { continue }
+        tested += 1
         for c in ichor.shapes.collide(w.solids[i].shape, w.solids[i].pose(), w.solids[j].shape, w.solids[j].pose(), margin) {
             out.push(point(w, i, j, i, c))
         }
@@ -533,18 +600,23 @@ pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { ichor.Error }
     check_world(w)?
     let n = w.solids.len()
     if n == 0 { return 0 }
+    carry_over(mut w, dt)
     let size = std.f64.INFINITY
     for s in w.solids { size = std.f64.min(size, s.shape.thickness()) }
     // Resting solids sink this far at most, which keeps their contacts alive.
     let allowed = 1e-3 * size
     let resting = 2.0 * w.gravity.length() * dt
     let handled: u64 = 0
+    let tested: u64 = 0
     if !w.joints.is_empty() { settle_joints(mut w) }
     for _ in 0..steps {
         drift(mut w, 0.5 * dt)
         let movers = movers_of(w)
-        let points = find_points(w, 10.0 * allowed)
+        let points = find_points(w, 10.0 * allowed, mut tested)
         handled += points.len()
+        if handled + tested > w.max_contacts {
+            fail ichor.Error { kind: .NotConverged, at: "max_contacts", message: "too many contacts in one run" }
+        }
         for p in mut points {
             let closing = -slip(movers, p).dot(p.normal)
             let gap = std.f64.max(0.0, p.target)

@@ -43,7 +43,12 @@ pub struct Param {
     pub doc: str
     /// JSON text used when the argument is left out. `.None` makes it required.
     pub default: Option<str> = .None
+    /// Most items of a list, or the largest value of a whole number. Checked before the tool runs.
+    pub limit: Option<u64> = .None
 }
+
+/// The same parameter with a limit.
+pub fn Param.up_to(move p: Param, limit: u64) -> Param { Param { limit: .Some(limit), ..p } }
 
 /// One field of a result.
 pub struct Output {
@@ -63,6 +68,11 @@ pub struct Tool {
     /// JSON arguments that work as they stand.
     pub example: str
     pub run: fn(Args) -> Result<std.json.Value, ichor.Error>
+    /// What the library calls an argument, and its name here, where the two differ. Errors use this.
+    pub aliases: Vec<(str, str)> = []
+    /// For tools that can take seconds: the share of one call's work limit that a call with these
+    /// arguments and this result used. Plans add it up.
+    pub cost: Option<fn(Args, std.json.Value) -> f64> = .None
 }
 
 priv const NUMBER: str = r#"{"type":"number"}"#
@@ -132,7 +142,7 @@ priv fn Kind.element(kind: Kind) -> Option<str> {
 }
 
 /// The schema of one field, with `doc` and `unit` in its description.
-priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> str {
+priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>, limit: Option<u64>) -> str {
     let out: str = match kind {
         .Number => r#"{"type":"number""#,
         .Integer => r#"{"type":"integer","minimum":0"#,
@@ -143,6 +153,7 @@ priv fn field_schema(kind: Kind, unit: str, doc: str, default: Option<str>) -> s
             joined(r#"{"type":"array","items":"#, element)
         }
     }
+    if limit is .Some(most) { out.push(if kind == .Integer { ",\"maximum\":$most" } else { ",\"maxItems\":$most" }) }
     let text = if unit.is_empty() { doc.clone() } else { "$doc [$unit]" }
     out.push(r#","description":"#)
     out.push(std.json.encode(text))
@@ -162,7 +173,7 @@ priv fn joined(a: str, b: str) -> str {
 
 /// The JSON Schema of the tool's arguments.
 pub fn Tool.input_schema(tool: Tool) -> str {
-    let fields: Vec<(str, str)> = [(p.name.clone(), field_schema(p.kind, p.unit, p.doc, p.default)) for p in tool.params]
+    let fields: Vec<(str, str)> = [(p.name.clone(), field_schema(p.kind, p.unit, p.doc, p.default, p.limit)) for p in tool.params]
     let required: Vec<str> = []
     for p in tool.params {
         if p.default.is_none() { required.push(p.name.clone()) }
@@ -172,7 +183,7 @@ pub fn Tool.input_schema(tool: Tool) -> str {
 
 /// The JSON Schema of the tool's result.
 pub fn Tool.output_schema(tool: Tool) -> str {
-    let fields: Vec<(str, str)> = [(o.name.clone(), field_schema(o.kind, o.unit, o.doc, .None)) for o in tool.outputs]
+    let fields: Vec<(str, str)> = [(o.name.clone(), field_schema(o.kind, o.unit, o.doc, .None, .None)) for o in tool.outputs]
     let required: Vec<str> = [o.name.clone() for o in tool.outputs]
     object_schema(fields, required)
 }

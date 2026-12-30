@@ -224,3 +224,46 @@ test "a run gives up when impacts exceed the budget" {
         .Err(e) => { assert e.kind == .NotConverged }
     }
 }
+
+priv fn above_floor(y: f64, v: f64, e: f64) -> World {
+    World {
+        balls: [Ball { mass: 1.0, radius: 0.1, pos: at(0.0, y, 0.0), vel: at(0.0, v, 0.0) }],
+        planes: [floor()],
+        gravity: at(0.0, -10.0, 0.0),
+        restitution: e,
+    }
+}
+
+test "one long step cannot carry a slow ball through the floor" {
+    // Dropped 1 m from rest: down after sqrt(0.2) s, then up again without loss.
+    let w = above_floor(1.1, 0.0, 1.0)
+    let _ = w.run(1.0, 1)?
+    let fall = std.f64.sqrt(0.2)
+    let after = 1.0 - fall
+    assert ichor.testing.close(w.balls[0].pos.y, 0.1 + 10.0 * fall * after - 5.0 * after * after, 1e-6)
+    assert ichor.testing.close(w.balls[0].vel.y, 10.0 * fall - 10.0 * after, 1e-6)
+    // Thrown up at 5 m/s, it is back after 1 s, leaves at 2.5 m/s and lands again at 1.5 s.
+    let w = above_floor(0.1, 5.0, 0.5)
+    let _ = w.run(1.45, 1)?
+    assert ichor.testing.close(w.balls[0].pos.y, 0.1 + 2.5 * 0.45 - 5.0 * 0.45 * 0.45, 1e-6)
+    // Forty half-second steps of elastic bouncing keep all 10 J.
+    let w = above_floor(1.1, 0.0, 1.0)
+    let _ = w.run(0.5, 40)?
+    assert ichor.testing.close(w.kinetic_energy() + 10.0 * (w.balls[0].pos.y - 0.1), 10.0, 1e-6)
+    // Splitting without end is refused.
+    let long = above_floor(1.1, 0.0, 1.0)
+    assert (try long.run(1e9, 1)).is_err()
+}
+
+test "impacts far from the origin resolve" {
+    let x = 6.4e6
+    let two = World {
+        balls: [
+            Ball { mass: 1.0, radius: 0.1, pos: at(x, 0.0, 0.0), vel: at(7.3, 0.0, 0.0) },
+            Ball { mass: 1.0, radius: 0.1, pos: at(x + 1.0, 0.013, 0.0) },
+        ],
+    }
+    let _ = two.run(0.01, 100)?
+    assert two.balls[1].vel.x > 5.0
+    assert ichor.testing.close(two.kinetic_energy(), 0.5 * 7.3 * 7.3, 1e-12)
+}

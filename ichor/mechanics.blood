@@ -54,6 +54,8 @@ pub fn projectile_drag(speed: f64, angle: f64, g: f64, k: f64) -> Flight fails {
     let steps = std.f64.ceil(std.f64.max(2000.0, 40.0 * k * speed * vacuum.time))
     if steps > 5e6 { fail ichor.Error.invalid("drag", "too stiff for this speed: drag * speed * flight time is above 1.25e5") }
     let h = vacuum.time / steps
+    // Too small a flight to divide into steps, let alone to be slowed by drag.
+    if h < 1e-300 { return vacuum }
     let y: Vec<f64> = [0.0, 0.0, speed * std.f64.cos(angle), speed * std.f64.sin(angle)]
     let apex = locate(mut y, h, g, k, 3)?
     let top = y[1]

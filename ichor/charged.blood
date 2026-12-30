@@ -25,6 +25,7 @@ pub struct Fields {
 /// Second order and time-reversible. A magnetic field alone never changes the speed, whatever `dt`
 /// is; the gyration angle per step comes out as `2 atan(w dt / 2)` instead of `w dt`, so keep
 /// `w dt` well below one to follow the phase. Speeds near that of light need a relativistic method.
+/// After a failure the particle may hold a state that is not finite.
 pub fn run(mut p: Particle, t0: f64, dt: f64, steps: u64, field: (math.DVec3, f64) -> Fields) fails { ichor.Error } {
     ichor.require_finite("charge_to_mass", p.charge_to_mass)?
     ichor.require_finite_vec("pos", p.pos)?
