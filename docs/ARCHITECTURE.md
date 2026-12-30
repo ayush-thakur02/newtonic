@@ -22,6 +22,7 @@ math (Blood)        f64 vectors, matrices, quaternions
 | `ichor/kinetics.blood` | Chemical reactions |
 | `ichor/optics.blood`, `complex.blood` | Light; complex numbers |
 | `ichor/quantum.blood` | One particle in one dimension |
+| `ichor/relativity.blood` | Special relativity and the field of one mass |
 | `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 
 ## Decisions
