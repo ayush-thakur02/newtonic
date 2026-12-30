@@ -22,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
   and `tunnelling` tools.
 - `ichor.relativity`: boosts, velocity addition, steady acceleration, clocks, orbits and light around a
   mass, and the `space_voyage`, `periapsis_advance` and `light_deflection` tools.
+- `ichor.fluids`: the exact Riemann problem, one-dimensional gas dynamics, normal shocks and pipe flow,
+  and the `shock_tube`, `normal_shock` and `pipe_flow` tools.
 
 ## 0.1.0
 

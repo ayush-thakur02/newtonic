@@ -47,6 +47,9 @@ What each module is compared with. Every row is a test that runs in CI.
 | `relativity` motion | Boosts undone and the interval kept; a voyage against its equation of motion | 1e-13; 1e-9 |
 | `relativity` orbits | Mercury's 42.98 arcseconds a century; `rk4` on the geodesic of a tight orbit | 0.1%; 1e-7 |
 | `relativity` light | Second-order weak-field formula; `rk4` on the geodesic near the photon sphere | 1e-9; 1e-7 |
+| `fluids.riemann` | Star states of Toro's five tests; the three shock balances on random jumps | five printed digits; 1e-8 |
+| `fluids.Tube` | The exact shock tube; a standing sound wave; mass and energy between closed ends | mean 2e-3 at 400 cells; order above 1.8; 1e-12 |
+| `fluids` shocks and pipes | NACA Report 1135 at Mach 2; Poiseuille's law; Colebrook's equation put back | 2e-4; 1e-12; 1e-12 |
 
 ## Known limits
 
@@ -65,6 +68,7 @@ What each module is compared with. Every row is a test that runs in CI.
   tens of unknowns, not thousands. Near an equilibrium of enormous opposing rates its steps can stay
   short, and a long run may fail with `NotConverged`. An exact Jacobian does not cure that, so the
   likely cause is rounding in the rates themselves.
+- **`fluids.Tube` needs gas everywhere.** It fails rather than carry on when a cell reaches a vacuum.
 
 ## Reproducibility
 
