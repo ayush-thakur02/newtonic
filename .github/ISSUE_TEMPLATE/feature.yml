@@ -1,0 +1,14 @@
+name: Feature
+description: New physics, a new tool or an integration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: What you want to compute, and why }
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we will know it is right. Name the analytic case, conservation law or published value.
+    validations: { required: true }

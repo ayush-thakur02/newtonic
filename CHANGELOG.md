@@ -1,0 +1,17 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may break APIs.
+
+## 0.1.0
+
+First release.
+
+- `ichor.ode`: fixed-step RK4 and adaptive Dormand-Prince 5(4).
+- `ichor.mechanics`: projectiles with and without drag, damped oscillators, exact pendulum period.
+- `ichor.gravity`: N-body systems with Verlet and Yoshida integrators, exact two-body orbits.
+- `ichor.rigid`: rigid-body motion with a symplectic splitting.
+- `ichor.contact` and `ichor.world`: collision tests, a broad phase, and balls with bounce, friction
+  and spin.
+- `ichor.thermo`: gas laws, entropy, radiation, molecular speeds and heat conduction.
+- `ichor.agent`: 18 self-describing tools with generated JSON Schemas, and plans that chain them.
+- `ichor`: a command line and an MCP server over the same tools.

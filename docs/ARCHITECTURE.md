@@ -1,0 +1,43 @@
+# Architecture
+
+```text
+apps/ichor_cli      command line and MCP server       caps: Stdio, Env, Fs
+      |
+ichor/agent         tool registry, checking, plans    caps: none
+      |
+ichor/*.blood       physics                           caps: none
+      |
+math (Blood)        f64 vectors, matrices, quaternions
+```
+
+| Path | Holds |
+| --- | --- |
+| `ichor/error.blood`, `constants.blood`, `testing.blood` | Shared error type and checks, CODATA constants, comparison helpers |
+| `ichor/ode.blood` | General initial-value solvers |
+| `ichor/mechanics.blood`, `gravity.blood`, `rigid.blood` | Particles, orbits, rotation |
+| `ichor/contact.blood`, `world.blood` | Collision geometry; time stepping with contacts |
+| `ichor/thermo.blood` | Gases, radiation, conduction |
+| `ichor/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
+
+## Decisions
+
+**The core has no capabilities.** The compiler then guarantees that no tool can touch the host, and
+results depend only on arguments. Everything that does input or output lives in `apps/`.
+
+**One registry row per tool.** The schema, the argument checks, the documentation and the function
+come from the same value, so they cannot drift apart. Tests compare each row's declared outputs with
+what its example really returns.
+
+**Integrators are chosen per problem.** Orbits and rotation use symplectic methods, whose energy error
+stays bounded over long runs. `ichor.ode` serves everything else, and is the independent check for the
+others. Two-body orbits have an exact solution, so they use it.
+
+**Free rotation is split into turns about the principal axes.** Each turn is exact, so angular momentum
+is conserved to rounding and the orientation needs no drift correction beyond normalization.
+
+**Contacts use sequential impulses with accumulated clamping.** This is the usual game-physics method:
+simple, stable for stacks and exact for isolated impacts. It is not event-driven; see the known limits
+in [VALIDATION.md](VALIDATION.md).
+
+**Fail, never NaN.** Physics functions check their inputs and results. JSON cannot carry NaN and would
+write `null`, so the agent layer also refuses results that overflow.

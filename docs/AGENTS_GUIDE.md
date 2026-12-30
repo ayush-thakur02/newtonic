@@ -1,0 +1,83 @@
+# Using Ichor from an AI agent
+
+Three ways in, all over the same tools.
+
+## MCP
+
+`ichor mcp` serves every tool on stdin and stdout. For clients that take a JSON configuration:
+
+```json
+{
+  "mcpServers": {
+    "ichor": { "command": "/path/to/ichor", "args": ["mcp"] }
+  }
+}
+```
+
+Each tool has an input schema with units, an output schema and an example in its description.
+Results come back as structured content and as text. `run_plan` runs several tools in one call.
+
+## Command line
+
+```sh
+ichor catalog                                   # every tool and schema, as one JSON array
+ichor describe orbit_elements                   # one tool
+ichor call carnot '{"hot":500,"cold":300}'      # {"efficiency":0.4}
+echo '{"hot":500}' | ichor call carnot          # reads stdin without a second argument
+```
+
+`catalog` maps directly onto the tool definitions of common LLM APIs: `name`, `description` and
+`input_schema`.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Result on stdout |
+| 1 | Refused, with an error object on stdout; or an input/output failure, with a message on stderr |
+| 2 | Wrong usage, with help on stderr |
+
+## Errors a model can act on
+
+```json
+{"error":{"kind":"invalid_input","at":"cold","message":"is required"}}
+```
+
+`at` is the path of the argument at fault, such as `bodies[0].velocity`. `kind` is one of:
+
+| Kind | What to do |
+| --- | --- |
+| `invalid_input` | Correct the argument named by `at` |
+| `not_converged` | Loosen the request, or split it up |
+| `non_finite` | The result overflowed: check magnitudes and units, or shorten `dt` |
+| `unknown_tool` | Read the catalog |
+
+Unknown and repeated arguments are refused, so a misspelt name cannot silently fall back to a default.
+
+## Plans
+
+A plan runs up to 64 tools in order. `{"$ref": "id.field"}` anywhere in `args` stands for an earlier
+result, and further dots reach into arrays: `"later.position.0"`.
+
+```json
+{
+  "steps": [
+    {"id": "orbit", "tool": "orbit_elements",
+     "args": {"position": [7000000,0,0], "velocity": [0,7800,1000], "mu": 398600441800000}},
+    {"id": "later", "tool": "orbit_propagate",
+     "args": {"position": [7000000,0,0], "velocity": [0,7800,1000], "mu": 398600441800000,
+              "time": {"$ref": "orbit.period"}}}
+  ]
+}
+```
+
+The result maps each `id` to that step's output. The first failure stops the plan, and its `at` starts
+with the step's id: `later.time`.
+
+## From Blood
+
+```blood
+let args = std.json.Value.parse(r#"{"hot":500,"cold":300}"#)?
+let result = ichor.agent.call("carnot", args)?
+```
+
+`ichor.agent.tools()` returns the registry itself, and `ichor.agent.run_plan` runs plans. For typed
+access without JSON, call the physics modules directly.

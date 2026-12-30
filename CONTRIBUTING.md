@@ -1,0 +1,58 @@
+# Contributing
+
+Bug reports, corrections and new physics are welcome. For anything larger than a fix, open an issue
+first so we can agree on the acceptance criteria.
+
+## Set up
+
+Install [Blood](https://github.com/anomalyco/blood) and Clang 16 or later. `workspace.blood` pins the
+compiler version.
+
+```sh
+blood pkg fetch
+blood check && blood lint && blood test
+blood bench
+blood build ichor_cli.main -o dist/ichor
+```
+
+## The rule for physics
+
+**Compare every result with something other than itself.** A test that records today's output proves
+nothing. Use, in order of preference:
+
+1. an exact solution,
+2. a conservation law or symmetry,
+3. an independent method, such as `ichor.ode` against a closed form,
+4. a published value, with its source.
+
+Test a numerical method for its *order*: halve the step and check how the error falls. Before raising
+a tolerance to make a test pass, find out where the error comes from and say so beside the number.
+
+Then break your code on purpose, for example by changing a coefficient, and check that a test fails.
+
+## Conventions
+
+- SI units, radians and absolute temperatures. Name the unit in the doc comment.
+- Library functions refuse bad input with `ichor.Error`, and never return NaN or infinity.
+- The `ichor` package keeps `caps: []`: no files, clock, network or random source. Take a seed or
+  a time as an argument.
+- Use `math` for vectors, matrices and quaternions.
+
+## Adding a tool for agents
+
+Add one row to `ichor/agent/tools.blood`: name, description, parameters, outputs, a working example
+and the function to run. The schemas, the command line and the MCP server pick it up. Tests run the
+example and check that the outputs match the row.
+
+## Pull requests
+
+Branch from `main` (`feature/...`, `fix/...` or `docs/...`), keep commits focused, explain *why* in
+the message, and add user-visible changes to `CHANGELOG.md`. CI must pass.
+
+## Releases
+
+1. Move the changelog's `Unreleased` section under the new version.
+2. Set the version in `ichor/package.blood`, `apps/ichor_cli/package.blood` and `VERSION` in
+   `apps/ichor_cli/main.blood`.
+3. Merge, then tag `main` with `vX.Y.Z`. The release workflow builds and publishes the binary, and
+   stops if the tag and the binary disagree.
