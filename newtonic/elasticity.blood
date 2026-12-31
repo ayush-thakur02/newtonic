@@ -60,3 +60,32 @@ pub fn cantilever_tip(young: f64, second_moment: f64, length: f64, force: f64) -
         energy: newtonic.finite_result("energy", force * length * (slope / 3.0))?,
     }
 }
+
+/// Euler buckling loads.
+@derive(Copy)
+pub struct ColumnBucklingResult {
+    /// First buckling load. (N)
+    pub critical_load: f64
+    /// Average compression at onset. (Pa)
+    pub critical_stress: f64
+    /// Effective length over radius of gyration. (dimensionless)
+    pub slenderness: f64
+}
+
+/// Estimate the first elastic instability of an ideal slender column using its effective length factor.
+/// Inputs in order are young (Pa), second_moment (m^4), length (m), area (m^2), factor (dimensionless).
+pub fn column_buckling(young: f64, second_moment: f64, length: f64, area: f64, factor: f64) -> ColumnBucklingResult fails { newtonic.Error } {
+    newtonic.require_positive("young", young)?
+    newtonic.require_positive("second_moment", second_moment)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("factor", factor)?
+    let effective = length * factor
+    let k = std.f64.PI / effective
+    let load = young * (second_moment * k) * k
+    ColumnBucklingResult {
+        critical_load: newtonic.finite_result("critical_load", load)?,
+        critical_stress: newtonic.finite_result("critical_stress", load / area)?,
+        slenderness: newtonic.finite_result("slenderness", effective * std.f64.sqrt(area) / std.f64.sqrt(second_moment))?,
+    }
+}

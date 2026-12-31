@@ -100,3 +100,4 @@ access without JSON, call the physics modules directly.
 | --- | --- | --- |
 | `axial_bar` | `{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}` | Small strain, no buckling or plasticity |
 | `cantilever_tip` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}` | Euler–Bernoulli beam, small rotation, no shear deflection |
+| `column_buckling` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}` | Perfect slender column, elastic onset only, no design factors |

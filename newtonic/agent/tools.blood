@@ -715,6 +715,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}"#,
             run: { a => try run_cantilever_tip(a) },
         },
+        Tool {
+            name: "column_buckling",
+            doc: "Estimate the first elastic instability of an ideal slender column using its effective length factor.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("second_moment", .Number, "m^4", "Area moment about the bending axis. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("area", .Number, "m^2", "Cross-sectional area. Must be positive."),
+                param("factor", .Number, "", "Effective length divided by physical length, one for pinned ends. Must be positive."),
+            ],
+            outputs: [
+                output("critical_load", .Number, "N", "First buckling load."),
+                output("critical_stress", .Number, "Pa", "Average compression at onset."),
+                output("slenderness", .Number, "", "Effective length over radius of gyration."),
+            ],
+            example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}"#,
+            run: { a => try run_column_buckling(a) },
+        },
     ]
 }
 
@@ -1307,5 +1325,20 @@ priv fn run_cantilever_tip(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("rotation", result.rotation),
         ("moment", result.moment),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_column_buckling(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.column_buckling(
+        a.number("young")?,
+        a.number("second_moment")?,
+        a.number("length")?,
+        a.number("area")?,
+        a.number("factor")?,
+    )?
+    record([
+        ("critical_load", result.critical_load),
+        ("critical_stress", result.critical_stress),
+        ("slenderness", result.slenderness),
     ])
 }
