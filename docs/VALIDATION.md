@@ -60,6 +60,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `elasticity.column_buckling` | the pinned sine mode and the fixed-free quarter load | 1e-12 relative or exact |
 | `elasticity.shaft_twist` | the solid disk moment and removal of a half-radius core | 1e-12 relative or exact |
 | `elasticity.elastic_speeds` | equal Lamé parameters at Poisson ratio one quarter | 1e-12 relative or exact |
+| `acoustics.plane_sound` | a tenfold pressure increase and unit energy flux | 1e-12 relative or exact |
 
 ## Known limits
 

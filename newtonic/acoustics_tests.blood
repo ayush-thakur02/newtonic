@@ -1,0 +1,12 @@
+namespace newtonic.acoustics
+
+test "plane_sound agrees with a tenfold pressure increase and unit energy flux" {
+    let r = plane_sound(1.0, 400.0, 20.0, 2.0)?
+    assert newtonic.testing.close(r.level, 20.0, 1e-12)
+    assert newtonic.testing.close(r.intensity, 1.0, 1e-12)
+    assert newtonic.testing.close(r.velocity, 0.05, 1e-12)
+}
+
+test "plane_sound rejects invalid inputs" {
+    assert (try plane_sound(1.0, 343.0, 0.0, 1.0)).is_err()
+}

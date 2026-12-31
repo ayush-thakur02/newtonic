@@ -1,0 +1,33 @@
+/// Acoustics in SI units.
+namespace newtonic.acoustics
+
+/// plane wave intensity and particle velocity.
+@derive(Copy)
+pub struct PlaneSoundResult {
+    /// Characteristic impedance. (Pa s/m)
+    pub impedance: f64
+    /// Root mean square particle velocity. (m/s)
+    pub velocity: f64
+    /// Mean energy flux. (W/m^2)
+    pub intensity: f64
+    /// Sound pressure level. (dB)
+    pub level: f64
+}
+
+/// Convert RMS acoustic pressure to velocity, mean intensity and pressure level relative to a reference.
+/// Inputs in order are density (kg/m^3), speed (m/s), pressure (Pa), reference (Pa).
+pub fn plane_sound(density: f64, speed: f64, pressure: f64, reference: f64) -> PlaneSoundResult fails { newtonic.Error } {
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("pressure", pressure)?
+    newtonic.require_positive("reference", reference)?
+    let z = density * speed
+    let v = pressure / z
+    let level = 20.0 * (std.f64.ln(pressure) - std.f64.ln(reference)) / std.f64.ln(10.0)
+    PlaneSoundResult {
+        impedance: newtonic.finite_result("impedance", z)?,
+        velocity: newtonic.finite_result("velocity", v)?,
+        intensity: newtonic.finite_result("intensity", pressure * v)?,
+        level: newtonic.finite_result("level", level)?,
+    }
+}
