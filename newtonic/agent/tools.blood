@@ -868,6 +868,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"wavelength":5e-07,"power":0.01}"#,
             run: { a => try run_photon_beam(a) },
         },
+        Tool {
+            name: "photoelectric_effect",
+            doc: "Compute maximum emitted electron energy and stopping potential. Both are zero below threshold.",
+            params: [
+                param("energy", .Number, "J", "Incident photon energy. Must be positive."),
+                param("work", .Number, "J", "Material work function. Must be positive."),
+            ],
+            outputs: [
+                output("threshold", .Number, "Hz", "Minimum photon frequency."),
+                output("kinetic", .Number, "J", "Maximum kinetic energy."),
+                output("stopping_voltage", .Number, "V", "Magnitude of retarding potential."),
+            ],
+            example: r#"{"energy":4e-19,"work":3e-19}"#,
+            run: { a => try run_photoelectric_effect(a) },
+        },
     ]
 }
 
@@ -1586,5 +1601,17 @@ priv fn run_photon_beam(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("energy", result.energy),
         ("momentum", result.momentum),
         ("rate", result.rate),
+    ])
+}
+
+priv fn run_photoelectric_effect(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.photoelectric_effect(
+        a.number("energy")?,
+        a.number("work")?,
+    )?
+    record([
+        ("threshold", result.threshold),
+        ("kinetic", result.kinetic),
+        ("stopping_voltage", result.stopping_voltage),
     ])
 }

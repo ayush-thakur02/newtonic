@@ -28,3 +28,27 @@ pub fn photon_beam(wavelength: f64, power: f64) -> PhotonBeamResult fails { newt
         rate: newtonic.finite_result("rate", power / energy)?,
     }
 }
+
+/// photoelectric threshold and stopping voltage.
+@derive(Copy)
+pub struct PhotoelectricEffectResult {
+    /// Minimum photon frequency. (Hz)
+    pub threshold: f64
+    /// Maximum kinetic energy. (J)
+    pub kinetic: f64
+    /// Magnitude of retarding potential. (V)
+    pub stopping_voltage: f64
+}
+
+/// Compute maximum emitted electron energy and stopping potential. Both are zero below threshold.
+/// Inputs in order are energy (J), work (J).
+pub fn photoelectric_effect(energy: f64, work: f64) -> PhotoelectricEffectResult fails { newtonic.Error } {
+    newtonic.require_positive("energy", energy)?
+    newtonic.require_positive("work", work)?
+    let kinetic = std.f64.max(0.0, energy - work)
+    PhotoelectricEffectResult {
+        threshold: newtonic.finite_result("threshold", work / newtonic.constants.H)?,
+        kinetic: newtonic.finite_result("kinetic", kinetic)?,
+        stopping_voltage: newtonic.finite_result("stopping_voltage", kinetic / newtonic.constants.EV)?,
+    }
+}

@@ -9,3 +9,15 @@ test "photon_beam agrees with one electronvolt photons and the massless energy r
 test "photon_beam rejects invalid inputs" {
     assert (try photon_beam(0.0, 1.0)).is_err()
 }
+
+test "photoelectric_effect agrees with a two electronvolt work function above and below threshold" {
+    let ev = newtonic.constants.EV
+    let r = photoelectric_effect(5.0 * ev, 2.0 * ev)?
+    assert newtonic.testing.close(r.stopping_voltage, 3.0, 1e-12)
+    assert photoelectric_effect(ev, 2.0 * ev)?.kinetic == 0.0
+    assert photoelectric_effect(ev, ev)?.stopping_voltage == 0.0
+}
+
+test "photoelectric_effect rejects invalid inputs" {
+    assert (try photoelectric_effect(1.0, -1.0)).is_err()
+}

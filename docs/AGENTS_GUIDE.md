@@ -119,3 +119,4 @@ access without JSON, call the physics modules directly.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `photon_beam` | `{"wavelength":5e-07,"power":0.01}` | Monochromatic light in vacuum |
+| `photoelectric_effect` | `{"energy":4e-19,"work":3e-19}` | Single-photon emission, no yield or surface corrections |
