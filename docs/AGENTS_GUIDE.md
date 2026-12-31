@@ -220,3 +220,4 @@ limits and shorten the time interval before retrying.
 | --- | --- | --- |
 | `reversible_dimer` | `{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}` | Well mixed, no higher aggregates |
 | `reaction_cascade` | `{"initial":1.0,"first":1.0,"second":0.75,"side":0.25,"time":1.0}` | First-order irreversible network |
+| `temperature_ramp` | `{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}` | Prescribed heating without reaction heat feedback |

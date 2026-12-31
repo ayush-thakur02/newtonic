@@ -71,3 +71,39 @@ pub fn reaction_cascade(initial: f64, first: f64, second: f64, side: f64, time: 
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Temperature-programmed reaction conversion.
+@derive(Copy)
+pub struct TemperatureRampResult {
+    /// Remaining reactant. (mol/m^3)
+    pub remaining: f64
+    /// Final temperature. (K)
+    pub temperature: f64
+    /// Converted material. (mol/m^3)
+    pub converted: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate first-order decay under a linear heating ramp using an Arrhenius rate relative to the starting temperature.
+/// Inputs in order are initial (mol/m^3), temperature (K), ramp (K/s), activation (J/mol), rate (1/s), time (s).
+pub fn temperature_ramp(initial: f64, temperature: f64, ramp: f64, activation: f64, rate: f64, time: f64) -> TemperatureRampResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_nonnegative("ramp", ramp)?
+    newtonic.require_nonnegative("activation", activation)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let scale = activation / newtonic.constants.R
+    let state: Vec<f64> = [initial]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = -rate * std.f64.exp(scale * (1.0 / temperature - 1.0 / (temperature + ramp * t))) * y[0]
+    }?
+    TemperatureRampResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        temperature: newtonic.finite_result("temperature", temperature + ramp * time)?,
+        converted: newtonic.finite_result("converted", initial - state[0])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

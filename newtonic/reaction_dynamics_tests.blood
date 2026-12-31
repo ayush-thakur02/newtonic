@@ -20,3 +20,13 @@ test "reaction_cascade agrees with the repeated rate constant limit and branch s
 test "reaction_cascade rejects invalid inputs" {
     assert (try reaction_cascade(1.0, 1.0, 0.75, 0.25, -1.0)).is_err()
 }
+
+test "temperature_ramp agrees with the isothermal first-order limit" {
+    let r = temperature_ramp(1.0, 300.0, 0.0, 40000.0, 0.5, 1.0)?
+    assert newtonic.testing.close(r.remaining, std.f64.exp(-0.5), 1e-7)
+    assert newtonic.testing.close(r.temperature, 300.0, 1e-7)
+}
+
+test "temperature_ramp rejects invalid inputs" {
+    assert (try temperature_ramp(1.0, 300.0, 10.0, 40000.0, 0.5, -1.0)).is_err()
+}

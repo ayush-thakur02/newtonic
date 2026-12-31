@@ -1533,6 +1533,27 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"first":1.0,"second":0.75,"side":0.25,"time":1.0}"#,
             run: { a => try run_reaction_cascade(a) },
         },
+        Tool {
+            name: "temperature_ramp",
+            doc: "Integrate first-order decay under a linear heating ramp using an Arrhenius rate relative to the starting temperature.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("temperature", .Number, "K", "Initial temperature. Must be positive."),
+                param("ramp", .Number, "K/s", "Heating rate. Must be nonnegative."),
+                param("activation", .Number, "J/mol", "Activation energy. Must be nonnegative."),
+                param("rate", .Number, "1/s", "Initial rate constant. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Remaining reactant."),
+                output("temperature", .Number, "K", "Final temperature."),
+                output("converted", .Number, "mol/m^3", "Converted material."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}"#,
+            run: { a => try run_temperature_ramp(a) },
+        },
     ]
 }
 
@@ -2771,5 +2792,21 @@ priv fn run_reaction_cascade(a: Args) -> std.json.Value fails { newtonic.Error }
         ("intermediate", result.intermediate),
         ("product", result.product),
         ("byproduct", result.byproduct),
+    ])
+}
+
+priv fn run_temperature_ramp(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.temperature_ramp(
+        a.number("initial")?,
+        a.number("temperature")?,
+        a.number("ramp")?,
+        a.number("activation")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("temperature", result.temperature),
+        ("converted", result.converted),
     ])
 }
