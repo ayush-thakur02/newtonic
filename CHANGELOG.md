@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.circuits` adds Blood functions and agent tools for linear circuits.
+
 - Mechanics and relativity now handle vertical launches, extreme pendulum periods, weak thrust
   and near-horizon clock rates more accurately. Overflow errors identify the affected output.
 - Thermodynamics preserves finite pressure, entropy, molecular speeds and spectral radiance

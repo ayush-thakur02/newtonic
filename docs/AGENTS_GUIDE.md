@@ -83,3 +83,9 @@ let result = newtonic.agent.call("carnot", args)?
 
 `newtonic.agent.tools()` returns the registry itself, and `newtonic.agent.run_plan` runs plans. For typed
 access without JSON, call the physics modules directly.
+
+## Linear circuits
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `rc_step` | `{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}` | Ideal series resistor and capacitor, constant source |

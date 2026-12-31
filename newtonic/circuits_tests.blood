@@ -1,0 +1,13 @@
+namespace newtonic.circuits
+
+test "rc_step agrees with the half-charge time and the initial slope" {
+    let r = rc_step(2.0, 0.5, 8.0, 0.0, std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.capacitor_voltage, 4.0, 1e-12)
+    assert newtonic.testing.close(r.current, 2.0, 1e-12)
+    assert newtonic.testing.close(r.energy, 4.0, 1e-12)
+    assert newtonic.testing.close(rc_step(1.0, 1.0, 1.0, 0.0, 1e-18)?.capacitor_voltage, 1e-18, 1e-12)
+}
+
+test "rc_step rejects invalid inputs" {
+    assert (try rc_step(0.0, 1.0, 1.0, 0.0, 0.0)).is_err()
+}

@@ -1,0 +1,35 @@
+/// Linear circuits in SI units.
+namespace newtonic.circuits
+
+/// capacitor step response.
+@derive(Copy)
+pub struct RcStepResult {
+    /// Time to close 63.2 percent of the gap. (s)
+    pub time_constant: f64
+    /// Voltage across the capacitor. (V)
+    pub capacitor_voltage: f64
+    /// Current into the capacitor. (A)
+    pub current: f64
+    /// Stored electric energy. (J)
+    pub energy: f64
+}
+
+/// Follow a capacitor from its initial voltage after a constant voltage step.
+/// Inputs in order are resistance (ohm), capacitance (F), voltage (V), initial (V), time (s).
+pub fn rc_step(resistance: f64, capacitance: f64, voltage: f64, initial: f64, time: f64) -> RcStepResult fails { newtonic.Error } {
+    newtonic.require_positive("resistance", resistance)?
+    newtonic.require_positive("capacitance", capacitance)?
+    newtonic.require_finite("voltage", voltage)?
+    newtonic.require_finite("initial", initial)?
+    newtonic.require_nonnegative("time", time)?
+    let tau = resistance * capacitance
+    let x = time / tau
+    // expm1 retains the initial response even when exp(-x) rounds to one.
+    let v = if x < 0.5 { initial + (initial - voltage) * std.f64.expm1(-x) } else { voltage + (initial - voltage) * std.f64.exp(-x) }
+    RcStepResult {
+        time_constant: newtonic.finite_result("time_constant", tau)?,
+        capacitor_voltage: newtonic.finite_result("capacitor_voltage", v)?,
+        current: newtonic.finite_result("current", (voltage - initial) * std.f64.exp(-x) / resistance)?,
+        energy: newtonic.finite_result("energy", 0.5 * capacitance * v * v)?,
+    }
+}

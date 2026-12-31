@@ -586,6 +586,25 @@ pub fn tools() -> Vec<Tool> {
             run: { a => try run_pipe_flow(a) },
             aliases: [("rate", "flow_rate"), ("reynolds", "flow_rate")],
         },
+        Tool {
+            name: "rc_step",
+            doc: "Follow a capacitor from its initial voltage after a constant voltage step.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+                param("voltage", .Number, "V", "Applied voltage."),
+                param("initial", .Number, "V", "Initial capacitor voltage."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("time_constant", .Number, "s", "Time to close 63.2 percent of the gap."),
+                output("capacitor_voltage", .Number, "V", "Voltage across the capacitor."),
+                output("current", .Number, "A", "Current into the capacitor."),
+                output("energy", .Number, "J", "Stored electric energy."),
+            ],
+            example: r#"{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}"#,
+            run: { a => try run_rc_step(a) },
+        },
     ]
 }
 
@@ -1071,4 +1090,20 @@ priv fn run_pipe_flow(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("roughness")?,
     )?
     record([("velocity", p.velocity), ("reynolds", p.reynolds), ("friction_factor", p.friction), ("pressure_drop", p.pressure_drop)])
+}
+
+priv fn run_rc_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.rc_step(
+        a.number("resistance")?,
+        a.number("capacitance")?,
+        a.number("voltage")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    record([
+        ("time_constant", result.time_constant),
+        ("capacitor_voltage", result.capacitor_voltage),
+        ("current", result.current),
+        ("energy", result.energy),
+    ])
 }
