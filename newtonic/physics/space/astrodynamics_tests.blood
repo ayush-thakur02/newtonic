@@ -48,3 +48,13 @@ test "pulsar_spin agrees with the integrated magnetic dipole braking law" {
 test "pulsar_spin rejects invalid inputs" {
     assert (try pulsar_spin(100.0, 100.0, 3.0, -1.0)).is_err()
 }
+
+test "hill_closure agrees with the shear of a neighboring circular orbit" {
+    let r = hill_closure(1.0, 2.0, -3.0)?
+    assert newtonic.testing.close(r.required, -4.0, 1e-7)
+    assert newtonic.testing.close(r.drift, -3.0, 1e-7)
+}
+
+test "hill_closure rejects invalid inputs" {
+    assert (try hill_closure(-1.0, 2.0, -3.0)).is_err()
+}

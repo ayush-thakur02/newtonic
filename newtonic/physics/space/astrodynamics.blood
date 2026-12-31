@@ -189,3 +189,28 @@ pub fn pulsar_spin(frequency: f64, timescale: f64, index: f64, time: f64) -> Pul
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Relative orbit closure condition.
+@derive(Copy)
+pub struct HillClosureResult {
+    /// Closing tangential velocity. (m/s)
+    pub required: f64
+    /// Secular along-track velocity. (m/s)
+    pub drift: f64
+    /// Reference orbital period. (s)
+    pub period: f64
+}
+
+/// Find the initial tangential velocity for a closed planar Hill orbit and the secular drift of the supplied state.
+/// Inputs in order are motion (rad/s), radial (m), along_speed (m/s).
+pub fn hill_closure(motion: f64, radial: f64, along_speed: f64) -> HillClosureResult fails { newtonic.Error } {
+    newtonic.require_positive("motion", motion)?
+    newtonic.require_finite("radial", radial)?
+    newtonic.require_finite("along_speed", along_speed)?
+    let required = -2.0 * motion * radial
+    HillClosureResult {
+        required: newtonic.finite_result("required", required)?,
+        drift: newtonic.finite_result("drift", -3.0 * (along_speed - required))?,
+        period: newtonic.finite_result("period", std.f64.TAU / motion)?,
+    }
+}

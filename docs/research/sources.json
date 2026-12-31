@@ -2133,5 +2133,22 @@
       "doi": "10.1098/rspa.1932.0165",
       "url": "https://doi.org/10.1098/rspa.1932.0165"
     }
+  },
+  "hill_closure": {
+    "role": "model",
+    "paper": {
+      "title": "Terminal Guidance System for Satellite Rendezvous",
+      "authors": [
+        "W. H. CLOHESSY",
+        "R. S. WILTSHIRE"
+      ],
+      "year": 1960,
+      "journal": "Journal of the Aerospace Sciences",
+      "volume": "27",
+      "issue": "9",
+      "page": "653-658",
+      "doi": "10.2514/8.8704",
+      "url": "https://doi.org/10.2514/8.8704"
+    }
   }
 }

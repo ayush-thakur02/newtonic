@@ -2281,6 +2281,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"drive":1.0,"sweep":2.0}"#,
             run: { a => try run_landau_zener(a) },
         },
+        Tool {
+            name: "hill_closure",
+            doc: "Find the initial tangential velocity for a closed planar Hill orbit and the secular drift of the supplied state.",
+            params: [
+                param("motion", .Number, "rad/s", "Reference mean motion. Must be positive."),
+                param("radial", .Number, "m", "Initial radial offset."),
+                param("along_speed", .Number, "m/s", "Initial tangential velocity."),
+            ],
+            outputs: [
+                output("required", .Number, "m/s", "Closing tangential velocity."),
+                output("drift", .Number, "m/s", "Secular along-track velocity."),
+                output("period", .Number, "s", "Reference orbital period."),
+            ],
+            example: r#"{"motion":1.0,"radial":2.0,"along_speed":-3.0}"#,
+            run: { a => try run_hill_closure(a) },
+        },
     ]
 }
 
@@ -4102,5 +4118,18 @@ priv fn run_landau_zener(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("survival", result.survival),
         ("transfer", result.transfer),
+    ])
+}
+
+priv fn run_hill_closure(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.hill_closure(
+        a.number("motion")?,
+        a.number("radial")?,
+        a.number("along_speed")?,
+    )?
+    record([
+        ("required", result.required),
+        ("drift", result.drift),
+        ("period", result.period),
     ])
 }

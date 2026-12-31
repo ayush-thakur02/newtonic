@@ -168,6 +168,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `photonics.compton_edge` | energy sharing at half the electron rest energy | 1e-7 or exact |
 | `nonlinear.pendulum_shift` | the quarter-turn elliptic integral | 1e-7 or exact |
 | `coherence.landau_zener` | a fifty percent crossing | 1e-7 or exact |
+| `astrodynamics.hill_closure` | the shear of a neighboring circular orbit | 1e-7 or exact |
 
 ## Adaptive simulations
 

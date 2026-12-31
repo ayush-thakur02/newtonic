@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-128_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-129_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 128 tools](#the-128-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 129 tools](#the-129-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 128 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 129 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -219,7 +219,7 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 128 tools
+## The 129 tools
 
 | Area | Tools |
 | --- | --- |
@@ -238,7 +238,7 @@ The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 | Photon physics | `photon_beam` `photoelectric_effect` `compton_scattering` `radiation_pressure` `optical_attenuation` `compton_edge` |
 | Nonlinear motion | `duffing_motion` `van_der_pol` `parametric_motion` `pendulum_motion` `coupled_springs` `pendulum_shift` |
 | Quantum dynamics | `rabi_motion` `bloch_decay` `avoided_crossing` `cavity_exchange` `lambda_transfer` `landau_zener` |
-| Orbital dynamics | `hill_motion` `tidal_libration` `orbital_drag` `oblate_orbit` `pulsar_spin` |
+| Orbital dynamics | `hill_motion` `tidal_libration` `orbital_drag` `oblate_orbit` `pulsar_spin` `hill_closure` |
 | Heat and mass transport | `thermal_exchange` `radiative_cooling` `thermal_wave` `tracer_mode` `brownian_spread` |
 | Chemical equilibria | `acid_balance` `diprotic_speciation` `pair_association` `salt_precipitation` `binary_flash` |
 | Chemical thermodynamics | `reaction_free_energy` `transition_rate` `regular_solution` `vapor_curve` `redox_potential` |
