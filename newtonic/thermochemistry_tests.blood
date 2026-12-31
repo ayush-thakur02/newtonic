@@ -40,3 +40,13 @@ test "vapor_curve agrees with a pressure doubling over a prescribed reciprocal t
 test "vapor_curve rejects invalid inputs" {
     assert (try vapor_curve(-1.0, 300.0, 3500.0, 40000.0)).is_err()
 }
+
+test "redox_potential agrees with the one-electron potential shift per decade at 298.15 K" {
+    let r = redox_potential(298.15, 0.0, 1.0, std.f64.ln(10.0))?
+    assert newtonic.testing.close(r.potential, -0.05915934969, 1e-7)
+    assert newtonic.testing.close(r.log_equilibrium, 0.0, 1e-7)
+}
+
+test "redox_potential rejects invalid inputs" {
+    assert (try redox_potential(300.0, 0.0, 0.5, 0.0)).is_err()
+}

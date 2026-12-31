@@ -99,6 +99,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `thermochemistry.transition_rate` | the thermal frequency at zero activation free energy | 1e-7 or exact |
 | `thermochemistry.regular_solution` | the equimolar critical point | 1e-7 or exact |
 | `thermochemistry.vapor_curve` | a pressure doubling over a prescribed reciprocal temperature interval | 1e-7 or exact |
+| `thermochemistry.redox_potential` | the one-electron potential shift per decade at 298.15 K | 1e-7 or exact |
 
 ## Adaptive simulations
 

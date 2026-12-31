@@ -212,3 +212,4 @@ limits and shorten the time interval before retrying.
 | `transition_rate` | `{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}` | Single transition state with first-order decay |
 | `regular_solution` | `{"temperature":400.0,"fraction":0.5,"interaction":8000.0}` | Symmetric mean-field mixture with pure-component references |
 | `vapor_curve` | `{"temperature":400.0,"reference":300.0,"pressure":3500.0,"latent":40000.0}` | Constant vaporization enthalpy, ideal vapor and negligible liquid volume |
+| `redox_potential` | `{"temperature":400.0,"standard":0.4,"electrons":2.0,"log_quotient":1.0}` | Reversible cell, no polarization losses |

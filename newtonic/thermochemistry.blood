@@ -108,3 +108,32 @@ pub fn vapor_curve(temperature: f64, reference: f64, pressure: f64, latent: f64)
         slope: newtonic.finite_result("slope", p / temperature * (scale / temperature))?,
     }
 }
+
+/// Nernst potential and reaction affinity.
+@derive(Copy)
+pub struct RedoxPotentialResult {
+    /// Reversible potential. (V)
+    pub potential: f64
+    /// Reaction Gibbs energy. (J/mol)
+    pub gibbs: f64
+    /// Natural logarithm of the equilibrium constant. (dimensionless)
+    pub log_equilibrium: f64
+}
+
+/// Compute a reversible cell potential and Gibbs change from the natural log of the reaction quotient.
+/// Inputs in order are temperature (K), standard (V), electrons (dimensionless), log_quotient (dimensionless).
+pub fn redox_potential(temperature: f64, standard: f64, electrons: f64, log_quotient: f64) -> RedoxPotentialResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("standard", standard)?
+    newtonic.require_positive("electrons", electrons)?
+    newtonic.require_finite("log_quotient", log_quotient)?
+    if electrons != std.f64.round(electrons) { fail newtonic.Error.invalid("electrons", "must be a whole number") }
+    let charge = electrons * newtonic.constants.N_A * newtonic.constants.EV
+    let thermal = newtonic.constants.R * temperature / charge
+    let potential = standard - thermal * log_quotient
+    RedoxPotentialResult {
+        potential: newtonic.finite_result("potential", potential)?,
+        gibbs: newtonic.finite_result("gibbs", -charge * potential)?,
+        log_equilibrium: newtonic.finite_result("log_equilibrium", standard / thermal)?,
+    }
+}
