@@ -161,3 +161,9 @@ test "normal incidence gives four percent reflection at any common index scale" 
         assert newtonic.testing.close(r.p, 0.04, 1e-14)
     }
 }
+
+test "surface power retains a finite curvature when index times radius overflows" {
+    let surface = Rays.surface(5e307, 1e308, 10.0)?
+    assert newtonic.testing.close(surface.focal_length(), 20.0, 1e-14)
+    assert (try Rays.surface(1e308, 1e-100, 1.0)).is_err()
+}
