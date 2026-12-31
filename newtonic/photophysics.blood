@@ -74,3 +74,35 @@ pub fn resonance_transfer(lifetime: f64, radius: f64, distance: f64, acceptor: f
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Reversible singlet and triplet exchange.
+@derive(Copy)
+pub struct IntersystemCrossingResult {
+    /// Singlet fraction. (dimensionless)
+    pub singlet: f64
+    /// Triplet fraction. (dimensionless)
+    pub triplet: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Resolve singlet and triplet populations after singlet excitation with independent losses and reverse crossing.
+/// Inputs in order are forward (1/s), back (1/s), singlet_loss (1/s), triplet_loss (1/s), time (s).
+pub fn intersystem_crossing(forward: f64, back: f64, singlet_loss: f64, triplet_loss: f64, time: f64) -> IntersystemCrossingResult fails { newtonic.Error } {
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("back", back)?
+    newtonic.require_nonnegative("singlet_loss", singlet_loss)?
+    newtonic.require_nonnegative("triplet_loss", triplet_loss)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -(forward + singlet_loss) * y[0] + back * y[1]
+        d[1] = forward * y[0] - (back + triplet_loss) * y[1]
+    }?
+    IntersystemCrossingResult {
+        singlet: newtonic.finite_result("singlet", state[0])?,
+        triplet: newtonic.finite_result("triplet", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

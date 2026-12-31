@@ -134,6 +134,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `ensembles.isotope_exchange` | unit equilibrium constant for equivalent environments | 1e-7 or exact |
 | `photophysics.fluorescence_quench` | first-order survival and radiative branching | 1e-7 or exact |
 | `photophysics.resonance_transfer` | half transfer efficiency at the Förster radius and matched lifetimes | 1e-7 or exact |
+| `photophysics.intersystem_crossing` | the symmetric and antisymmetric population modes | 1e-7 or exact |
 
 ## Adaptive simulations
 

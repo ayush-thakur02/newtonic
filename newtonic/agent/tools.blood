@@ -1891,6 +1891,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}"#,
             run: { a => try run_resonance_transfer(a) },
         },
+        Tool {
+            name: "intersystem_crossing",
+            doc: "Resolve singlet and triplet populations after singlet excitation with independent losses and reverse crossing.",
+            params: [
+                param("forward", .Number, "1/s", "Singlet to triplet rate. Must be positive."),
+                param("back", .Number, "1/s", "Triplet to singlet rate. Must be nonnegative."),
+                param("singlet_loss", .Number, "1/s", "Singlet decay rate. Must be nonnegative."),
+                param("triplet_loss", .Number, "1/s", "Triplet decay rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("singlet", .Number, "", "Singlet fraction."),
+                output("triplet", .Number, "", "Triplet fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}"#,
+            run: { a => try run_intersystem_crossing(a) },
+        },
     ]
 }
 
@@ -3407,5 +3426,19 @@ priv fn run_resonance_transfer(a: Args) -> std.json.Value fails { newtonic.Error
         ("donor", result.donor),
         ("acceptor", result.acceptor),
         ("transferred", result.transferred),
+    ])
+}
+
+priv fn run_intersystem_crossing(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.intersystem_crossing(
+        a.number("forward")?,
+        a.number("back")?,
+        a.number("singlet_loss")?,
+        a.number("triplet_loss")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("singlet", result.singlet),
+        ("triplet", result.triplet),
     ])
 }
