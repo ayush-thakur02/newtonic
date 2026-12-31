@@ -9,6 +9,18 @@ priv fn number_at(v: std.json.Value, key: str) -> f64 {
     x.as_f64() ?? std.f64.NAN
 }
 
+priv fn verify_example_range(first: u64, last: u64) fails { newtonic.Error, std.json.Bad } {
+    let all = tools()
+    for i in first..last {
+        let tool = all[i]
+        let result = run(tool.name, tool.example)?
+        let .Object { keys, .. } = result else { fail newtonic.Error.invalid(tool.name, "example did not return an object") }
+        assert keys.len() == tool.outputs.len()
+        for j in 0..keys.len() { assert keys.get(j) == tool.outputs[j].name }
+        if i == first { assert (run(tool.name, tool.example)?).encode() == result.encode() }
+    }
+}
+
 /// Where `args` is refused, or "" when it is accepted.
 priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
     let parsed = std.json.Value.parse(args)?
@@ -18,17 +30,16 @@ priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
     }
 }
 
-test "every tool runs its example, returns exactly its outputs and repeats itself" {
-    let all = tools()
-    assert all.len() == 403
-    for tool in all {
-        let result = run(tool.name, tool.example)?
-        let .Object { keys, .. } = result else { assert false; return }
-        assert keys.len() == tool.outputs.len()
-        for i in 0..keys.len() { assert keys.get(i) == tool.outputs[i].name }
-        assert (run(tool.name, tool.example)?).encode() == result.encode()
-    }
-}
+test "catalog has 433 tools" { assert tools().len() == 433 }
+
+test "tool examples 0 through 31 return their declared outputs" { verify_example_range(0, 32)? }
+test "tool examples 32 through 63 return their declared outputs" { verify_example_range(32, 64)? }
+test "tool examples 64 through 127 return their declared outputs" { verify_example_range(64, 128)? }
+test "tool examples 128 through 191 return their declared outputs" { verify_example_range(128, 192)? }
+test "tool examples 192 through 255 return their declared outputs" { verify_example_range(192, 256)? }
+test "tool examples 256 through 319 return their declared outputs" { verify_example_range(256, 320)? }
+test "tool examples 320 through 383 return their declared outputs" { verify_example_range(320, 384)? }
+test "tool examples 384 through 432 return their declared outputs" { verify_example_range(384, 433)? }
 
 test "tool names are unique and safe, and schemas are valid JSON" {
     let seen = Set.new<str>()

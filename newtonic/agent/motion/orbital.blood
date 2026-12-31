@@ -1,0 +1,35 @@
+/// Two-body orbital kinematics and energy.
+namespace newtonic.agent
+
+priv fn run_circular_orbit_speed(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = motion_positive(a, "mu")?
+    let radius = motion_positive(a, "radius")?
+    let omega = std.f64.sqrt(mu / (radius * radius * radius))
+    motion_record([("speed", std.f64.sqrt(mu / radius)), ("period", std.f64.TAU / omega), ("angular_speed", omega)])?
+}
+
+priv fn run_escape_speed(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = motion_positive(a, "mu")?
+    let radius = motion_positive(a, "radius")?
+    motion_record([("speed", std.f64.sqrt(2.0 * mu / radius))])?
+}
+
+priv fn run_vis_viva_speed(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = motion_positive(a, "mu")?
+    let radius = motion_positive(a, "radius")?
+    let axis = a.number("semimajor")?
+    if axis == 0.0 { fail newtonic.Error.invalid("semimajor", "must be nonzero") }
+    let squared = mu * (2.0 / radius - 1.0 / axis)
+    if !(squared >= 0.0) { fail newtonic.Error.invalid("semimajor", "does not give a real speed at this radius") }
+    motion_record([("speed", std.f64.sqrt(squared)), ("specific_energy", -mu / (2.0 * axis))])?
+}
+
+priv fn run_orbital_angular_momentum(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let radius = motion_positive(a, "radius")?
+    let speed = motion_nonnegative(a, "speed")?
+    let angle = a.number("flight_path_angle")?
+    let radial = speed * std.f64.sin(angle)
+    let tangential = speed * std.f64.cos(angle)
+    motion_record([("radial_speed", radial), ("tangential_speed", tangential),
+                   ("specific_angular_momentum", radius * tangential)])?
+}

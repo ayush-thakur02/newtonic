@@ -2437,6 +2437,7 @@ pub fn tools() -> Vec<Tool> {
     ]
     append_analyses(mut all)
     append_domains(mut all)
+    append_motion_tools(mut all)
     all
 }
 

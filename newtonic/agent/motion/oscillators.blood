@@ -1,0 +1,60 @@
+/// Ideal linear oscillator and pendulum tools.
+namespace newtonic.agent
+
+priv fn run_spring_state(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let stiffness = motion_positive(a, "stiffness")?
+    let x0 = a.number("position")?
+    let v0 = a.number("velocity")?
+    let time = motion_nonnegative(a, "time")?
+    let omega = std.f64.sqrt(stiffness / mass)
+    let angle = omega * time
+    let x = x0 * std.f64.cos(angle) + v0 / omega * std.f64.sin(angle)
+    let v = -omega * x0 * std.f64.sin(angle) + v0 * std.f64.cos(angle)
+    motion_record([("position", x), ("velocity", v), ("energy", 0.5 * mass * v * v + 0.5 * stiffness * x * x)])?
+}
+
+priv fn run_spring_frequency(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let stiffness = motion_positive(a, "stiffness")?
+    let omega = std.f64.sqrt(stiffness / mass)
+    motion_record([("angular_frequency", omega), ("frequency", omega / std.f64.TAU), ("period", std.f64.TAU / omega)])?
+}
+
+priv fn run_harmonic_state(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let amplitude = motion_nonnegative(a, "amplitude")?
+    let omega = motion_positive(a, "angular_frequency")?
+    let phase = a.number("phase")?
+    let time = motion_nonnegative(a, "time")?
+    let angle = omega * time + phase
+    let position = amplitude * std.f64.cos(angle)
+    let velocity = -amplitude * omega * std.f64.sin(angle)
+    motion_record([("position", position), ("velocity", velocity),
+                   ("specific_energy", 0.5 * (velocity * velocity + omega * omega * position * position))])?
+}
+
+priv fn run_pendulum_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let length = motion_positive(a, "length")?
+    let angle = a.number("angle")?
+    let omega = a.number("angular_velocity")?
+    let gravity = motion_positive(a, "gravity")?
+    let kinetic = 0.5 * mass * length * length * omega * omega
+    let potential = mass * gravity * length * (1.0 - std.f64.cos(angle))
+    motion_record([("kinetic", kinetic), ("potential", potential), ("total", kinetic + potential)])?
+}
+
+priv fn run_physical_pendulum_period(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let inertia = motion_positive(a, "inertia")?
+    let mass = motion_positive(a, "mass")?
+    let distance = motion_positive(a, "distance")?
+    let gravity = motion_positive(a, "gravity")?
+    motion_record([("period", std.f64.TAU * std.f64.sqrt(inertia / (mass * gravity * distance)))])?
+}
+
+priv fn run_torsion_pendulum_period(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let inertia = motion_positive(a, "inertia")?
+    let torsion = motion_positive(a, "torsion")?
+    let omega = std.f64.sqrt(torsion / inertia)
+    motion_record([("angular_frequency", omega), ("period", std.f64.TAU / omega)])?
+}

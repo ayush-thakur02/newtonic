@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may break APIs.
 
+## Unreleased
+
+- Added 30 Motion tools for kinematics, rigid-body rotation, oscillators, collisions and orbital state
+  calculations.
+- Added independent formula, conservation and invalid-domain checks, with a DOI-backed source record
+  for every new tool.
+- Organized the registry and implementations under `newtonic/agent/motion/`.
+
 ## 0.3.0 — 2026-12-31
 
 Newtonic now includes 403 tools across 40 categories, up from 113 tools in v0.2.0.

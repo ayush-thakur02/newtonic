@@ -1,0 +1,65 @@
+/// Momentum, impulse and one-dimensional collision diagnostics.
+namespace newtonic.agent
+
+priv fn run_impulse(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let before = a.number("initial_velocity")?
+    let after = a.number("final_velocity")?
+    let duration = motion_positive(a, "duration")?
+    let impulse = mass * (after - before)
+    motion_record([("impulse", impulse), ("average_force", impulse / duration),
+                   ("kinetic_change", 0.5 * mass * (after * after - before * before))])?
+}
+
+priv fn run_momentum_balance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let ma = motion_positive(a, "mass_a")?
+    let va = a.number("velocity_a")?
+    let mb = motion_positive(a, "mass_b")?
+    let vb = a.number("velocity_b")?
+    let mass = ma + mb
+    let momentum = ma * va + mb * vb
+    motion_record([("momentum", momentum), ("center_velocity", momentum / mass),
+                   ("kinetic_energy", 0.5 * ma * va * va + 0.5 * mb * vb * vb)])?
+}
+
+priv fn run_center_of_mass(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let ma = motion_positive(a, "mass_a")?
+    let xa = a.number("position_a")?
+    let mb = motion_positive(a, "mass_b")?
+    let xb = a.number("position_b")?
+    let mass = ma + mb
+    motion_record([("position", (ma * xa + mb * xb) / mass), ("total_mass", mass)])?
+}
+
+priv fn run_reduced_mass(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let ma = motion_positive(a, "mass_a")?
+    let mb = motion_positive(a, "mass_b")?
+    let total = ma + mb
+    motion_record([("reduced_mass", ma * (mb / total)), ("total_mass", total)])?
+}
+
+priv fn run_restitution_coefficient(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let initial_a = a.number("initial_a")?
+    let initial_b = a.number("initial_b")?
+    let final_a = a.number("final_a")?
+    let final_b = a.number("final_b")?
+    let approach = initial_a - initial_b
+    if !(approach > 0.0) {
+        fail newtonic.Error.invalid("initial_a", "particles must approach with initial_a greater than initial_b")
+    }
+    let separation = final_b - final_a
+    newtonic.require_nonnegative("final_b", separation)?
+    motion_record([("coefficient", separation / approach)])?
+}
+
+priv fn run_collision_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let ma = motion_positive(a, "mass_a")?
+    let ua = a.number("initial_a")?
+    let va = a.number("final_a")?
+    let mb = motion_positive(a, "mass_b")?
+    let ub = a.number("initial_b")?
+    let vb = a.number("final_b")?
+    let initial = 0.5 * (ma * ua * ua + mb * ub * ub)
+    let final = 0.5 * (ma * va * va + mb * vb * vb)
+    motion_record([("initial_energy", initial), ("final_energy", final), ("loss", initial - final)])?
+}
