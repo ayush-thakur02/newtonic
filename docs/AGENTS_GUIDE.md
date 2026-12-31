@@ -257,3 +257,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `bond_vibration` | `{"mass":1e-26,"stiffness":400.0}` | Isolated harmonic bond with no mode mixing |
+| `rotor_line` | `{"mass":1e-26,"length":1e-10,"level":2.0}` | Rigid rotor, line positions only |

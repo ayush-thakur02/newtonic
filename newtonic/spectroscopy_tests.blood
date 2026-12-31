@@ -9,3 +9,13 @@ test "bond_vibration agrees with a spring with angular frequency 2e14 radians pe
 test "bond_vibration rejects invalid inputs" {
     assert (try bond_vibration(-1.0, 400.0)).is_err()
 }
+
+test "rotor_line agrees with the J equals two angular momentum eigenvalue" {
+    let r = rotor_line(1e-26, 1e-10, 2.0)?
+    assert newtonic.testing.close(r.energy, 3.0 * newtonic.constants.HBAR * newtonic.constants.HBAR / 1e-46, 1e-7)
+    assert newtonic.testing.close(r.frequency, 6.0 * r.constant, 1e-7)
+}
+
+test "rotor_line rejects invalid inputs" {
+    assert (try rotor_line(1e-26, 1e-10, 0.5)).is_err()
+}

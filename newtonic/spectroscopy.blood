@@ -24,3 +24,29 @@ pub fn bond_vibration(mass: f64, stiffness: f64) -> BondVibrationResult fails { 
         zero_point: newtonic.finite_result("zero_point", 0.5 * newtonic.constants.H * newtonic.constants.N_A * nu)?,
     }
 }
+
+/// Rigid rotor microwave transitions.
+@derive(Copy)
+pub struct RotorLineResult {
+    /// Rotational constant. (Hz)
+    pub constant: f64
+    /// Transition frequency. (Hz)
+    pub frequency: f64
+    /// Initial rotational energy. (J)
+    pub energy: f64
+}
+
+/// Compute the transition from angular momentum J to J plus one for a linear rigid molecule.
+/// Inputs in order are mass (kg), length (m), level (dimensionless).
+pub fn rotor_line(mass: f64, length: f64, level: f64) -> RotorLineResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_nonnegative("level", level)?
+    if level != std.f64.round(level) { fail newtonic.Error.invalid("level", "must be an integer") }
+    let b = newtonic.constants.HBAR / (2.0 * std.f64.TAU * mass * length * length)
+    RotorLineResult {
+        constant: newtonic.finite_result("constant", b)?,
+        frequency: newtonic.finite_result("frequency", 2.0 * b * (level + 1.0))?,
+        energy: newtonic.finite_result("energy", newtonic.constants.H * b * level * (level + 1.0))?,
+    }
+}

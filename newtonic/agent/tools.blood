@@ -1706,6 +1706,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mass":1e-26,"stiffness":400.0}"#,
             run: { a => try run_bond_vibration(a) },
         },
+        Tool {
+            name: "rotor_line",
+            doc: "Compute the transition from angular momentum J to J plus one for a linear rigid molecule.",
+            params: [
+                param("mass", .Number, "kg", "Reduced mass per molecule. Must be positive."),
+                param("length", .Number, "m", "Internuclear separation. Must be positive."),
+                param("level", .Number, "", "Initial rotational quantum number. Must be nonnegative."),
+            ],
+            outputs: [
+                output("constant", .Number, "Hz", "Rotational constant."),
+                output("frequency", .Number, "Hz", "Transition frequency."),
+                output("energy", .Number, "J", "Initial rotational energy."),
+            ],
+            example: r#"{"mass":1e-26,"length":1e-10,"level":2.0}"#,
+            run: { a => try run_rotor_line(a) },
+        },
     ]
 }
 
@@ -3074,5 +3090,18 @@ priv fn run_bond_vibration(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("frequency", result.frequency),
         ("wavenumber", result.wavenumber),
         ("zero_point", result.zero_point),
+    ])
+}
+
+priv fn run_rotor_line(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.rotor_line(
+        a.number("mass")?,
+        a.number("length")?,
+        a.number("level")?,
+    )?
+    record([
+        ("constant", result.constant),
+        ("frequency", result.frequency),
+        ("energy", result.energy),
     ])
 }
