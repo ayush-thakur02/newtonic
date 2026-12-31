@@ -252,6 +252,26 @@ limits and shorten the time interval before retrying.
 | `film_transfer` | `{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}` | Lumped film with uniform concentration |
 | `electrode_step` | `{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}` | Fixed activities, symmetric transfer, no diffusion limitation |
 
+## Molecular model conventions
+
+Use ordinary frequencies in Hz, vacuum wavelengths in metres and masses in kg per molecule.
+Divide wavenumbers in 1/m by 100 to obtain conventional inverse centimetres. The Morse depth
+is in joules per molecule. The harmonic zero-point energy is in joules per mole.
+
+- [Bond spectrum](../examples/plans/bond_spectrum.json) uses the same mode and temperature
+  for both results. Divide the anti-Stokes to Stokes intensity ratio by the fourth power
+  of the Stokes to anti-Stokes wavelength ratio. The result should equal n/(1+n), where n
+  is the mean vibrational occupation.
+- The rotor sum includes J = 0 through the supplied cutoff. Repeat with a larger cutoff
+  and compare the energy and partition sum. The last population alone does not bound the
+  omitted tail.
+- [Polymer aging](../examples/plans/polymer_aging.json) assumes one seed unit per chain.
+  The second stage stops growth and tracks only the polymer. Add unreacted monomer back
+  when comparing total repeat units before and after fragmentation.
+- Excited-state and polymer simulations report the state after the specified elapsed time
+  in seconds. Each uses at most 20,000 adaptive step attempts. Use these models for
+  non-stiff regimes and avoid interpreting small numerical residuals as measured populations.
+
 ## Molecular spectroscopy
 
 | Tool | Example arguments | Model limits |

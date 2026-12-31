@@ -51,3 +51,11 @@ test "doppler_profile agrees with half height at one half-width for unit frequen
 test "doppler_profile rejects invalid inputs" {
     assert (try doppler_profile(-1.0, 100000000.0, 5e-26, 300.0)).is_err()
 }
+
+test "Raman intensity corrected for frequency agrees with thermal occupation" {
+    let mode = bond_vibration(1e-26, 400.0)?
+    let thermal = newtonic.ensembles.vibrational_ensemble(mode.frequency, 300.0)?
+    let lines = raman_pair(5.32e-7, mode.frequency, 300.0)?
+    let corrected = lines.ratio * std.f64.pow(lines.anti_stokes / lines.stokes, 4.0)
+    assert newtonic.testing.close(corrected, thermal.occupation / (1.0 + thermal.occupation), 1e-12)
+}

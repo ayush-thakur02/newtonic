@@ -53,3 +53,17 @@ test "polymer_relaxation agrees with the Prony series and recoverable energy" {
 test "polymer_relaxation rejects invalid inputs" {
     assert (try polymer_relaxation(0.01, 100.0, 300.0, 200.0, 0.5, 2.0, -1.0)).is_err()
 }
+
+test "growth followed by random scission preserves the number of repeat units" {
+    let grown = living_growth(10.0, 1.0, 1.0, 1.0)?
+    let aged = chain_scission(1.0, grown.degree, 0.1, std.f64.ln(2.0) / 0.1)?
+    assert newtonic.testing.close(aged.fragments * aged.degree + grown.remaining, 11.0, 1e-8)
+    assert newtonic.testing.close(aged.bonds, 0.5 * (grown.degree - 1.0), 1e-8)
+}
+
+test "reciprocal reactivity ratios preserve the integrated composition law" {
+    // At rA = 2 and rB = 1/2 the rate ratio is 2A/B, so A/B^2 is constant.
+    let r = copolymer_drift(2.0, 1.0, 2.0, 0.5, 1.0, 1.0)?
+    assert newtonic.testing.close(r.first, 2.0 * r.second * r.second, 1e-8)
+    assert newtonic.testing.close(r.first + r.second, 3.0 * std.f64.exp(-1.0), 1e-8)
+}

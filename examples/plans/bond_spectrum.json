@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"id": "mode", "tool": "bond_vibration", "args": {"mass": 1e-26, "stiffness": 400}},
+    {"id": "thermal", "tool": "vibrational_ensemble",
+     "args": {"frequency": {"$ref": "mode.frequency"}, "temperature": 300}},
+    {"id": "lines", "tool": "raman_pair",
+     "args": {"laser": 5.32e-7, "frequency": {"$ref": "mode.frequency"}, "temperature": 300}}
+  ]
+}

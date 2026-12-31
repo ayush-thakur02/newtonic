@@ -143,6 +143,17 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `polymers.copolymer_drift` | the ideal random copolymer limit | 1e-7 or exact |
 | `polymers.polymer_relaxation` | the Prony series and recoverable energy | 1e-7 or exact |
 
+## Molecular model checks
+
+The bond spectrum test compares the frequency-corrected Raman ratio with the quantum
+oscillator population ratio to 1e-12 relative error. The polymer aging test checks both
+repeat-unit conservation and half the original bond count after one bond half-life.
+For copolymer reactivity ratios 2 and 0.5, the rate ratio reduces to 2A/B. Integrating
+gives constant A/B², tested alongside total monomer decay to 1e-8 relative error.
+
+These are checks of idealized equations. Experimental line intensities can also depend
+on the instrument response. The chain models omit spatial correlations.
+
 ## Adaptive simulations
 
 The physics, reaction and surface time-domain models listed above use the existing Dormand–Prince integrator with local relative tolerance

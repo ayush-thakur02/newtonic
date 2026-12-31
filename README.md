@@ -148,6 +148,19 @@ simulations. The [redox plan](examples/plans/redox_balance.json) checks that the
 vanishes at equilibrium. Read the [chemistry conventions](docs/AGENTS_GUIDE.md#chemistry-conventions)
 before combining tools. In particular, 1 mol/L is 1,000 mol/m³.
 
+### Connect molecular models
+
+Run `dist/newtonic plan examples/plans/bond_spectrum.json` to turn a bond stiffness and
+reduced mass into a vibrational frequency. At 300 K with a 532 nm laser, the example
+predicts a Stokes line at 563.85 nm and an anti-Stokes line at 503.56 nm.
+
+- [Bond spectrum](examples/plans/bond_spectrum.json) passes the same frequency to a thermal
+  ensemble and a Raman calculation. The [molecular guide](docs/AGENTS_GUIDE.md#molecular-model-conventions)
+  explains how to compare their predictions.
+- [Polymer aging](examples/plans/polymer_aging.json) passes the mean length of growing chains
+  into a random scission simulation. After one bond half-life, the mean length drops from
+  7.32 to 1.76 repeat units while the number of fragments increases.
+
 ## The 113 tools
 
 | Area | Tools |
