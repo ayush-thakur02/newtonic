@@ -211,3 +211,30 @@ pub fn grating_intensity(slits: u64, width: f64, spacing: f64, wavelength: f64, 
     let many = if gamma.abs() < 1e-9 / n { 1.0 } else { std.f64.sin(n * gamma) / (n * std.f64.sin(gamma)) }
     one * one * many * many
 }
+
+/// Single-layer antireflection design.
+@derive(Copy)
+pub struct QuarterWaveResult {
+    /// Film index. (dimensionless)
+    pub index: f64
+    /// Physical thickness. (m)
+    pub thickness: f64
+    /// Residual power fraction. (dimensionless)
+    pub reflectance: f64
+}
+
+/// Design a lossless quarter-wave layer at normal incidence and evaluate residual reflection.
+/// Inputs in order are incident (dimensionless), substrate (dimensionless), wavelength (m).
+pub fn quarter_wave(incident: f64, substrate: f64, wavelength: f64) -> QuarterWaveResult fails { newtonic.Error } {
+    newtonic.require_positive("incident", incident)?
+    newtonic.require_positive("substrate", substrate)?
+    newtonic.require_positive("wavelength", wavelength)?
+    let index = std.f64.sqrt(incident) * std.f64.sqrt(substrate)
+    let thickness = wavelength / (4.0 * index)
+    let result = film_reflection(incident, [Film { index, thickness }], substrate, wavelength, 0.0)?
+    QuarterWaveResult {
+        index: newtonic.finite_result("index", index)?,
+        thickness: newtonic.finite_result("thickness", thickness)?,
+        reflectance: newtonic.finite_result("reflectance", result.s)?,
+    }
+}

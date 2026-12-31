@@ -2113,6 +2113,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":1000.0}"#,
             run: { a => try run_blackbody_peak(a) },
         },
+        Tool {
+            name: "quarter_wave",
+            doc: "Design a lossless quarter-wave layer at normal incidence and evaluate residual reflection.",
+            params: [
+                param("incident", .Number, "", "Incident index. Must be positive."),
+                param("substrate", .Number, "", "Substrate index. Must be positive."),
+                param("wavelength", .Number, "m", "Design wavelength. Must be positive."),
+            ],
+            outputs: [
+                output("index", .Number, "", "Film index."),
+                output("thickness", .Number, "m", "Physical thickness."),
+                output("reflectance", .Number, "", "Residual power fraction."),
+            ],
+            example: r#"{"incident":1.0,"substrate":4.0,"wavelength":8e-07}"#,
+            run: { a => try run_quarter_wave(a) },
+        },
     ]
 }
 
@@ -3799,5 +3815,18 @@ priv fn run_blackbody_peak(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("wavelength", result.wavelength),
         ("radiance", result.radiance),
         ("exitance", result.exitance),
+    ])
+}
+
+priv fn run_quarter_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.optics.quarter_wave(
+        a.number("incident")?,
+        a.number("substrate")?,
+        a.number("wavelength")?,
+    )?
+    record([
+        ("index", result.index),
+        ("thickness", result.thickness),
+        ("reflectance", result.reflectance),
     ])
 }

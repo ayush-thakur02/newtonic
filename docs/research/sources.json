@@ -1944,5 +1944,21 @@
       "doi": "10.1002/andp.19013090310",
       "url": "https://doi.org/10.1002/andp.19013090310"
     }
+  },
+  "quarter_wave": {
+    "role": "related study",
+    "paper": {
+      "title": "Optical properties of metallic multilayer films",
+      "authors": [
+        "R. Dimmich"
+      ],
+      "year": 1992,
+      "journal": "Physical Review B",
+      "volume": "45",
+      "issue": "7",
+      "page": "3784-3791",
+      "doi": "10.1103/physrevb.45.3784",
+      "url": "https://doi.org/10.1103/physrevb.45.3784"
+    }
   }
 }

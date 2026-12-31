@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-117_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-118_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 117 tools](#the-117-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 118 tools](#the-118-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 117 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 118 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -219,7 +219,7 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 117 tools
+## The 118 tools
 
 | Area | Tools |
 | --- | --- |
@@ -227,7 +227,7 @@ The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 | Gravity | `orbit_elements` `orbit_propagate` `nbody` `orbit_transfer` |
 | Collisions | `sphere_impact_time` `simulate_balls` `simulate_solids` `normal_impact` |
 | Heat and gases | `ideal_gas` `van_der_waals` `carnot` `entropy_change` `thermal_radiation` `planck_radiance` `molecular_speeds` `heat_rod` `blackbody_peak` |
-| Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` |
+| Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` `quarter_wave` |
 | Chemistry | `reaction_kinetics` |
 | Quantum | `bound_states` `tunnelling` |
 | Relativity | `space_voyage` `periapsis_advance` `light_deflection` |
