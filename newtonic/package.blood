@@ -1,7 +1,7 @@
 /// `newtonic`: deterministic f64 physics with no host access.
 Package {
     name: "newtonic"
-    version: "0.1.0"
+    version: "0.2.0"
     src: "."
     caps: []
     deps: [Dep { name: "math", source: .Blood, caps: [] }]

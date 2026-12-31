@@ -2,6 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics that programs and AI agents can trust" width="100%"></picture>
 
+[![Release](https://img.shields.io/github/v/release/ayush-thakur02/newtonic-blood)](https://github.com/ayush-thakur02/newtonic-blood/releases/latest)
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
@@ -43,10 +44,36 @@ Every picture on this page is drawn from the engine's own output, by
 
 ## Quick start
 
+### Linux x86-64 binary
+
+The [v0.2.0 release](https://github.com/ayush-thakur02/newtonic-blood/releases/tag/v0.2.0)
+includes a CLI and MCP server built on Ubuntu 24.04. Run the following in an empty directory.
+The checksum verifies the downloaded archive against the release manifest.
+
+```sh
+(
+  set -eu
+  url=https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.2.0
+  archive=newtonic-0.2.0-linux-x86_64.tar.gz
+  curl -fLO "$url/$archive"
+  curl -fLO "$url/SHA256SUMS.txt"
+  sha256sum -c SHA256SUMS.txt
+  tar -xzf "$archive"
+  ./newtonic --version
+  ./newtonic call carnot '{"hot":500,"cold":300}'
+)
+```
+
+Expect `newtonic 0.2.0` and `{"efficiency":0.4}`. Use `./newtonic` in place of
+`dist/newtonic` in the examples below. The [installation guide](docs/INSTALL.md)
+covers local installation, example files and troubleshooting.
+
+### Build from source
+
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
 
 ```sh
-git clone https://github.com/ayush-thakur02/newtonic-blood && cd newtonic-blood
+git clone --branch v0.2.0 --depth 1 https://github.com/ayush-thakur02/newtonic-blood && cd newtonic-blood
 blood pkg fetch
 blood build newtonic_cli.main -o dist/newtonic
 ```
