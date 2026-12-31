@@ -35,8 +35,11 @@ priv fn horizontal_speed(speed: f64, angle: f64) -> f64 {
 pub fn projectile(speed: f64, angle: f64, g: f64) -> Flight fails { newtonic.Error } {
     check_launch(speed, angle, g)?
     let vy = speed * std.f64.sin(angle)
-    let time = 2.0 * vy / g
-    Flight { time, range: horizontal_speed(speed, angle) * time, apex: vy * vy / (2.0 * g), impact_speed: speed }
+    // A vertical launch can have finite height even when vy squared overflows.
+    let time = newtonic.finite_result("flight time", 2.0 * (vy / g))?
+    let range = newtonic.finite_result("range", horizontal_speed(speed, angle) * time)?
+    let apex = newtonic.finite_result("apex", vy * (0.25 * time))?
+    Flight { time, range, apex, impact_speed: speed }
 }
 
 priv fn drag_rhs(y: [f64], mut dy: [f64], g: f64, k: f64) {

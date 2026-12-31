@@ -98,3 +98,12 @@ test "vertical launches stay on the launch line with and without drag" {
     assert projectile_drag(40.0, std.f64.HALF_PI, G, 0.01)?.range == 0.0
     assert projectile(1e5, std.f64.HALF_PI - std.f64.EPSILON, G)?.range > 0.0
 }
+
+test "scaling launch speed and gravity together preserves flight time" {
+    let f = projectile(1e308, std.f64.HALF_PI, 1e308)?
+    assert f.time == 2.0
+    assert f.apex == 5e307
+    assert (try projectile(1e200, std.f64.HALF_PI, G)).is_err()
+    assert (try projectile(1e155, std.f64.PI / 4.0, 20.0)).is_err()
+    assert (try projectile(1.0, std.f64.HALF_PI, 1e-310)).is_err()
+}
