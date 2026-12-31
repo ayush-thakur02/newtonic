@@ -156,3 +156,4 @@ access without JSON, call the physics modules directly.
 | `bloch_decay` | `{"drive":1.0,"decay":1.0,"dephasing":0.2,"time":1.0}` | Resonant drive, zero-temperature bath |
 | `avoided_crossing` | `{"drive":2.0,"detuning":1.0,"sweep":-2.0,"time":1.0}` | Finite linear sweep in the diabatic basis |
 | `cavity_exchange` | `{"coupling":1.0,"atomic_loss":0.1,"cavity_loss":0.1,"time":1.0}` | One excitation, no pumping |
+| `lambda_transfer` | `{"pump":2.0,"stokes":2.0,"time":1.0}` | Exact two-photon resonance without loss |

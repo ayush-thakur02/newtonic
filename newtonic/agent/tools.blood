@@ -1093,6 +1093,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"coupling":1.0,"atomic_loss":0.1,"cavity_loss":0.1,"time":1.0}"#,
             run: { a => try run_cavity_exchange(a) },
         },
+        Tool {
+            name: "lambda_transfer",
+            doc: "Drive a resonant lambda system from its first stable level using constant pump and Stokes fields.",
+            params: [
+                param("pump", .Number, "rad/s", "Pump Rabi rate. Must be positive."),
+                param("stokes", .Number, "rad/s", "Stokes Rabi rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("initial", .Number, "", "First level population."),
+                output("intermediate", .Number, "", "Excited population."),
+                output("target", .Number, "", "Second stable level population."),
+            ],
+            example: r#"{"pump":2.0,"stokes":2.0,"time":1.0}"#,
+            run: { a => try run_lambda_transfer(a) },
+        },
     ]
 }
 
@@ -1997,5 +2013,18 @@ priv fn run_cavity_exchange(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("atom", result.atom),
         ("cavity", result.cavity),
+    ])
+}
+
+priv fn run_lambda_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.lambda_transfer(
+        a.number("pump")?,
+        a.number("stokes")?,
+        a.number("time")?,
+    )?
+    record([
+        ("initial", result.initial),
+        ("intermediate", result.intermediate),
+        ("target", result.target),
     ])
 }

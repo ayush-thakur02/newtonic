@@ -124,3 +124,34 @@ pub fn cavity_exchange(coupling: f64, atomic_loss: f64, cavity_loss: f64, time: 
         cavity: newtonic.finite_result("cavity", state[1] * state[1])?,
     }
 }
+
+/// Coherent three-level population transfer.
+@derive(Copy)
+pub struct LambdaTransferResult {
+    /// First level population. (dimensionless)
+    pub initial: f64
+    /// Excited population. (dimensionless)
+    pub intermediate: f64
+    /// Second stable level population. (dimensionless)
+    pub target: f64
+}
+
+/// Drive a resonant lambda system from its first stable level using constant pump and Stokes fields.
+/// Inputs in order are pump (rad/s), stokes (rad/s), time (s).
+pub fn lambda_transfer(pump: f64, stokes: f64, time: f64) -> LambdaTransferResult fails { newtonic.Error } {
+    newtonic.require_positive("pump", pump)?
+    newtonic.require_positive("stokes", stokes)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -0.5 * pump * y[1]
+        d[1] = 0.5 * (pump * y[0] + stokes * y[2])
+        d[2] = -0.5 * stokes * y[1]
+    }?
+    LambdaTransferResult {
+        initial: newtonic.finite_result("initial", state[0] * state[0])?,
+        intermediate: newtonic.finite_result("intermediate", state[1] * state[1])?,
+        target: newtonic.finite_result("target", state[2] * state[2])?,
+    }
+}
