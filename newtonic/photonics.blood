@@ -85,3 +85,29 @@ pub fn compton_scattering(wavelength: f64, angle: f64) -> ComptonScatteringResul
         recoil: newtonic.finite_result("recoil", outgoing * (shift / wavelength))?,
     }
 }
+
+/// radiation force on an opaque target.
+@derive(Copy)
+pub struct RadiationPressureResult {
+    /// Normal force. (N)
+    pub force: f64
+    /// Mean pressure. (Pa)
+    pub pressure: f64
+    /// Absorbed power. (W)
+    pub absorbed: f64
+}
+
+/// Find force, pressure and absorbed power at normal incidence on a partially reflecting opaque surface.
+/// Inputs in order are power (W), area (m^2), reflectance (dimensionless).
+pub fn radiation_pressure(power: f64, area: f64, reflectance: f64) -> RadiationPressureResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_nonnegative("reflectance", reflectance)?
+    if reflectance > 1.0 { fail newtonic.Error.invalid("reflectance", "must not exceed one") }
+    let force = power / newtonic.constants.C * (1.0 + reflectance)
+    RadiationPressureResult {
+        force: newtonic.finite_result("force", force)?,
+        pressure: newtonic.finite_result("pressure", force / area)?,
+        absorbed: newtonic.finite_result("absorbed", power * (1.0 - reflectance))?,
+    }
+}

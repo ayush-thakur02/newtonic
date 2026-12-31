@@ -899,6 +899,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"wavelength":1e-11,"angle":1.57}"#,
             run: { a => try run_compton_scattering(a) },
         },
+        Tool {
+            name: "radiation_pressure",
+            doc: "Find force, pressure and absorbed power at normal incidence on a partially reflecting opaque surface.",
+            params: [
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+                param("area", .Number, "m^2", "Illuminated area. Must be positive."),
+                param("reflectance", .Number, "", "Specular power fraction from zero to one. Must be nonnegative."),
+            ],
+            outputs: [
+                output("force", .Number, "N", "Normal force."),
+                output("pressure", .Number, "Pa", "Mean pressure."),
+                output("absorbed", .Number, "W", "Absorbed power."),
+            ],
+            example: r#"{"power":0.01,"area":0.0001,"reflectance":0.8}"#,
+            run: { a => try run_radiation_pressure(a) },
+        },
     ]
 }
 
@@ -1642,5 +1658,18 @@ priv fn run_compton_scattering(a: Args) -> std.json.Value fails { newtonic.Error
         ("scattered", result.scattered),
         ("energy", result.energy),
         ("recoil", result.recoil),
+    ])
+}
+
+priv fn run_radiation_pressure(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.radiation_pressure(
+        a.number("power")?,
+        a.number("area")?,
+        a.number("reflectance")?,
+    )?
+    record([
+        ("force", result.force),
+        ("pressure", result.pressure),
+        ("absorbed", result.absorbed),
     ])
 }

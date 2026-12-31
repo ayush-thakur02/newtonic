@@ -33,3 +33,16 @@ test "compton_scattering agrees with backscatter doubling the Compton wavelength
 test "compton_scattering rejects invalid inputs" {
     assert (try compton_scattering(1e-11, 3.2)).is_err()
 }
+
+test "radiation_pressure agrees with one momentum transfer for absorption and two for reflection" {
+    let a = radiation_pressure(newtonic.constants.C, 2.0, 0.0)?
+    let b = radiation_pressure(newtonic.constants.C, 2.0, 1.0)?
+    assert a.force == 1.0
+    assert b.pressure == 1.0
+    assert b.absorbed == 0.0
+    assert b.force == 2.0 * a.force
+}
+
+test "radiation_pressure rejects invalid inputs" {
+    assert (try radiation_pressure(1.0, 1.0, 1.1)).is_err()
+}
