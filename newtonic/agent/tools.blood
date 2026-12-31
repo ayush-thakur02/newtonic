@@ -1077,6 +1077,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"drive":2.0,"detuning":1.0,"sweep":-2.0,"time":1.0}"#,
             run: { a => try run_avoided_crossing(a) },
         },
+        Tool {
+            name: "cavity_exchange",
+            doc: "Transfer one atomic excitation into a resonant cavity with independent atom and cavity losses.",
+            params: [
+                param("coupling", .Number, "rad/s", "Coherent coupling rate. Must be positive."),
+                param("atomic_loss", .Number, "1/s", "Atomic population decay. Must be nonnegative."),
+                param("cavity_loss", .Number, "1/s", "Cavity energy decay. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("atom", .Number, "", "Excited atom probability."),
+                output("cavity", .Number, "", "One photon probability."),
+            ],
+            example: r#"{"coupling":1.0,"atomic_loss":0.1,"cavity_loss":0.1,"time":1.0}"#,
+            run: { a => try run_cavity_exchange(a) },
+        },
     ]
 }
 
@@ -1968,5 +1984,18 @@ priv fn run_avoided_crossing(a: Args) -> std.json.Value fails { newtonic.Error }
         ("x", result.x),
         ("y", result.y),
         ("z", result.z),
+    ])
+}
+
+priv fn run_cavity_exchange(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.cavity_exchange(
+        a.number("coupling")?,
+        a.number("atomic_loss")?,
+        a.number("cavity_loss")?,
+        a.number("time")?,
+    )?
+    record([
+        ("atom", result.atom),
+        ("cavity", result.cavity),
     ])
 }

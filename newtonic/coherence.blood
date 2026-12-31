@@ -96,3 +96,31 @@ pub fn avoided_crossing(drive: f64, detuning: f64, sweep: f64, time: f64) -> Avo
         z: newtonic.finite_result("z", state[2])?,
     }
 }
+
+/// Single-excitation cavity exchange.
+@derive(Copy)
+pub struct CavityExchangeResult {
+    /// Excited atom probability. (dimensionless)
+    pub atom: f64
+    /// One photon probability. (dimensionless)
+    pub cavity: f64
+}
+
+/// Transfer one atomic excitation into a resonant cavity with independent atom and cavity losses.
+/// Inputs in order are coupling (rad/s), atomic_loss (1/s), cavity_loss (1/s), time (s).
+pub fn cavity_exchange(coupling: f64, atomic_loss: f64, cavity_loss: f64, time: f64) -> CavityExchangeResult fails { newtonic.Error } {
+    newtonic.require_positive("coupling", coupling)?
+    newtonic.require_nonnegative("atomic_loss", atomic_loss)?
+    newtonic.require_nonnegative("cavity_loss", cavity_loss)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -coupling * y[1] - 0.5 * atomic_loss * y[0]
+        d[1] = coupling * y[0] - 0.5 * cavity_loss * y[1]
+    }?
+    CavityExchangeResult {
+        atom: newtonic.finite_result("atom", state[0] * state[0])?,
+        cavity: newtonic.finite_result("cavity", state[1] * state[1])?,
+    }
+}
