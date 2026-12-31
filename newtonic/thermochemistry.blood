@@ -57,3 +57,30 @@ pub fn transition_rate(temperature: f64, barrier: f64, activation_entropy: f64, 
         half_life: newtonic.finite_result("half_life", std.f64.ln(2.0) * std.f64.exp(-log_rate))?,
     }
 }
+
+/// Regular solution stability analysis.
+@derive(Copy)
+pub struct RegularSolutionResult {
+    /// Gibbs energy of mixing. (J/mol)
+    pub mixing: f64
+    /// Second composition derivative. (J/mol)
+    pub curvature: f64
+    /// First component activity. (dimensionless)
+    pub activity: f64
+}
+
+/// Evaluate binary mixing free energy and its composition curvature. Negative curvature indicates spinodal instability.
+/// Inputs in order are temperature (K), fraction (dimensionless), interaction (J/mol).
+pub fn regular_solution(temperature: f64, fraction: f64, interaction: f64) -> RegularSolutionResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("fraction", fraction)?
+    newtonic.require_finite("interaction", interaction)?
+    if fraction >= 1.0 { fail newtonic.Error.invalid("fraction", "must be below one") }
+    let b = 1.0 - fraction
+    let rt = newtonic.constants.R * temperature
+    RegularSolutionResult {
+        mixing: newtonic.finite_result("mixing", rt * (fraction * std.f64.ln(fraction) + b * std.f64.log1p(-fraction)) + interaction * fraction * b)?,
+        curvature: newtonic.finite_result("curvature", rt / fraction / b - 2.0 * interaction)?,
+        activity: newtonic.finite_result("activity", fraction * std.f64.exp(interaction / rt * b * b))?,
+    }
+}

@@ -210,3 +210,4 @@ limits and shorten the time interval before retrying.
 | --- | --- | --- |
 | `reaction_free_energy` | `{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}` | Constant heat capacity and fixed standard states |
 | `transition_rate` | `{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}` | Single transition state with first-order decay |
+| `regular_solution` | `{"temperature":400.0,"fraction":0.5,"interaction":8000.0}` | Symmetric mean-field mixture with pure-component references |

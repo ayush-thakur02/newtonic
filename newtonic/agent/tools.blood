@@ -1445,6 +1445,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}"#,
             run: { a => try run_transition_rate(a) },
         },
+        Tool {
+            name: "regular_solution",
+            doc: "Evaluate binary mixing free energy and its composition curvature. Negative curvature indicates spinodal instability.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("fraction", .Number, "", "First component mole fraction below one. Must be positive."),
+                param("interaction", .Number, "J/mol", "Symmetric interaction energy."),
+            ],
+            outputs: [
+                output("mixing", .Number, "J/mol", "Gibbs energy of mixing."),
+                output("curvature", .Number, "J/mol", "Second composition derivative."),
+                output("activity", .Number, "", "First component activity."),
+            ],
+            example: r#"{"temperature":400.0,"fraction":0.5,"interaction":8000.0}"#,
+            run: { a => try run_regular_solution(a) },
+        },
     ]
 }
 
@@ -2614,5 +2630,18 @@ priv fn run_transition_rate(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("frequency", result.frequency),
         ("half_life", result.half_life),
+    ])
+}
+
+priv fn run_regular_solution(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.regular_solution(
+        a.number("temperature")?,
+        a.number("fraction")?,
+        a.number("interaction")?,
+    )?
+    record([
+        ("mixing", result.mixing),
+        ("curvature", result.curvature),
+        ("activity", result.activity),
     ])
 }
