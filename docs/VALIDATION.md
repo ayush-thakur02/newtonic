@@ -63,6 +63,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `acoustics.plane_sound` | a tenfold pressure increase and unit energy flux | 1e-12 relative or exact |
 | `acoustics.sound_interface` | pressure continuity, power conservation and phase reversal | 1e-12 relative or exact |
 | `acoustics.sound_doppler` | co-moving observers and a half-sonic approaching source | 1e-12 relative or exact |
+| `acoustics.helmholtz_resonator` | the mass and spring limit and inverse square root volume scaling | 1e-12 relative or exact |
 
 ## Known limits
 

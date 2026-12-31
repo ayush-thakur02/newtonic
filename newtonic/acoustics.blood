@@ -92,3 +92,26 @@ pub fn sound_doppler(speed: f64, frequency: f64, source: f64, receiver: f64) -> 
         ratio: newtonic.finite_result("ratio", ratio)?,
     }
 }
+
+/// Helmholtz cavity resonance.
+@derive(Copy)
+pub struct HelmholtzResonatorResult {
+    /// Resonance frequency. (Hz)
+    pub frequency: f64
+    /// Acoustic wavelength at resonance. (m)
+    pub wavelength: f64
+}
+
+/// Estimate the resonance of a compact cavity with one neck. Include end corrections in the neck length.
+/// Inputs in order are speed (m/s), area (m^2), volume (m^3), length (m).
+pub fn helmholtz_resonator(speed: f64, area: f64, volume: f64, length: f64) -> HelmholtzResonatorResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("volume", volume)?
+    newtonic.require_positive("length", length)?
+    let wavelength = std.f64.TAU * std.f64.sqrt(volume) * std.f64.sqrt(length) / std.f64.sqrt(area)
+    HelmholtzResonatorResult {
+        frequency: newtonic.finite_result("frequency", speed / wavelength)?,
+        wavelength: newtonic.finite_result("wavelength", wavelength)?,
+    }
+}

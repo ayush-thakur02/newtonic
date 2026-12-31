@@ -820,6 +820,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}"#,
             run: { a => try run_sound_doppler(a) },
         },
+        Tool {
+            name: "helmholtz_resonator",
+            doc: "Estimate the resonance of a compact cavity with one neck. Include end corrections in the neck length.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("area", .Number, "m^2", "Neck cross section. Must be positive."),
+                param("volume", .Number, "m^3", "Cavity volume. Must be positive."),
+                param("length", .Number, "m", "Effective neck length. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Resonance frequency."),
+                output("wavelength", .Number, "m", "Acoustic wavelength at resonance."),
+            ],
+            example: r#"{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}"#,
+            run: { a => try run_helmholtz_resonator(a) },
+        },
     ]
 }
 
@@ -1499,5 +1515,18 @@ priv fn run_sound_doppler(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("wavelength", result.wavelength),
         ("observed", result.observed),
         ("ratio", result.ratio),
+    ])
+}
+
+priv fn run_helmholtz_resonator(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.helmholtz_resonator(
+        a.number("speed")?,
+        a.number("area")?,
+        a.number("volume")?,
+        a.number("length")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("wavelength", result.wavelength),
     ])
 }
