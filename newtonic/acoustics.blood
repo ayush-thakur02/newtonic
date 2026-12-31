@@ -31,3 +31,35 @@ pub fn plane_sound(density: f64, speed: f64, pressure: f64, reference: f64) -> P
         level: newtonic.finite_result("level", level)?,
     }
 }
+
+/// sound transmission across an interface.
+@derive(Copy)
+pub struct SoundInterfaceResult {
+    /// Reflected pressure over incident pressure. (dimensionless)
+    pub reflection: f64
+    /// Transmitted pressure over incident pressure. (dimensionless)
+    pub transmission: f64
+    /// Reflected power fraction. (dimensionless)
+    pub reflectance: f64
+    /// Transmitted power fraction. (dimensionless)
+    pub transmittance: f64
+}
+
+/// Resolve pressure amplitudes and power fractions at normal incidence between two lossless media.
+/// Inputs in order are incident (Pa s/m), other (Pa s/m).
+pub fn sound_interface(incident: f64, other: f64) -> SoundInterfaceResult fails { newtonic.Error } {
+    newtonic.require_positive("incident", incident)?
+    newtonic.require_positive("other", other)?
+    let scale = std.f64.max(incident, other)
+    let a = incident / scale
+    let b = other / scale
+    let sum = a + b
+    // Subtract before scaling so nearby impedances retain their difference.
+    let r = ((other - incident) / scale) / sum
+    SoundInterfaceResult {
+        reflection: newtonic.finite_result("reflection", r)?,
+        transmission: newtonic.finite_result("transmission", 2.0 * b / sum)?,
+        reflectance: newtonic.finite_result("reflectance", r * r)?,
+        transmittance: newtonic.finite_result("transmittance", 4.0 * a * b / (sum * sum))?,
+    }
+}

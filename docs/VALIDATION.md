@@ -61,6 +61,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `elasticity.shaft_twist` | the solid disk moment and removal of a half-radius core | 1e-12 relative or exact |
 | `elasticity.elastic_speeds` | equal Lamé parameters at Poisson ratio one quarter | 1e-12 relative or exact |
 | `acoustics.plane_sound` | a tenfold pressure increase and unit energy flux | 1e-12 relative or exact |
+| `acoustics.sound_interface` | pressure continuity, power conservation and phase reversal | 1e-12 relative or exact |
 
 ## Known limits
 

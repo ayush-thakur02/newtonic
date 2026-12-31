@@ -10,3 +10,15 @@ test "plane_sound agrees with a tenfold pressure increase and unit energy flux" 
 test "plane_sound rejects invalid inputs" {
     assert (try plane_sound(1.0, 343.0, 0.0, 1.0)).is_err()
 }
+
+test "sound_interface agrees with pressure continuity, power conservation and phase reversal" {
+    let r = sound_interface(3.0, 1.0)?
+    assert r.reflection == -0.5
+    assert r.transmission == 1.0 + r.reflection
+    assert r.reflectance + r.transmittance == 1.0
+    assert sound_interface(1e308, 1e308)?.transmittance == 1.0
+}
+
+test "sound_interface rejects invalid inputs" {
+    assert (try sound_interface(0.0, 1.0)).is_err()
+}

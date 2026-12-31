@@ -787,6 +787,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"density":1.2,"speed":343.0,"pressure":1.0,"reference":2e-05}"#,
             run: { a => try run_plane_sound(a) },
         },
+        Tool {
+            name: "sound_interface",
+            doc: "Resolve pressure amplitudes and power fractions at normal incidence between two lossless media.",
+            params: [
+                param("incident", .Number, "Pa s/m", "Incident medium impedance. Must be positive."),
+                param("other", .Number, "Pa s/m", "Second medium impedance. Must be positive."),
+            ],
+            outputs: [
+                output("reflection", .Number, "", "Reflected pressure over incident pressure."),
+                output("transmission", .Number, "", "Transmitted pressure over incident pressure."),
+                output("reflectance", .Number, "", "Reflected power fraction."),
+                output("transmittance", .Number, "", "Transmitted power fraction."),
+            ],
+            example: r#"{"incident":412.0,"other":1480000.0}"#,
+            run: { a => try run_sound_interface(a) },
+        },
     ]
 }
 
@@ -1439,5 +1455,18 @@ priv fn run_plane_sound(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("velocity", result.velocity),
         ("intensity", result.intensity),
         ("level", result.level),
+    ])
+}
+
+priv fn run_sound_interface(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.sound_interface(
+        a.number("incident")?,
+        a.number("other")?,
+    )?
+    record([
+        ("reflection", result.reflection),
+        ("transmission", result.transmission),
+        ("reflectance", result.reflectance),
+        ("transmittance", result.transmittance),
     ])
 }
