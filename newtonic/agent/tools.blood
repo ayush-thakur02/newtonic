@@ -2065,6 +2065,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}"#,
             run: { a => try run_cyclotron(a) },
         },
+        Tool {
+            name: "orbit_transfer",
+            doc: "Compute signed departure and arrival velocity changes and half-ellipse coast time.",
+            params: [
+                param("mu", .Number, "m^3/s^2", "Gravitational parameter. Must be positive."),
+                param("start", .Number, "m", "Initial radius. Must be positive."),
+                param("finish", .Number, "m", "Final radius. Must be positive."),
+            ],
+            outputs: [
+                output("departure", .Number, "m/s", "First tangential change."),
+                output("arrival", .Number, "m/s", "Second tangential change."),
+                output("duration", .Number, "s", "Coast time."),
+            ],
+            example: r#"{"mu":1.0,"start":1.0,"finish":3.0}"#,
+            run: { a => try run_orbit_transfer(a) },
+        },
     ]
 }
 
@@ -3712,5 +3728,18 @@ priv fn run_cyclotron(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("angular", result.angular),
         ("radius", result.radius),
         ("period", result.period),
+    ])
+}
+
+priv fn run_orbit_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.gravity.orbit_transfer(
+        a.number("mu")?,
+        a.number("start")?,
+        a.number("finish")?,
+    )?
+    record([
+        ("departure", result.departure),
+        ("arrival", result.arrival),
+        ("duration", result.duration),
     ])
 }

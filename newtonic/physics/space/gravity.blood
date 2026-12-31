@@ -304,3 +304,28 @@ priv fn x_minus_sin(x: f64) -> f64 {
     }
     sum
 }
+
+/// Two-impulse transfer between circular orbits.
+@derive(Copy)
+pub struct OrbitTransferResult {
+    /// First tangential change. (m/s)
+    pub departure: f64
+    /// Second tangential change. (m/s)
+    pub arrival: f64
+    /// Coast time. (s)
+    pub duration: f64
+}
+
+/// Compute signed departure and arrival velocity changes and half-ellipse coast time.
+/// Inputs in order are mu (m^3/s^2), start (m), finish (m).
+pub fn orbit_transfer(mu: f64, start: f64, finish: f64) -> OrbitTransferResult fails { newtonic.Error } {
+    newtonic.require_positive("mu", mu)?
+    newtonic.require_positive("start", start)?
+    newtonic.require_positive("finish", finish)?
+    let a = 0.5 * start + 0.5 * finish
+    OrbitTransferResult {
+        departure: newtonic.finite_result("departure", std.f64.sqrt(mu / start) * (std.f64.sqrt(finish / a) - 1.0))?,
+        arrival: newtonic.finite_result("arrival", std.f64.sqrt(mu / finish) * (1.0 - std.f64.sqrt(start / a)))?,
+        duration: newtonic.finite_result("duration", std.f64.PI * a * std.f64.sqrt(a / mu))?,
+    }
+}

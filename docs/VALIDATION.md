@@ -154,6 +154,7 @@ gives constant A/B², tested alongside total monomer decay to 1e-8 relative erro
 These are checks of idealized equations. Experimental line intensities can also depend
 on the instrument response. The chain models omit spatial correlations.
 | `charged.cyclotron` | centripetal force balance | 1e-7 or exact |
+| `gravity.orbit_transfer` | transfer angular momentum and Kepler period | 1e-7 or exact |
 
 ## Adaptive simulations
 

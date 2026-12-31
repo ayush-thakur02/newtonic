@@ -1895,5 +1895,21 @@
       "doi": "10.1103/revmodphys.40.523",
       "url": "https://doi.org/10.1103/revmodphys.40.523"
     }
+  },
+  "orbit_transfer": {
+    "role": "related study",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
   }
 }
