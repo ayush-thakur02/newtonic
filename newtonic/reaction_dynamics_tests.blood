@@ -40,3 +40,14 @@ test "mixed_reactor agrees with the dilution balance and irreversible startup cu
 test "mixed_reactor rejects invalid inputs" {
     assert (try mixed_reactor(2.0, 1.0, 1.0, 0.5, -1.0)).is_err()
 }
+
+test "photoisomerization agrees with symmetric two-state relaxation" {
+    let r = photoisomerization(1.0, 1.0, 0.5, 0.5, 1.0)?
+    assert newtonic.testing.close(r.switched, 0.5 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.original + r.switched, 1.0, 1e-7)
+    assert newtonic.testing.close(r.stationary, 0.5, 1e-7)
+}
+
+test "photoisomerization rejects invalid inputs" {
+    assert (try photoisomerization(1.0, 1.0, 0.5, 0.5, -1.0)).is_err()
+}

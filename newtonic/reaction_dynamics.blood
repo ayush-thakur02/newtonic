@@ -139,3 +139,39 @@ pub fn mixed_reactor(feed: f64, residence: f64, forward: f64, reverse: f64, time
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Light-driven isomer switching.
+@derive(Copy)
+pub struct PhotoisomerizationResult {
+    /// Initial isomer remaining. (mol/m^3)
+    pub original: f64
+    /// Second isomer. (mol/m^3)
+    pub switched: f64
+    /// Long-time second isomer. (mol/m^3)
+    pub stationary: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Switch between two isomers under constant illumination with competing thermal return.
+/// Inputs in order are initial (mol/m^3), forward (1/s), reverse (1/s), thermal (1/s), time (s).
+pub fn photoisomerization(initial: f64, forward: f64, reverse: f64, thermal: f64, time: f64) -> PhotoisomerizationResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("thermal", thermal)?
+    newtonic.require_nonnegative("time", time)?
+    let back = reverse + thermal
+    let state: Vec<f64> = [initial, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -forward * y[0] + back * y[1]
+        d[1] = forward * y[0] - back * y[1]
+    }?
+    PhotoisomerizationResult {
+        original: newtonic.finite_result("original", state[0])?,
+        switched: newtonic.finite_result("switched", state[1])?,
+        stationary: newtonic.finite_result("stationary", initial * (forward / (forward + back)))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

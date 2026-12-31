@@ -1573,6 +1573,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"feed":2.0,"residence":1.0,"forward":1.0,"reverse":0.5,"time":1.0}"#,
             run: { a => try run_mixed_reactor(a) },
         },
+        Tool {
+            name: "photoisomerization",
+            doc: "Switch between two isomers under constant illumination with competing thermal return.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("forward", .Number, "1/s", "Forward rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("thermal", .Number, "1/s", "Dark return rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("original", .Number, "mol/m^3", "Initial isomer remaining."),
+                output("switched", .Number, "mol/m^3", "Second isomer."),
+                output("stationary", .Number, "mol/m^3", "Long-time second isomer."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"forward":1.0,"reverse":0.5,"thermal":0.5,"time":1.0}"#,
+            run: { a => try run_photoisomerization(a) },
+        },
     ]
 }
 
@@ -2841,5 +2861,20 @@ priv fn run_mixed_reactor(a: Args) -> std.json.Value fails { newtonic.Error } {
     simulation_record(result.steps, [
         ("reactant", result.reactant),
         ("product", result.product),
+    ])
+}
+
+priv fn run_photoisomerization(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.photoisomerization(
+        a.number("initial")?,
+        a.number("forward")?,
+        a.number("reverse")?,
+        a.number("thermal")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("original", result.original),
+        ("switched", result.switched),
+        ("stationary", result.stationary),
     ])
 }

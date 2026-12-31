@@ -104,6 +104,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `reaction_dynamics.reaction_cascade` | the repeated rate constant limit and branch selectivity | 1e-7 or exact |
 | `reaction_dynamics.temperature_ramp` | the isothermal first-order limit | 1e-7 or exact |
 | `reaction_dynamics.mixed_reactor` | the dilution balance and irreversible startup curve | 1e-7 or exact |
+| `reaction_dynamics.photoisomerization` | symmetric two-state relaxation | 1e-7 or exact |
 
 ## Adaptive simulations
 
