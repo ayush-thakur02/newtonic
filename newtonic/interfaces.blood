@@ -98,3 +98,39 @@ pub fn surface_turnover(uptake: f64, release: f64, reaction: f64, time: f64) -> 
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Mass transfer through a reactive boundary layer.
+@derive(Copy)
+pub struct FilmTransferResult {
+    /// Mean film concentration. (mol/m^3)
+    pub film: f64
+    /// Inward molar flux. (mol/(m^2 s))
+    pub flux: f64
+    /// Cumulative consumption per area. (mol/m^2)
+    pub consumed: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow the mean concentration of a mixed surface film fed by an external reservoir and depleted by a first-order sink.
+/// Inputs in order are bulk (mol/m^3), transfer (m/s), thickness (m), reaction (1/s), time (s).
+pub fn film_transfer(bulk: f64, transfer: f64, thickness: f64, reaction: f64, time: f64) -> FilmTransferResult fails { newtonic.Error } {
+    newtonic.require_positive("bulk", bulk)?
+    newtonic.require_positive("transfer", transfer)?
+    newtonic.require_positive("thickness", thickness)?
+    newtonic.require_positive("reaction", reaction)?
+    newtonic.require_nonnegative("time", time)?
+    let exchange = transfer / thickness
+    let state: Vec<f64> = [bulk, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = exchange * (bulk - y[0]) - reaction * y[0]
+        d[1] = reaction * y[0] * thickness
+    }?
+    FilmTransferResult {
+        film: newtonic.finite_result("film", state[0])?,
+        flux: newtonic.finite_result("flux", transfer * (bulk - state[0]))?,
+        consumed: newtonic.finite_result("consumed", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

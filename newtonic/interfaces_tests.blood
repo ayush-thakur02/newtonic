@@ -29,3 +29,13 @@ test "surface_turnover agrees with integrated transient site occupancy" {
 test "surface_turnover rejects invalid inputs" {
     assert (try surface_turnover(1.0, 0.5, 0.5, -1.0)).is_err()
 }
+
+test "film_transfer agrees with the matched transport and reaction timescale solution" {
+    let r = film_transfer(2.0, 0.001, 0.001, 1.0, 1.0)?
+    assert newtonic.testing.close(r.film, 1.0 + std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.consumed, 0.001 * (1.5 - 0.5 * std.f64.exp(-2.0)), 1e-7)
+}
+
+test "film_transfer rejects invalid inputs" {
+    assert (try film_transfer(2.0, 0.001, 0.001, 1.0, -1.0)).is_err()
+}

@@ -231,3 +231,4 @@ limits and shorten the time interval before retrying.
 | `competitive_adsorption` | `{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}` | Single layer, no lateral interactions |
 | `dissociative_uptake` | `{"uptake":1.0,"release":0.5,"time":1.0}` | Mean-field pair probabilities, rates per site |
 | `surface_turnover` | `{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}` | Constant feed, no product readsorption |
+| `film_transfer` | `{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}` | Lumped film with uniform concentration |

@@ -108,6 +108,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `interfaces.competitive_adsorption` | equal-loss Langmuir relaxation and arrival selectivity | 1e-7 or exact |
 | `interfaces.dissociative_uptake` | the irreversible pair-vacancy law | 1e-7 or exact |
 | `interfaces.surface_turnover` | integrated transient site occupancy | 1e-7 or exact |
+| `interfaces.film_transfer` | the matched transport and reaction timescale solution | 1e-7 or exact |
 
 ## Adaptive simulations
 

@@ -1649,6 +1649,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}"#,
             run: { a => try run_surface_turnover(a) },
         },
+        Tool {
+            name: "film_transfer",
+            doc: "Follow the mean concentration of a mixed surface film fed by an external reservoir and depleted by a first-order sink.",
+            params: [
+                param("bulk", .Number, "mol/m^3", "Fixed bulk concentration. Must be positive."),
+                param("transfer", .Number, "m/s", "Mass transfer coefficient. Must be positive."),
+                param("thickness", .Number, "m", "Film thickness. Must be positive."),
+                param("reaction", .Number, "1/s", "Film consumption rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("film", .Number, "mol/m^3", "Mean film concentration."),
+                output("flux", .Number, "mol/(m^2 s)", "Inward molar flux."),
+                output("consumed", .Number, "mol/m^2", "Cumulative consumption per area."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}"#,
+            run: { a => try run_film_transfer(a) },
+        },
     ]
 }
 
@@ -2973,5 +2993,20 @@ priv fn run_surface_turnover(a: Args) -> std.json.Value fails { newtonic.Error }
         ("coverage", result.coverage),
         ("turnovers", result.turnovers),
         ("rate", result.rate),
+    ])
+}
+
+priv fn run_film_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.film_transfer(
+        a.number("bulk")?,
+        a.number("transfer")?,
+        a.number("thickness")?,
+        a.number("reaction")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("film", result.film),
+        ("flux", result.flux),
+        ("consumed", result.consumed),
     ])
 }
