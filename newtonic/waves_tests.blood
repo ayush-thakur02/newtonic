@@ -131,3 +131,15 @@ test "membrane stability depends on distance travelled even at extreme speeds" {
     assert slow.steps_for(2e200)? == 3
     assert (try slow.run(1e200, 1)).is_err()
 }
+
+test "a common scale on speed and spacing preserves the string motion" {
+    for scale in [1e-200f64, 1e200] {
+        let g = Grid.string([0.0, 1.0, 0.0], 2.0 * scale, scale)?
+        // Two unit stretches store half a cell's worth of energy each.
+        assert newtonic.testing.close(g.energy(0.0), scale, 1e-14)
+        // After one cell crossing both incoming characteristics start at the ends.
+        g.run(1.0, 1)?
+        assert g.u[1] == 0.0
+        assert g.velocity[1] == -1.0
+    }
+}

@@ -77,15 +77,21 @@ priv fn Grid.check(g: Grid) fails { newtonic.Error } {
     }
 }
 
+/// Squaring speed and spacing separately can lose a perfectly finite ratio.
+priv fn squared_rate(speed: f64, spacing: f64) -> f64 {
+    let rate = speed / spacing
+    rate * rate
+}
+
 /// `c^2` times the five-point Laplacian (three-point for a string); zero on the edges.
 priv fn Grid.acceleration(g: Grid, mut acc: Vec<f64>) {
     let nx = g.nx
-    let kx = g.speed * g.speed / (g.dx * g.dx)
+    let kx = squared_rate(g.speed, g.dx)
     if g.ny == 1 {
         for i in 1..nx - 1 { acc[i] = kx * (g.u[i - 1] - 2.0 * g.u[i] + g.u[i + 1]) }
         return
     }
-    let ky = g.speed * g.speed / (g.dy * g.dy)
+    let ky = squared_rate(g.speed, g.dy)
     for j in 1..g.ny - 1 {
         for i in 1..nx - 1 {
             let k = j * nx + i
@@ -145,8 +151,8 @@ pub fn Grid.energy(g: Grid, dt: f64) -> f64 {
     let acc = Vec.filled<f64>(g.u.len(), 0.0)
     g.acceleration(mut acc)
     let cell = if g.ny == 1 { g.dx } else { g.dx * g.dy }
-    let kx = g.speed * g.speed / (g.dx * g.dx)
-    let ky = if g.ny == 1 { 0.0 } else { g.speed * g.speed / (g.dy * g.dy) }
+    let kx = squared_rate(g.speed, g.dx)
+    let ky = if g.ny == 1 { 0.0 } else { squared_rate(g.speed, g.dy) }
     let sum: f64 = 0.0
     for j in 0..g.ny {
         for i in 0..g.nx {
