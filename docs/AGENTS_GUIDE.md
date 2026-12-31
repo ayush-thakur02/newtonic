@@ -143,3 +143,4 @@ access without JSON, call the physics modules directly.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `duffing_motion` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}` | Cubic restoring force, finite time before escape |
+| `van_der_pol` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"rate":1.0,"scale":1.0,"time":1.0}` | Non-stiff regimes |

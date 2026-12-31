@@ -36,3 +36,33 @@ pub fn duffing_motion(position: f64, velocity: f64, frequency: f64, cubic: f64, 
         energy: newtonic.finite_result("energy", 0.5 * state[1] * state[1] + x2 * (0.5 * frequency * frequency + 0.25 * cubic * x2))?,
     }
 }
+
+/// Van der Pol self-oscillation.
+@derive(Copy)
+pub struct VanDerPolResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+}
+
+/// Integrate a self-excited oscillator whose damping changes sign at a prescribed displacement.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), rate (1/s), scale (m), time (s).
+pub fn van_der_pol(position: f64, velocity: f64, frequency: f64, rate: f64, scale: f64, time: f64) -> VanDerPolResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_nonnegative("rate", rate)?
+    newtonic.require_positive("scale", scale)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = rate * (1.0 - (y[0] / scale) * (y[0] / scale)) * y[1] - frequency * frequency * y[0]
+    }?
+    VanDerPolResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+    }
+}

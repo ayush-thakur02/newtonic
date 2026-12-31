@@ -953,6 +953,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}"#,
             run: { a => try run_duffing_motion(a) },
         },
+        Tool {
+            name: "van_der_pol",
+            doc: "Integrate a self-excited oscillator whose damping changes sign at a prescribed displacement.",
+            params: [
+                param("position", .Number, "m", "Initial displacement."),
+                param("velocity", .Number, "m/s", "Initial velocity."),
+                param("frequency", .Number, "rad/s", "Natural angular frequency. Must be positive."),
+                param("rate", .Number, "1/s", "Small-amplitude gain. Must be nonnegative."),
+                param("scale", .Number, "m", "Displacement where damping vanishes. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("position", .Number, "m", "Final displacement."),
+                output("velocity", .Number, "m/s", "Final velocity."),
+            ],
+            example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"rate":1.0,"scale":1.0,"time":1.0}"#,
+            run: { a => try run_van_der_pol(a) },
+        },
     ]
 }
 
@@ -1741,5 +1759,20 @@ priv fn run_duffing_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("position", result.position),
         ("velocity", result.velocity),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_van_der_pol(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.van_der_pol(
+        a.number("position")?,
+        a.number("velocity")?,
+        a.number("frequency")?,
+        a.number("rate")?,
+        a.number("scale")?,
+        a.number("time")?,
+    )?
+    record([
+        ("position", result.position),
+        ("velocity", result.velocity),
     ])
 }

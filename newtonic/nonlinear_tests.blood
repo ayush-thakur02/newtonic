@@ -8,3 +8,13 @@ test "duffing_motion agrees with conserved quartic energy without drive or drag"
 test "duffing_motion rejects invalid inputs" {
     assert (try duffing_motion(1.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0, -1.0)).is_err()
 }
+
+test "van_der_pol agrees with the zero-gain harmonic limit" {
+    let r = van_der_pol(1.0, 0.0, 1.0, 0.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.position, std.f64.cos(1.0), 1e-7)
+    assert newtonic.testing.close(r.velocity, -std.f64.sin(1.0), 1e-7)
+}
+
+test "van_der_pol rejects invalid inputs" {
+    assert (try van_der_pol(1.0, 0.0, 1.0, 1.0, 1.0, -1.0)).is_err()
+}
