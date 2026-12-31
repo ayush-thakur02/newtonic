@@ -294,3 +294,15 @@ test "planes, inertia and joints edited by hand are checked" {
     w.solids[0].body.inertia = math.DVec3.ZERO
     assert (try w.run(1e-3, 1)).is_err()
 }
+
+test "zero steps validate a pinned solid without projecting its velocity" {
+    let w = World.new([Solid.new(cube(1.0), 1.0, math.DVec3.ZERO)?], math.DVec3.ZERO)
+    w.pin(0, .None, math.DVec3.ZERO)?
+    w.solids[0].body.vel = math.DVec3.X
+    assert w.run(0.01, 0)? == 0
+    assert w.solids[0].body.vel.x == 1.0
+    assert w.run(0.01, 1)? == 0
+    assert w.solids[0].body.vel.x == 0.0
+    w.iterations = 0
+    assert (try w.run(0.01, 0)).is_err()
+}

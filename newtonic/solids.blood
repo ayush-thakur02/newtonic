@@ -594,12 +594,13 @@ priv fn drift(mut w: World, dt: f64) {
 }
 
 /// Advances the world by `steps` steps of `dt` and returns the number of contact points handled,
-/// summed over the steps. On failure the world holds the last state reached.
+/// summed over the steps. Zero steps validate the world without applying joint impulses.
+/// On failure the world holds the last state reached.
 pub fn World.run(mut w: World, dt: f64, steps: u64) -> u64 fails { newtonic.Error } {
     newtonic.require_positive("dt", dt)?
     check_world(w)?
     let n = w.solids.len()
-    if n == 0 { return 0 }
+    if n == 0 || steps == 0 { return 0 }
     carry_over(mut w, dt)
     let size = std.f64.INFINITY
     for s in w.solids { size = std.f64.min(size, s.shape.thickness()) }
