@@ -1,0 +1,61 @@
+/// One-dimensional and ballistic motion tools.
+namespace newtonic.agent
+
+priv fn run_linear_kinematics(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let x0 = a.number("position")?
+    let v0 = a.number("velocity")?
+    let acceleration = a.number("acceleration")?
+    let time = motion_nonnegative(a, "time")?
+    let position = x0 + v0 * time + 0.5 * acceleration * time * time
+    let velocity = v0 + acceleration * time
+    let average = if time == 0.0 { v0 } else { (position - x0) / time }
+    motion_record([("position", position), ("velocity", velocity), ("average_velocity", average)])?
+}
+
+priv fn run_relative_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let xa = a.number("position_a")?
+    let va = a.number("velocity_a")?
+    let xb = a.number("position_b")?
+    let vb = a.number("velocity_b")?
+    let time = motion_nonnegative(a, "time")?
+    let separation = (xb - xa) + (vb - va) * time
+    motion_record([("separation", separation), ("distance", separation.abs()), ("relative_velocity", vb - va)])?
+}
+
+priv fn run_stopping_distance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let speed = motion_nonnegative(a, "speed")?
+    let deceleration = motion_positive(a, "deceleration")?
+    motion_record([("distance", speed * speed / (2.0 * deceleration)), ("time", speed / deceleration)])?
+}
+
+priv fn run_projectile_state(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let speed = motion_nonnegative(a, "speed")?
+    let angle = a.number("angle")?
+    let gravity = motion_positive(a, "gravity")?
+    let time = motion_nonnegative(a, "time")?
+    let vx = speed * std.f64.cos(angle)
+    let vy = speed * std.f64.sin(angle) - gravity * time
+    motion_record([("x", speed * std.f64.cos(angle) * time),
+                   ("y", speed * std.f64.sin(angle) * time - 0.5 * gravity * time * time),
+                   ("vx", vx), ("vy", vy)])?
+}
+
+priv fn run_horizontal_projectile(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let height = motion_nonnegative(a, "height")?
+    let speed = motion_nonnegative(a, "speed")?
+    let gravity = motion_positive(a, "gravity")?
+    let time = std.f64.sqrt(2.0 * height / gravity)
+    motion_record([("time", time), ("range", speed * time),
+                   ("impact_speed", std.f64.hypot(speed, std.f64.sqrt(2.0 * gravity * height)))])?
+}
+
+priv fn run_free_fall(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let height = motion_nonnegative(a, "height")?
+    let velocity = a.number("velocity")?
+    let gravity = motion_positive(a, "gravity")?
+    let terminal = std.f64.sqrt(velocity * velocity + 2.0 * gravity * height)
+    let time = if velocity >= 0.0 { (velocity + terminal) / gravity }
+               else if height == 0.0 { 0.0 }
+               else { 2.0 * height / (terminal - velocity) }
+    motion_record([("time", time), ("impact_velocity", -terminal), ("impact_speed", terminal)])?
+}

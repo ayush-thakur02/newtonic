@@ -10123,5 +10123,498 @@
       }
     },
     "model_role": "model"
+  },
+  "linear_kinematics": {
+    "role": "related study",
+    "paper": {
+      "title": "The use of smartphones to teach kinematics: an inexpensive activity",
+      "authors": [
+        "Leonardo André Testoni",
+        "Guilherme Brockington"
+      ],
+      "year": 2016,
+      "journal": "Physics Education",
+      "volume": "51",
+      "issue": "6",
+      "page": "063008",
+      "doi": "10.1088/0031-9120/51/6/063008",
+      "url": "https://doi.org/10.1088/0031-9120/51/6/063008"
+    }
+  },
+  "relative_motion": {
+    "role": "related study",
+    "paper": {
+      "title": "The use of smartphones to teach kinematics: an inexpensive activity",
+      "authors": [
+        "Leonardo André Testoni",
+        "Guilherme Brockington"
+      ],
+      "year": 2016,
+      "journal": "Physics Education",
+      "volume": "51",
+      "issue": "6",
+      "page": "063008",
+      "doi": "10.1088/0031-9120/51/6/063008",
+      "url": "https://doi.org/10.1088/0031-9120/51/6/063008"
+    }
+  },
+  "stopping_distance": {
+    "role": "related study",
+    "paper": {
+      "title": "The use of smartphones to teach kinematics: an inexpensive activity",
+      "authors": [
+        "Leonardo André Testoni",
+        "Guilherme Brockington"
+      ],
+      "year": 2016,
+      "journal": "Physics Education",
+      "volume": "51",
+      "issue": "6",
+      "page": "063008",
+      "doi": "10.1088/0031-9120/51/6/063008",
+      "url": "https://doi.org/10.1088/0031-9120/51/6/063008"
+    }
+  },
+  "free_fall": {
+    "role": "related study",
+    "paper": {
+      "title": "The use of smartphones to teach kinematics: an inexpensive activity",
+      "authors": [
+        "Leonardo André Testoni",
+        "Guilherme Brockington"
+      ],
+      "year": 2016,
+      "journal": "Physics Education",
+      "volume": "51",
+      "issue": "6",
+      "page": "063008",
+      "doi": "10.1088/0031-9120/51/6/063008",
+      "url": "https://doi.org/10.1088/0031-9120/51/6/063008"
+    }
+  },
+  "projectile_state": {
+    "role": "related study",
+    "paper": {
+      "title": "Approximate Analytical Description of the Projectile Motion with a Quadratic Drag Force",
+      "authors": [
+        "Peter Chudinov"
+      ],
+      "year": 2014,
+      "journal": "ATHENS JOURNAL OF SCIENCES",
+      "volume": "1",
+      "issue": "2",
+      "page": "97-106",
+      "doi": "10.30958/ajs.1-2-2",
+      "url": "https://doi.org/10.30958/ajs.1-2-2"
+    }
+  },
+  "horizontal_projectile": {
+    "role": "related study",
+    "paper": {
+      "title": "Approximate Analytical Description of the Projectile Motion with a Quadratic Drag Force",
+      "authors": [
+        "Peter Chudinov"
+      ],
+      "year": 2014,
+      "journal": "ATHENS JOURNAL OF SCIENCES",
+      "volume": "1",
+      "issue": "2",
+      "page": "97-106",
+      "doi": "10.30958/ajs.1-2-2",
+      "url": "https://doi.org/10.30958/ajs.1-2-2"
+    }
+  },
+  "angular_kinematics": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "circular_motion": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "centripetal_force": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "rotational_energy": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "angular_acceleration": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "parallel_axis": {
+    "role": "related study",
+    "paper": {
+      "title": "The gyroscopic effect and moment of inertia",
+      "authors": [
+        "Åke Fäldt",
+        "Tobias Fredlund"
+      ],
+      "year": 2023,
+      "journal": "Physics Education",
+      "volume": "58",
+      "issue": "2",
+      "page": "025001",
+      "doi": "10.1088/1361-6552/aca73a",
+      "url": "https://doi.org/10.1088/1361-6552/aca73a"
+    }
+  },
+  "rolling_motion": {
+    "role": "model",
+    "paper": {
+      "title": "Sphere rolling on a moving surface: Application of the fundamental equation of constrained motion",
+      "authors": [
+        "Firdaus E. Udwadia",
+        "Giandomenico Di Massa"
+      ],
+      "year": 2011,
+      "journal": "Simulation Modelling Practice and Theory",
+      "volume": "19",
+      "issue": "4",
+      "page": "1118-1138",
+      "doi": "10.1016/j.simpat.2011.01.004",
+      "url": "https://doi.org/10.1016/j.simpat.2011.01.004"
+    }
+  },
+  "gyroscopic_precession": {
+    "role": "model",
+    "paper": {
+      "title": "Precession and nutation of a gyroscope",
+      "authors": [
+        "Eugene Butikov"
+      ],
+      "year": 2006,
+      "journal": "European Journal of Physics",
+      "volume": "27",
+      "issue": "5",
+      "page": "1071-1081",
+      "doi": "10.1088/0143-0807/27/5/006",
+      "url": "https://doi.org/10.1088/0143-0807/27/5/006"
+    }
+  },
+  "spring_state": {
+    "role": "model",
+    "paper": {
+      "title": "Damped harmonic oscillator",
+      "authors": [
+        "Wei Lee"
+      ],
+      "year": 1992,
+      "journal": "The Physics Teacher",
+      "volume": "30",
+      "issue": "7",
+      "page": "388-388",
+      "doi": "10.1119/1.2343586",
+      "url": "https://doi.org/10.1119/1.2343586"
+    }
+  },
+  "spring_frequency": {
+    "role": "model",
+    "paper": {
+      "title": "Damped harmonic oscillator",
+      "authors": [
+        "Wei Lee"
+      ],
+      "year": 1992,
+      "journal": "The Physics Teacher",
+      "volume": "30",
+      "issue": "7",
+      "page": "388-388",
+      "doi": "10.1119/1.2343586",
+      "url": "https://doi.org/10.1119/1.2343586"
+    }
+  },
+  "harmonic_state": {
+    "role": "model",
+    "paper": {
+      "title": "Damped harmonic oscillator",
+      "authors": [
+        "Wei Lee"
+      ],
+      "year": 1992,
+      "journal": "The Physics Teacher",
+      "volume": "30",
+      "issue": "7",
+      "page": "388-388",
+      "doi": "10.1119/1.2343586",
+      "url": "https://doi.org/10.1119/1.2343586"
+    }
+  },
+  "pendulum_energy": {
+    "role": "related study",
+    "paper": {
+      "title": "Exact and Approximate Formulae for the Period of Simple Pendulum",
+      "authors": [
+        "Junyi Li"
+      ],
+      "year": 2023,
+      "journal": "Highlights in Science, Engineering and Technology",
+      "volume": "72",
+      "page": "108-112",
+      "doi": "10.54097/sen92159",
+      "url": "https://doi.org/10.54097/sen92159"
+    }
+  },
+  "physical_pendulum_period": {
+    "role": "related study",
+    "paper": {
+      "title": "Exact and Approximate Formulae for the Period of Simple Pendulum",
+      "authors": [
+        "Junyi Li"
+      ],
+      "year": 2023,
+      "journal": "Highlights in Science, Engineering and Technology",
+      "volume": "72",
+      "page": "108-112",
+      "doi": "10.54097/sen92159",
+      "url": "https://doi.org/10.54097/sen92159"
+    }
+  },
+  "torsion_pendulum_period": {
+    "role": "related study",
+    "paper": {
+      "title": "Analysis of air bearing torsion pendulum moment of inertia measurements including nonlinear oscillation and damping",
+      "authors": [
+        "Jun Wang",
+        "Liu Zheng",
+        "Yixu Wang",
+        "Na Miao",
+        "Xiaolin Zhang"
+      ],
+      "year": 2023,
+      "journal": "Review of Scientific Instruments",
+      "volume": "94",
+      "issue": "6",
+      "page": "065106",
+      "doi": "10.1063/5.0108741",
+      "url": "https://doi.org/10.1063/5.0108741"
+    }
+  },
+  "impulse": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "momentum_balance": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "center_of_mass": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "reduced_mass": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "restitution_coefficient": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "collision_energy": {
+    "role": "related study",
+    "paper": {
+      "title": "COLLISION: A BLIND SPOT IN “PARTICLE AND RIGID-BODY DYNAMICS”",
+      "authors": [
+        "Tongxi Yu"
+      ],
+      "year": 2022,
+      "journal": "Mechanics in Engineering",
+      "volume": "44",
+      "issue": "4",
+      "page": "918-924",
+      "doi": "10.6052/1000-0879-22-022",
+      "url": "https://doi.org/10.6052/1000-0879-22-022"
+    }
+  },
+  "circular_orbit_speed": {
+    "role": "model",
+    "paper": {
+      "title": "Viva ‘Vis-viva’",
+      "authors": [
+        "John D. Mahony"
+      ],
+      "year": 2024,
+      "journal": "The Mathematical Gazette",
+      "volume": "108",
+      "issue": "572",
+      "page": "248-256",
+      "doi": "10.1017/mag.2024.63",
+      "url": "https://doi.org/10.1017/mag.2024.63"
+    }
+  },
+  "escape_speed": {
+    "role": "model",
+    "paper": {
+      "title": "Viva ‘Vis-viva’",
+      "authors": [
+        "John D. Mahony"
+      ],
+      "year": 2024,
+      "journal": "The Mathematical Gazette",
+      "volume": "108",
+      "issue": "572",
+      "page": "248-256",
+      "doi": "10.1017/mag.2024.63",
+      "url": "https://doi.org/10.1017/mag.2024.63"
+    }
+  },
+  "vis_viva_speed": {
+    "role": "model",
+    "paper": {
+      "title": "Viva ‘Vis-viva’",
+      "authors": [
+        "John D. Mahony"
+      ],
+      "year": 2024,
+      "journal": "The Mathematical Gazette",
+      "volume": "108",
+      "issue": "572",
+      "page": "248-256",
+      "doi": "10.1017/mag.2024.63",
+      "url": "https://doi.org/10.1017/mag.2024.63"
+    }
+  },
+  "orbital_angular_momentum": {
+    "role": "related study",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
   }
 }

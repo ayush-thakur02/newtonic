@@ -1,0 +1,22 @@
+/// Shared finite-result and domain-check helpers for motion tools.
+namespace newtonic.agent
+
+priv fn motion_positive(a: Args, name: str) -> f64 fails { newtonic.Error } {
+    let value = a.number(name)?
+    newtonic.require_positive(name, value)?
+    value
+}
+
+priv fn motion_nonnegative(a: Args, name: str) -> f64 fails { newtonic.Error } {
+    let value = a.number(name)?
+    newtonic.require_nonnegative(name, value)?
+    value
+}
+
+priv fn motion_record(fields: [(str, f64)]) -> std.json.Value fails { newtonic.Error } {
+    let result = std.json.object()
+    for field in fields {
+        result.push(field.0, std.json.Value.from_f64(newtonic.finite_result(field.0, field.1)?))
+    }
+    result.finish()
+}

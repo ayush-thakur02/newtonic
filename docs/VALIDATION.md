@@ -156,6 +156,26 @@ gives constant A/B², tested alongside total monomer decay to 1e-8 relative erro
 These are checks of idealized equations. Experimental line intensities can also depend
 on the instrument response. The chain models omit spatial correlations.
 
+## Motion tools
+
+The new Motion tools use exact relations and checks independent of the implementation. The test suite
+checks each example against its declared output fields and citation record, repeats all 30 Motion
+examples bit-for-bit, then checks the following identities and invalid-input cases:
+
+| Group | Tools | Independent check |
+| --- | --- | --- |
+| Kinematics | `linear_kinematics`, `relative_motion`, `stopping_distance`, `projectile_state`, `horizontal_projectile`, `free_fall` | Constant-acceleration equations, signed relative velocity, the ballistic parabola and the first return to the landing surface. |
+| Rotation | `angular_kinematics`, `circular_motion`, `centripetal_force`, `rotational_energy`, `angular_acceleration`, `parallel_axis`, `rolling_motion`, `gyroscopic_precession` | Fixed-axis kinematics, centripetal-force balance, rotational work and energy, the parallel-axis theorem, no-slip speed and the fast-spin precession limit. |
+| Oscillators | `spring_state`, `spring_frequency`, `harmonic_state`, `pendulum_energy`, `physical_pendulum_period`, `torsion_pendulum_period` | Exact harmonic state, conserved oscillator energy and the small-angle physical and torsion pendulum periods. |
+| Impacts | `impulse`, `momentum_balance`, `center_of_mass`, `reduced_mass`, `restitution_coefficient`, `collision_energy` | Momentum change equals impulse; mass-weighted centre velocity and position; reduced mass; relative separation speed; kinetic-energy accounting. |
+| Orbits | `circular_orbit_speed`, `escape_speed`, `vis_viva_speed`, `orbital_angular_momentum` | Circular-orbit vis-viva limit, parabolic escape threshold, specific orbital energy and radial/transverse velocity decomposition. |
+
+Domain checks reject negative elapsed time, zero deceleration, zero radius, zero spin for the gyroscope
+approximation, a physical pendulum with a pivot at its centre of mass, zero-duration impulses,
+non-approaching pre-impact velocities, and invalid vis-viva inputs. These idealized tools do not
+include air resistance, friction, finite-size impacts or perturbing third bodies unless their schema
+explicitly says otherwise.
+
 ## Additional tools by category
 
 See the [research index](research/README.md) for each tool's paper. The checks below use

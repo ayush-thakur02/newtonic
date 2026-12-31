@@ -1,0 +1,68 @@
+/// Fixed-axis rotation, rolling and gyroscopic estimates.
+namespace newtonic.agent
+
+priv fn run_angular_kinematics(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let angle = a.number("angle")?
+    let omega = a.number("angular_velocity")?
+    let alpha = a.number("angular_acceleration")?
+    let time = motion_nonnegative(a, "time")?
+    motion_record([("angle", angle + omega * time + 0.5 * alpha * time * time),
+                   ("angular_velocity", omega + alpha * time)])?
+}
+
+priv fn run_circular_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let radius = motion_positive(a, "radius")?
+    let speed = motion_positive(a, "speed")?
+    let omega = speed / radius
+    motion_record([("angular_speed", omega), ("acceleration", speed * omega), ("period", std.f64.TAU / omega)])?
+}
+
+priv fn run_centripetal_force(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let radius = motion_positive(a, "radius")?
+    let omega = motion_positive(a, "angular_speed")?
+    let speed = radius * omega
+    let acceleration = radius * omega * omega
+    motion_record([("force", mass * acceleration), ("acceleration", acceleration),
+                   ("speed", speed), ("period", std.f64.TAU / omega)])?
+}
+
+priv fn run_rotational_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let inertia = motion_positive(a, "inertia")?
+    let omega = a.number("angular_velocity")?
+    motion_record([("energy", 0.5 * inertia * omega * omega), ("angular_momentum", inertia * omega)])?
+}
+
+priv fn run_angular_acceleration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let inertia = motion_positive(a, "inertia")?
+    let torque = a.number("torque")?
+    let omega = a.number("angular_velocity")?
+    motion_record([("angular_acceleration", torque / inertia), ("power", torque * omega)])?
+}
+
+priv fn run_parallel_axis(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let inertia = motion_nonnegative(a, "inertia")?
+    let mass = motion_positive(a, "mass")?
+    let distance = motion_nonnegative(a, "distance")?
+    motion_record([("inertia", inertia + mass * distance * distance)])?
+}
+
+priv fn run_rolling_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = motion_positive(a, "mass")?
+    let radius = motion_positive(a, "radius")?
+    let inertia = motion_positive(a, "inertia")?
+    let speed = motion_nonnegative(a, "speed")?
+    let omega = speed / radius
+    let translation = 0.5 * mass * speed * speed
+    let rotation = 0.5 * inertia * omega * omega
+    motion_record([("angular_speed", omega), ("translation_energy", translation),
+                   ("rotation_energy", rotation), ("total_energy", translation + rotation)])?
+}
+
+priv fn run_gyroscopic_precession(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let torque = motion_positive(a, "torque")?
+    let inertia = motion_positive(a, "inertia")?
+    let spin = motion_positive(a, "spin")?
+    let rate = torque / (inertia * spin)
+    motion_record([("precession_rate", rate), ("period", std.f64.TAU / rate)])?
+}

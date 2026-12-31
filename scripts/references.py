@@ -10,7 +10,10 @@ sources = json.loads((docs / "sources.json").read_text())
 registry = (root / "newtonic/agent/tools.blood").read_text()
 registry += (root / "newtonic/agent/analysis/registry.blood").read_text()
 registry += (root / "newtonic/agent/domains.blood").read_text()
+motion_registry = (root / "newtonic/agent/motion/registry.blood").read_text()
+registry += motion_registry
 names = re.findall(r'Tool \{\s+name: "(\w+)"', registry)
+names += re.findall(r'motion_tool\("(\w+)"', motion_registry)
 if set(names) != set(sources) or len(names) != len(sources):
     raise SystemExit(f"Registry mismatch: {set(names) ^ set(sources)}")
 

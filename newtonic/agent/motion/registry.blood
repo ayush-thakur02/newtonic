@@ -1,0 +1,206 @@
+/// Additional closed-form tools for translational, rotational and orbital motion.
+namespace newtonic.agent
+
+priv fn motion_tool(
+    name: str,
+    doc: str,
+    params: Vec<Param>,
+    outputs: Vec<Output>,
+    example: str,
+    run: fn(Args) -> Result<std.json.Value, newtonic.Error>,
+) -> Tool {
+    Tool { name: name.clone(), doc: doc.clone(), params: params.clone(), outputs: outputs.clone(), example: example.clone(), run }
+}
+
+priv fn append_motion_tools(mut all: Vec<Tool>) {
+    all.push(motion_tool("linear_kinematics", "One-dimensional constant-acceleration state from initial position and velocity.", [
+        param("position", .Number, "m", "Initial signed position."),
+        param("velocity", .Number, "m/s", "Initial signed velocity."),
+        param("acceleration", .Number, "m/s^2", "Constant signed acceleration."),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("position", .Number, "m", "Final signed position."), output("velocity", .Number, "m/s", "Final signed velocity."), output("average_velocity", .Number, "m/s", "Displacement divided by elapsed time; equals initial velocity at zero time.")], r#"{"position":2,"velocity":3,"acceleration":4,"time":2}"#, { a => try run_linear_kinematics(a) }))
+
+    all.push(motion_tool("relative_motion", "Signed one-dimensional separation and relative velocity for two bodies at a requested time.", [
+        param("position_a", .Number, "m", "Initial position of body A."),
+        param("velocity_a", .Number, "m/s", "Constant signed velocity of body A."),
+        param("position_b", .Number, "m", "Initial position of body B."),
+        param("velocity_b", .Number, "m/s", "Constant signed velocity of body B."),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("separation", .Number, "m", "Position of B minus position of A."), output("distance", .Number, "m", "Absolute separation."), output("relative_velocity", .Number, "m/s", "Velocity of B minus velocity of A.")], r#"{"position_a":0,"velocity_a":3,"position_b":10,"velocity_b":-1,"time":2}"#, { a => try run_relative_motion(a) }))
+
+    all.push(motion_tool("stopping_distance", "Stopping time and distance under constant deceleration opposite to the direction of travel.", [
+        param("speed", .Number, "m/s", "Initial speed; must be nonnegative."),
+        param("deceleration", .Number, "m/s^2", "Magnitude of deceleration; must be positive."),
+    ], [output("distance", .Number, "m", "Distance travelled before stopping."), output("time", .Number, "s", "Time until the speed reaches zero.")], r#"{"speed":10,"deceleration":2}"#, { a => try run_stopping_distance(a) }))
+
+    all.push(motion_tool("projectile_state", "Vacuum projectile state at a specified time in a uniform downward gravitational field.", [
+        param("speed", .Number, "m/s", "Launch speed; must be nonnegative."),
+        param("angle", .Number, "rad", "Launch angle above the horizontal."),
+        gravity_param(),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("x", .Number, "m", "Horizontal displacement from launch."), output("y", .Number, "m", "Vertical displacement from launch."), output("vx", .Number, "m/s", "Horizontal velocity."), output("vy", .Number, "m/s", "Vertical velocity.")], r#"{"speed":10,"angle":0.5235987755982988,"gravity":10,"time":0.5}"#, { a => try run_projectile_state(a) }))
+
+    all.push(motion_tool("horizontal_projectile", "Flight time, range and impact speed for a horizontal launch from a height, neglecting air resistance.", [
+        param("height", .Number, "m", "Height above the landing surface; must be nonnegative."),
+        param("speed", .Number, "m/s", "Horizontal launch speed; must be nonnegative."),
+        gravity_param(),
+    ], [output("time", .Number, "s", "Time until reaching the landing surface."), output("range", .Number, "m", "Horizontal distance travelled."), output("impact_speed", .Number, "m/s", "Speed immediately before landing.")], r#"{"height":20,"speed":3,"gravity":10}"#, { a => try run_horizontal_projectile(a) }))
+
+    all.push(motion_tool("free_fall", "Impact time and velocity for vertical free fall from a height with an optional initial upward or downward velocity.", [
+        param("height", .Number, "m", "Initial height above the landing surface; must be nonnegative."),
+        param("velocity", .Number, "m/s", "Initial vertical velocity; upward is positive."),
+        gravity_param(),
+    ], [output("time", .Number, "s", "Time until return to the landing surface; a downward launch from the surface impacts at time zero."), output("impact_velocity", .Number, "m/s", "Signed vertical velocity at impact; downward is negative."), output("impact_speed", .Number, "m/s", "Magnitude of velocity at impact.")], r#"{"height":20,"velocity":0,"gravity":10}"#, { a => try run_free_fall(a) }))
+
+    all.push(motion_tool("angular_kinematics", "Angular position and velocity under constant angular acceleration.", [
+        param("angle", .Number, "rad", "Initial unwrapped angle."),
+        param("angular_velocity", .Number, "rad/s", "Initial signed angular velocity."),
+        param("angular_acceleration", .Number, "rad/s^2", "Constant signed angular acceleration."),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("angle", .Number, "rad", "Final unwrapped angle."), output("angular_velocity", .Number, "rad/s", "Final signed angular velocity.")], r#"{"angle":1,"angular_velocity":2,"angular_acceleration":0.5,"time":2}"#, { a => try run_angular_kinematics(a) }))
+
+    all.push(motion_tool("circular_motion", "Angular speed, centripetal acceleration and period for uniform circular motion.", [
+        param("radius", .Number, "m", "Orbit radius; must be positive."),
+        param("speed", .Number, "m/s", "Tangential speed; must be positive."),
+    ], [output("angular_speed", .Number, "rad/s", "Tangential speed divided by radius."), output("acceleration", .Number, "m/s^2", "Centripetal acceleration toward the centre."), output("period", .Number, "s", "Time for one revolution.")], r#"{"radius":2,"speed":4}"#, { a => try run_circular_motion(a) }))
+
+    all.push(motion_tool("centripetal_force", "Centripetal force and tangential quantities for uniform circular motion.", [
+        param("mass", .Number, "kg", "Mass; must be positive."),
+        param("radius", .Number, "m", "Orbit radius; must be positive."),
+        param("angular_speed", .Number, "rad/s", "Magnitude of angular speed; must be positive."),
+    ], [output("force", .Number, "N", "Required inward net force."), output("acceleration", .Number, "m/s^2", "Centripetal acceleration."), output("speed", .Number, "m/s", "Tangential speed."), output("period", .Number, "s", "Time for one revolution.")], r#"{"mass":3,"radius":2,"angular_speed":4}"#, { a => try run_centripetal_force(a) }))
+
+    all.push(motion_tool("rotational_energy", "Rotational kinetic energy and axial angular momentum for a rigid body about a fixed principal axis.", [
+        param("inertia", .Number, "kg m^2", "Moment of inertia about the axis; must be positive."),
+        param("angular_velocity", .Number, "rad/s", "Signed angular velocity."),
+    ], [output("energy", .Number, "J", "Rotational kinetic energy."), output("angular_momentum", .Number, "kg m^2/s", "Signed angular momentum about the axis.")], r#"{"inertia":2,"angular_velocity":3}"#, { a => try run_rotational_energy(a) }))
+
+    all.push(motion_tool("angular_acceleration", "Angular acceleration and instantaneous rotational power from constant net torque about a fixed axis.", [
+        param("inertia", .Number, "kg m^2", "Moment of inertia about the axis; must be positive."),
+        param("torque", .Number, "N m", "Signed net torque about the axis."),
+        param("angular_velocity", .Number, "rad/s", "Current signed angular velocity."),
+    ], [output("angular_acceleration", .Number, "rad/s^2", "Torque divided by moment of inertia."), output("power", .Number, "W", "Torque multiplied by angular velocity.")], r#"{"inertia":2,"torque":6,"angular_velocity":3}"#, { a => try run_angular_acceleration(a) }))
+
+    all.push(motion_tool("parallel_axis", "Moment of inertia about an axis parallel to a centre-of-mass axis.", [
+        param("inertia", .Number, "kg m^2", "Moment of inertia through the centre of mass; must be nonnegative."),
+        param("mass", .Number, "kg", "Total mass; must be positive."),
+        param("distance", .Number, "m", "Perpendicular distance between axes; must be nonnegative."),
+    ], [output("inertia", .Number, "kg m^2", "Moment of inertia about the offset axis.")], r#"{"inertia":1,"mass":2,"distance":3}"#, { a => try run_parallel_axis(a) }))
+
+    all.push(motion_tool("rolling_motion", "Angular speed and translational and rotational kinetic energies for a rigid body rolling without slipping.", [
+        param("mass", .Number, "kg", "Mass; must be positive."),
+        param("radius", .Number, "m", "Rolling radius; must be positive."),
+        param("inertia", .Number, "kg m^2", "Moment of inertia about the centre axis; must be positive."),
+        param("speed", .Number, "m/s", "Centre-of-mass speed; must be nonnegative."),
+    ], [output("angular_speed", .Number, "rad/s", "Angular speed from the no-slip constraint."), output("translation_energy", .Number, "J", "Centre-of-mass translational kinetic energy."), output("rotation_energy", .Number, "J", "Rotational kinetic energy."), output("total_energy", .Number, "J", "Sum of the two kinetic-energy terms.")], r#"{"mass":2,"radius":0.5,"inertia":0.25,"speed":4}"#, { a => try run_rolling_motion(a) }))
+
+    all.push(motion_tool("gyroscopic_precession", "Steady torque-driven precession rate in the fast-spin approximation for a symmetric gyroscope.", [
+        param("torque", .Number, "N m", "Magnitude of applied torque perpendicular to the spin angular momentum; must be positive."),
+        param("inertia", .Number, "kg m^2", "Spin-axis moment of inertia; must be positive."),
+        param("spin", .Number, "rad/s", "Spin rate; must be positive. Use this approximation when spin greatly exceeds precession."),
+    ], [output("precession_rate", .Number, "rad/s", "Torque divided by spin angular momentum."), output("period", .Number, "s", "Period of steady precession.")], r#"{"torque":2,"inertia":4,"spin":10}"#, { a => try run_gyroscopic_precession(a) }))
+
+    all.push(motion_tool("spring_state", "Exact undamped one-dimensional mass–spring state at a requested time.", [
+        param("mass", .Number, "kg", "Oscillating mass; must be positive."),
+        param("stiffness", .Number, "N/m", "Linear spring stiffness; must be positive."),
+        param("position", .Number, "m", "Initial displacement from equilibrium."),
+        param("velocity", .Number, "m/s", "Initial velocity."),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("position", .Number, "m", "Displacement from equilibrium."), output("velocity", .Number, "m/s", "Signed velocity."), output("energy", .Number, "J", "Conserved mechanical energy.")], r#"{"mass":2,"stiffness":8,"position":1,"velocity":0,"time":0}"#, { a => try run_spring_state(a) }))
+
+    all.push(motion_tool("spring_frequency", "Natural angular frequency, frequency and period of an ideal mass–spring oscillator.", [
+        param("mass", .Number, "kg", "Oscillating mass; must be positive."),
+        param("stiffness", .Number, "N/m", "Linear spring stiffness; must be positive."),
+    ], [output("angular_frequency", .Number, "rad/s", "Square root of stiffness divided by mass."), output("frequency", .Number, "Hz", "Cycles per second."), output("period", .Number, "s", "Time per cycle.")], r#"{"mass":2,"stiffness":8}"#, { a => try run_spring_frequency(a) }))
+
+    all.push(motion_tool("harmonic_state", "Position, velocity and specific energy of sinusoidal simple harmonic motion.", [
+        param("amplitude", .Number, "m", "Nonnegative displacement amplitude."),
+        param("angular_frequency", .Number, "rad/s", "Angular frequency; must be positive."),
+        param("phase", .Number, "rad", "Initial phase at time zero."),
+        param("time", .Number, "s", "Elapsed time; must be nonnegative."),
+    ], [output("position", .Number, "m", "Displacement at the requested time."), output("velocity", .Number, "m/s", "Velocity at the requested time."), output("specific_energy", .Number, "J/kg", "Kinetic plus potential energy per unit mass.")], r#"{"amplitude":2,"angular_frequency":3,"phase":0,"time":0}"#, { a => try run_harmonic_state(a) }))
+
+    all.push(motion_tool("pendulum_energy", "Kinetic, gravitational potential and total mechanical energy of a point-mass pendulum.", [
+        param("mass", .Number, "kg", "Bob mass; must be positive."),
+        param("length", .Number, "m", "Distance from pivot to bob; must be positive."),
+        param("angle", .Number, "rad", "Angle from the downward vertical."),
+        param("angular_velocity", .Number, "rad/s", "Signed angular velocity."),
+        gravity_param(),
+    ], [output("kinetic", .Number, "J", "Kinetic energy."), output("potential", .Number, "J", "Potential energy relative to the lowest point."), output("total", .Number, "J", "Sum of kinetic and potential energy.")], r#"{"mass":2,"length":1,"angle":1.5707963267948966,"angular_velocity":1,"gravity":10}"#, { a => try run_pendulum_energy(a) }))
+
+    all.push(motion_tool("physical_pendulum_period", "Small-angle period of a rigid physical pendulum about a fixed pivot.", [
+        param("inertia", .Number, "kg m^2", "Moment of inertia about the pivot; must be positive."),
+        param("mass", .Number, "kg", "Total pendulum mass; must be positive."),
+        param("distance", .Number, "m", "Pivot-to-centre-of-mass distance; must be positive."),
+        gravity_param(),
+    ], [output("period", .Number, "s", "Small-angle oscillation period.")], r#"{"inertia":2,"mass":1,"distance":2,"gravity":10}"#, { a => try run_physical_pendulum_period(a) }))
+
+    all.push(motion_tool("torsion_pendulum_period", "Natural angular frequency and period of an ideal torsion pendulum.", [
+        param("inertia", .Number, "kg m^2", "Moment of inertia about the suspension axis; must be positive."),
+        param("torsion", .Number, "N m/rad", "Torsional stiffness; must be positive."),
+    ], [output("angular_frequency", .Number, "rad/s", "Square root of torsional stiffness divided by inertia."), output("period", .Number, "s", "Time per oscillation.")], r#"{"inertia":2,"torsion":8}"#, { a => try run_torsion_pendulum_period(a) }))
+
+    all.push(motion_tool("impulse", "Impulse, average force over a finite interval and kinetic-energy change for a constant-mass body.", [
+        param("mass", .Number, "kg", "Mass; must be positive."),
+        param("initial_velocity", .Number, "m/s", "Signed velocity before the interval."),
+        param("final_velocity", .Number, "m/s", "Signed velocity after the interval."),
+        param("duration", .Number, "s", "Positive time interval."),
+    ], [output("impulse", .Number, "N s", "Momentum change."), output("average_force", .Number, "N", "Impulse divided by interval duration."), output("kinetic_change", .Number, "J", "Final minus initial kinetic energy.")], r#"{"mass":2,"initial_velocity":3,"final_velocity":-1,"duration":2}"#, { a => try run_impulse(a) }))
+
+    all.push(motion_tool("momentum_balance", "Total linear momentum, centre-of-mass velocity and kinetic energy for two particles in one dimension.", [
+        param("mass_a", .Number, "kg", "Mass of particle A; must be positive."),
+        param("velocity_a", .Number, "m/s", "Signed velocity of particle A."),
+        param("mass_b", .Number, "kg", "Mass of particle B; must be positive."),
+        param("velocity_b", .Number, "m/s", "Signed velocity of particle B."),
+    ], [output("momentum", .Number, "kg m/s", "Sum of the two particle momenta."), output("center_velocity", .Number, "m/s", "Total momentum divided by total mass."), output("kinetic_energy", .Number, "J", "Sum of the two kinetic energies.")], r#"{"mass_a":2,"velocity_a":3,"mass_b":1,"velocity_b":-2}"#, { a => try run_momentum_balance(a) }))
+
+    all.push(motion_tool("center_of_mass", "One-dimensional centre-of-mass position for two point masses.", [
+        param("mass_a", .Number, "kg", "Mass of particle A; must be positive."),
+        param("position_a", .Number, "m", "Signed position of particle A."),
+        param("mass_b", .Number, "kg", "Mass of particle B; must be positive."),
+        param("position_b", .Number, "m", "Signed position of particle B."),
+    ], [output("position", .Number, "m", "Mass-weighted mean position."), output("total_mass", .Number, "kg", "Sum of the particle masses.")], r#"{"mass_a":1,"position_a":0,"mass_b":3,"position_b":4}"#, { a => try run_center_of_mass(a) }))
+
+    all.push(motion_tool("reduced_mass", "Reduced mass and total mass for a two-body relative-motion problem.", [
+        param("mass_a", .Number, "kg", "First mass; must be positive."),
+        param("mass_b", .Number, "kg", "Second mass; must be positive."),
+    ], [output("reduced_mass", .Number, "kg", "Product of masses divided by their sum."), output("total_mass", .Number, "kg", "Sum of the two masses.")], r#"{"mass_a":2,"mass_b":3}"#, { a => try run_reduced_mass(a) }))
+
+    all.push(motion_tool("restitution_coefficient", "Coefficient of restitution from signed one-dimensional velocities immediately before and after impact.", [
+        param("initial_a", .Number, "m/s", "Signed velocity of A before impact."),
+        param("initial_b", .Number, "m/s", "Signed velocity of B before impact."),
+        param("final_a", .Number, "m/s", "Signed velocity of A after impact."),
+        param("final_b", .Number, "m/s", "Signed velocity of B after impact."),
+    ], [output("coefficient", .Number, "", "Relative separation speed after impact divided by relative approach speed before impact.")], r#"{"initial_a":4,"initial_b":-2,"final_a":-1,"final_b":3}"#, { a => try run_restitution_coefficient(a) }))
+
+    all.push(motion_tool("collision_energy", "Initial and final kinetic energy and their difference for a one-dimensional two-particle collision.", [
+        param("mass_a", .Number, "kg", "Mass of particle A; must be positive."),
+        param("initial_a", .Number, "m/s", "Initial signed velocity of A."),
+        param("final_a", .Number, "m/s", "Final signed velocity of A."),
+        param("mass_b", .Number, "kg", "Mass of particle B; must be positive."),
+        param("initial_b", .Number, "m/s", "Initial signed velocity of B."),
+        param("final_b", .Number, "m/s", "Final signed velocity of B."),
+    ], [output("initial_energy", .Number, "J", "Total kinetic energy before impact."), output("final_energy", .Number, "J", "Total kinetic energy after impact."), output("loss", .Number, "J", "Initial minus final kinetic energy; negative means a net gain.")], r#"{"mass_a":2,"initial_a":3,"final_a":1,"mass_b":1,"initial_b":0,"final_b":4}"#, { a => try run_collision_energy(a) }))
+
+    all.push(motion_tool("circular_orbit_speed", "Speed, angular speed and period of a circular two-body orbit.", [
+        param("mu", .Number, "m^3/s^2", "Standard gravitational parameter; must be positive."),
+        param("radius", .Number, "m", "Distance from the central body's centre; must be positive."),
+    ], [output("speed", .Number, "m/s", "Circular-orbit speed."), output("period", .Number, "s", "Time per revolution."), output("angular_speed", .Number, "rad/s", "Mean angular rate.")], r#"{"mu":1,"radius":4}"#, { a => try run_circular_orbit_speed(a) }))
+
+    all.push(motion_tool("escape_speed", "Local escape speed from a point-mass gravitational field.", [
+        param("mu", .Number, "m^3/s^2", "Standard gravitational parameter; must be positive."),
+        param("radius", .Number, "m", "Distance from the central body's centre; must be positive."),
+    ], [output("speed", .Number, "m/s", "Minimum speed for zero asymptotic speed in the ideal two-body model.")], r#"{"mu":18,"radius":2}"#, { a => try run_escape_speed(a) }))
+
+    all.push(motion_tool("vis_viva_speed", "Orbital speed and specific orbital energy from radius and semi-major axis in the ideal two-body model.", [
+        param("mu", .Number, "m^3/s^2", "Standard gravitational parameter; must be positive."),
+        param("radius", .Number, "m", "Current distance from the focus; must be positive."),
+        param("semimajor", .Number, "m", "Signed semi-major axis; must be nonzero and finite."),
+    ], [output("speed", .Number, "m/s", "Speed from the vis-viva relation."), output("specific_energy", .Number, "J/kg", "Specific orbital energy, negative for an ellipse and positive for a hyperbola.")], r#"{"mu":1,"radius":2,"semimajor":2}"#, { a => try run_vis_viva_speed(a) }))
+
+    all.push(motion_tool("orbital_angular_momentum", "Radial and tangential velocity components and specific angular momentum in a planar two-body trajectory.", [
+        param("radius", .Number, "m", "Distance from the focus; must be positive."),
+        param("speed", .Number, "m/s", "Speed; must be nonnegative."),
+        param("flight_path_angle", .Number, "rad", "Angle from the local transverse direction; positive is outward."),
+    ], [output("radial_speed", .Number, "m/s", "Outward radial velocity component."), output("tangential_speed", .Number, "m/s", "Transverse velocity component."), output("specific_angular_momentum", .Number, "m^2/s", "Radius multiplied by tangential velocity.")], r#"{"radius":3,"speed":4,"flight_path_angle":1.0471975511965976}"#, { a => try run_orbital_angular_momentum(a) }))
+}

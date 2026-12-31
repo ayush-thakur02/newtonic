@@ -1,0 +1,185 @@
+/// Independent checks for the Motion tool family.
+namespace newtonic.agent
+
+test "linear motion matches constant-acceleration and relative-motion solutions" {
+    let linear = run("linear_kinematics", r#"{"position":2,"velocity":3,"acceleration":4,"time":2}"#)?
+    assert number_at(linear, "position") == 16.0
+    assert number_at(linear, "velocity") == 11.0
+    assert number_at(linear, "average_velocity") == 7.0
+
+    let relative = run("relative_motion", r#"{"position_a":0,"velocity_a":3,"position_b":10,"velocity_b":-1,"time":2}"#)?
+    assert number_at(relative, "separation") == 2.0
+    assert number_at(relative, "distance") == 2.0
+    assert number_at(relative, "relative_velocity") == -4.0
+
+    let stop = run("stopping_distance", r#"{"speed":10,"deceleration":2}"#)?
+    assert number_at(stop, "distance") == 25.0
+    assert number_at(stop, "time") == 5.0
+
+}
+
+test "projectile state follows the vacuum ballistic parabola" {
+    let shot = run("projectile_state", r#"{"speed":10,"angle":0.5235987755982988,"gravity":10,"time":0.5}"#)?
+    assert newtonic.testing.close(number_at(shot, "x"), 2.5 * std.f64.sqrt(3.0), 1e-12)
+    assert newtonic.testing.close(number_at(shot, "y"), 1.25, 1e-12)
+    assert newtonic.testing.close(number_at(shot, "vx"), 5.0 * std.f64.sqrt(3.0), 1e-12)
+    assert newtonic.testing.close(number_at(shot, "vy"), 0.0, 1e-12)
+
+}
+
+test "horizontal projectile flight matches the energy solution" {
+    let horizontal = run("horizontal_projectile", r#"{"height":20,"speed":3,"gravity":10}"#)?
+    assert number_at(horizontal, "time") == 2.0
+    assert number_at(horizontal, "range") == 6.0
+    assert newtonic.testing.close(number_at(horizontal, "impact_speed"), std.f64.sqrt(409.0), 1e-12)
+
+}
+
+test "free-fall reports the first return to the landing surface" {
+    let fall = run("free_fall", r#"{"height":20,"velocity":0,"gravity":10}"#)?
+    assert number_at(fall, "time") == 2.0
+    assert number_at(fall, "impact_velocity") == -20.0
+    assert number_at(fall, "impact_speed") == 20.0
+
+    let upward = run("free_fall", r#"{"height":0,"velocity":10,"gravity":10}"#)?
+    assert number_at(upward, "time") == 2.0
+    assert number_at(upward, "impact_velocity") == -10.0
+    let downward = run("free_fall", r#"{"height":0,"velocity":-3,"gravity":10}"#)?
+    assert number_at(downward, "time") == 0.0
+    assert number_at(downward, "impact_velocity") == -3.0
+}
+
+test "rotation tools preserve their fixed-axis and no-slip identities" {
+    let angular = run("angular_kinematics", r#"{"angle":1,"angular_velocity":2,"angular_acceleration":0.5,"time":2}"#)?
+    assert number_at(angular, "angle") == 6.0
+    assert number_at(angular, "angular_velocity") == 3.0
+
+    let circle = run("circular_motion", r#"{"radius":2,"speed":4}"#)?
+    assert number_at(circle, "angular_speed") == 2.0
+    assert number_at(circle, "acceleration") == 8.0
+    assert newtonic.testing.close(number_at(circle, "period"), std.f64.PI, 1e-12)
+
+    let force = run("centripetal_force", r#"{"mass":3,"radius":2,"angular_speed":4}"#)?
+    assert number_at(force, "force") == 96.0
+    assert number_at(force, "acceleration") == 32.0
+    assert number_at(force, "speed") == 8.0
+
+    let rotor = run("rotational_energy", r#"{"inertia":2,"angular_velocity":3}"#)?
+    assert number_at(rotor, "energy") == 9.0
+    assert number_at(rotor, "angular_momentum") == 6.0
+
+    let torque = run("angular_acceleration", r#"{"inertia":2,"torque":6,"angular_velocity":3}"#)?
+    assert number_at(torque, "angular_acceleration") == 3.0
+    assert number_at(torque, "power") == 18.0
+
+    let offset = run("parallel_axis", r#"{"inertia":1,"mass":2,"distance":3}"#)?
+    assert number_at(offset, "inertia") == 19.0
+
+    let rolling = run("rolling_motion", r#"{"mass":2,"radius":0.5,"inertia":0.25,"speed":4}"#)?
+    assert number_at(rolling, "angular_speed") == 8.0
+    assert number_at(rolling, "translation_energy") == 16.0
+    assert number_at(rolling, "rotation_energy") == 8.0
+    assert number_at(rolling, "total_energy") == 24.0
+
+    let gyro = run("gyroscopic_precession", r#"{"torque":2,"inertia":4,"spin":10}"#)?
+    assert number_at(gyro, "precession_rate") == 0.05
+    assert newtonic.testing.close(number_at(gyro, "period"), 40.0 * std.f64.PI, 1e-12)
+}
+
+test "ideal oscillators conserve energy and use small-angle periods" {
+    let spring = run("spring_state", r#"{"mass":2,"stiffness":8,"position":1,"velocity":0,"time":0.7}"#)?
+    assert newtonic.testing.close(number_at(spring, "energy"), 4.0, 1e-12)
+    let frequency = run("spring_frequency", r#"{"mass":2,"stiffness":8}"#)?
+    assert number_at(frequency, "angular_frequency") == 2.0
+    assert newtonic.testing.close(number_at(frequency, "frequency"), 1.0 / std.f64.PI, 1e-12)
+    assert newtonic.testing.close(number_at(frequency, "period"), std.f64.PI, 1e-12)
+
+    let harmonic = run("harmonic_state", r#"{"amplitude":2,"angular_frequency":3,"phase":0,"time":0}"#)?
+    assert number_at(harmonic, "position") == 2.0
+    assert number_at(harmonic, "velocity") == 0.0
+    assert number_at(harmonic, "specific_energy") == 18.0
+
+    let pendulum = run("pendulum_energy", r#"{"mass":2,"length":1,"angle":1.5707963267948966,"angular_velocity":1,"gravity":10}"#)?
+    assert number_at(pendulum, "kinetic") == 1.0
+    assert newtonic.testing.close(number_at(pendulum, "potential"), 20.0, 1e-12)
+    assert newtonic.testing.close(number_at(pendulum, "total"), 21.0, 1e-12)
+
+    let physical = run("physical_pendulum_period", r#"{"inertia":2,"mass":1,"distance":2,"gravity":10}"#)?
+    assert newtonic.testing.close(number_at(physical, "period"), 2.0 * std.f64.PI / std.f64.sqrt(10.0), 1e-12)
+    let torsion = run("torsion_pendulum_period", r#"{"inertia":2,"torsion":8}"#)?
+    assert number_at(torsion, "angular_frequency") == 2.0
+    assert newtonic.testing.close(number_at(torsion, "period"), std.f64.PI, 1e-12)
+}
+
+test "impulse, momentum and collision diagnostics obey their definitions" {
+    let impulse_result = run("impulse", r#"{"mass":2,"initial_velocity":3,"final_velocity":-1,"duration":2}"#)?
+    assert number_at(impulse_result, "impulse") == -8.0
+    assert number_at(impulse_result, "average_force") == -4.0
+    assert number_at(impulse_result, "kinetic_change") == -8.0
+
+    let balance = run("momentum_balance", r#"{"mass_a":2,"velocity_a":3,"mass_b":1,"velocity_b":-2}"#)?
+    assert number_at(balance, "momentum") == 4.0
+    assert newtonic.testing.close(number_at(balance, "center_velocity"), 4.0 / 3.0, 1e-12)
+    assert number_at(balance, "kinetic_energy") == 11.0
+
+    let center = run("center_of_mass", r#"{"mass_a":1,"position_a":0,"mass_b":3,"position_b":4}"#)?
+    assert number_at(center, "position") == 3.0
+    assert number_at(center, "total_mass") == 4.0
+
+    let reduced = run("reduced_mass", r#"{"mass_a":2,"mass_b":3}"#)?
+    assert newtonic.testing.close(number_at(reduced, "reduced_mass"), 1.2, 1e-12)
+    assert number_at(reduced, "total_mass") == 5.0
+
+    let restitution = run("restitution_coefficient", r#"{"initial_a":4,"initial_b":-2,"final_a":-1,"final_b":3}"#)?
+    assert newtonic.testing.close(number_at(restitution, "coefficient"), 2.0 / 3.0, 1e-12)
+    let energy = run("collision_energy", r#"{"mass_a":2,"initial_a":3,"final_a":1,"mass_b":1,"initial_b":0,"final_b":4}"#)?
+    assert number_at(energy, "initial_energy") == 9.0
+    assert number_at(energy, "final_energy") == 9.0
+    assert number_at(energy, "loss") == 0.0
+}
+
+test "two-body orbital tools agree with circular and escape-speed identities" {
+    let circular = run("circular_orbit_speed", r#"{"mu":1,"radius":4}"#)?
+    assert number_at(circular, "speed") == 0.5
+    assert newtonic.testing.close(number_at(circular, "period"), 16.0 * std.f64.PI, 1e-12)
+    assert number_at(circular, "angular_speed") == 0.125
+
+    let escape = run("escape_speed", r#"{"mu":18,"radius":2}"#)?
+    assert newtonic.testing.close(number_at(escape, "speed"), std.f64.sqrt(18.0), 1e-12)
+
+    let vis_viva = run("vis_viva_speed", r#"{"mu":1,"radius":2,"semimajor":2}"#)?
+    assert newtonic.testing.close(number_at(vis_viva, "speed"), std.f64.sqrt(0.5), 1e-12)
+    assert number_at(vis_viva, "specific_energy") == -0.25
+
+    let components = run("orbital_angular_momentum", r#"{"radius":3,"speed":4,"flight_path_angle":1.0471975511965976}"#)?
+    assert newtonic.testing.close(number_at(components, "radial_speed"), 2.0 * std.f64.sqrt(3.0), 1e-12)
+    assert newtonic.testing.close(number_at(components, "tangential_speed"), 2.0, 1e-12)
+    assert newtonic.testing.close(number_at(components, "specific_angular_momentum"), 6.0, 1e-12)
+}
+
+test "motion tools refuse nonphysical domains and undefined ratios" {
+    assert refused_at("linear_kinematics", r#"{"position":0,"velocity":1,"acceleration":0,"time":-1}"#)? == "time"
+    assert refused_at("stopping_distance", r#"{"speed":1,"deceleration":0}"#)? == "deceleration"
+    assert refused_at("circular_motion", r#"{"radius":0,"speed":1}"#)? == "radius"
+    assert refused_at("gyroscopic_precession", r#"{"torque":1,"inertia":1,"spin":0}"#)? == "spin"
+    assert refused_at("physical_pendulum_period", r#"{"inertia":1,"mass":1,"distance":0,"gravity":9.8}"#)? == "distance"
+    assert refused_at("impulse", r#"{"mass":1,"initial_velocity":0,"final_velocity":1,"duration":0}"#)? == "duration"
+    assert refused_at("restitution_coefficient", r#"{"initial_a":1,"initial_b":2,"final_a":0,"final_b":1}"#)? == "initial_a"
+    assert refused_at("vis_viva_speed", r#"{"mu":1,"radius":1,"semimajor":0}"#)? == "semimajor"
+    assert refused_at("vis_viva_speed", r#"{"mu":1,"radius":1,"semimajor":0.25}"#)? == "semimajor"
+}
+
+test "all 30 Motion tool examples repeat bit-for-bit" {
+    for name in [
+        "linear_kinematics", "relative_motion", "stopping_distance", "projectile_state", "horizontal_projectile", "free_fall",
+        "angular_kinematics", "circular_motion", "centripetal_force", "rotational_energy", "angular_acceleration", "parallel_axis",
+        "rolling_motion", "gyroscopic_precession", "spring_state", "spring_frequency", "harmonic_state", "pendulum_energy",
+        "physical_pendulum_period", "torsion_pendulum_period", "impulse", "momentum_balance", "center_of_mass", "reduced_mass",
+        "restitution_coefficient", "collision_energy", "circular_orbit_speed", "escape_speed", "vis_viva_speed", "orbital_angular_momentum",
+    ] {
+        let tool = find(name)?
+        let first = run(name, tool.example)?
+        let second = run(name, tool.example)?
+        assert first.encode() == second.encode()
+    }
+}
