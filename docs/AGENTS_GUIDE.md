@@ -277,3 +277,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `fluorescence_quench` | `{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}` | Single excited state, fixed quencher reservoir |
+| `resonance_transfer` | `{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}` | One isolated pair with irreversible energy transfer |

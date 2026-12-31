@@ -133,6 +133,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `ensembles.rotational_ensemble` | equal total weights for the first two rotational levels | 1e-7 or exact |
 | `ensembles.isotope_exchange` | unit equilibrium constant for equivalent environments | 1e-7 or exact |
 | `photophysics.fluorescence_quench` | first-order survival and radiative branching | 1e-7 or exact |
+| `photophysics.resonance_transfer` | half transfer efficiency at the Förster radius and matched lifetimes | 1e-7 or exact |
 
 ## Adaptive simulations
 

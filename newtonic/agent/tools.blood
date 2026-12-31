@@ -1871,6 +1871,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}"#,
             run: { a => try run_fluorescence_quench(a) },
         },
+        Tool {
+            name: "resonance_transfer",
+            doc: "Simulate donor decay and acceptor excitation after an impulsive donor excitation using the sixth-power Förster law.",
+            params: [
+                param("lifetime", .Number, "s", "Unquenched donor lifetime. Must be positive."),
+                param("radius", .Number, "m", "Förster radius. Must be positive."),
+                param("distance", .Number, "m", "Fixed separation. Must be positive."),
+                param("acceptor", .Number, "1/s", "Acceptor decay rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("donor", .Number, "", "Excited donor fraction."),
+                output("acceptor", .Number, "", "Excited acceptor fraction."),
+                output("transferred", .Number, "", "Cumulative transfer probability."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}"#,
+            run: { a => try run_resonance_transfer(a) },
+        },
     ]
 }
 
@@ -3372,5 +3392,20 @@ priv fn run_fluorescence_quench(a: Args) -> std.json.Value fails { newtonic.Erro
         ("excited", result.excited),
         ("emitted", result.emitted),
         ("lifetime", result.lifetime),
+    ])
+}
+
+priv fn run_resonance_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.resonance_transfer(
+        a.number("lifetime")?,
+        a.number("radius")?,
+        a.number("distance")?,
+        a.number("acceptor")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("donor", result.donor),
+        ("acceptor", result.acceptor),
+        ("transferred", result.transferred),
     ])
 }

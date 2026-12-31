@@ -36,3 +36,41 @@ pub fn fluorescence_quench(radiative: f64, dark: f64, quenching: f64, concentrat
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Distance-dependent excitation transfer.
+@derive(Copy)
+pub struct ResonanceTransferResult {
+    /// Excited donor fraction. (dimensionless)
+    pub donor: f64
+    /// Excited acceptor fraction. (dimensionless)
+    pub acceptor: f64
+    /// Cumulative transfer probability. (dimensionless)
+    pub transferred: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Simulate donor decay and acceptor excitation after an impulsive donor excitation using the sixth-power Förster law.
+/// Inputs in order are lifetime (s), radius (m), distance (m), acceptor (1/s), time (s).
+pub fn resonance_transfer(lifetime: f64, radius: f64, distance: f64, acceptor: f64, time: f64) -> ResonanceTransferResult fails { newtonic.Error } {
+    newtonic.require_positive("lifetime", lifetime)?
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_positive("distance", distance)?
+    newtonic.require_positive("acceptor", acceptor)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = 1.0 / lifetime
+    let transfer = rate * std.f64.pow(radius / distance, 6.0)
+    let state: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -(rate + transfer) * y[0]
+        d[1] = transfer * y[0] - acceptor * y[1]
+        d[2] = transfer * y[0]
+    }?
+    ResonanceTransferResult {
+        donor: newtonic.finite_result("donor", state[0])?,
+        acceptor: newtonic.finite_result("acceptor", state[1])?,
+        transferred: newtonic.finite_result("transferred", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
