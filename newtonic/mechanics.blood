@@ -36,7 +36,7 @@ pub fn projectile(speed: f64, angle: f64, g: f64) -> Flight fails { newtonic.Err
     check_launch(speed, angle, g)?
     let vy = speed * std.f64.sin(angle)
     // A vertical launch can have finite height even when vy squared overflows.
-    let time = newtonic.finite_result("flight time", 2.0 * (vy / g))?
+    let time = newtonic.finite_result("time", 2.0 * (vy / g))?
     let range = newtonic.finite_result("range", horizontal_speed(speed, angle) * time)?
     let apex = newtonic.finite_result("apex", vy * (0.25 * time))?
     Flight { time, range, apex, impact_speed: speed }
