@@ -1722,6 +1722,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mass":1e-26,"length":1e-10,"level":2.0}"#,
             run: { a => try run_rotor_line(a) },
         },
+        Tool {
+            name: "morse_line",
+            doc: "Resolve adjacent bound vibrational levels of a Morse oscillator from its harmonic frequency and well depth.",
+            params: [
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("depth", .Number, "J", "Dissociation energy from the potential minimum. Must be positive."),
+                param("level", .Number, "", "Lower vibrational quantum number. Must be nonnegative."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Absorption frequency."),
+                output("energy", .Number, "J", "Lower energy above the well minimum."),
+                output("anharmonicity", .Number, "", "Dimensionless Morse constant."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}"#,
+            run: { a => try run_morse_line(a) },
+        },
     ]
 }
 
@@ -3103,5 +3119,18 @@ priv fn run_rotor_line(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("constant", result.constant),
         ("frequency", result.frequency),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_morse_line(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.morse_line(
+        a.number("frequency")?,
+        a.number("depth")?,
+        a.number("level")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("energy", result.energy),
+        ("anharmonicity", result.anharmonicity),
     ])
 }

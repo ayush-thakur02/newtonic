@@ -50,3 +50,32 @@ pub fn rotor_line(mass: f64, length: f64, level: f64) -> RotorLineResult fails {
         energy: newtonic.finite_result("energy", newtonic.constants.H * b * level * (level + 1.0))?,
     }
 }
+
+/// Anharmonic Morse vibrational spacings.
+@derive(Copy)
+pub struct MorseLineResult {
+    /// Absorption frequency. (Hz)
+    pub frequency: f64
+    /// Lower energy above the well minimum. (J)
+    pub energy: f64
+    /// Dimensionless Morse constant. (dimensionless)
+    pub anharmonicity: f64
+}
+
+/// Resolve adjacent bound vibrational levels of a Morse oscillator from its harmonic frequency and well depth.
+/// Inputs in order are frequency (Hz), depth (J), level (dimensionless).
+pub fn morse_line(frequency: f64, depth: f64, level: f64) -> MorseLineResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("depth", depth)?
+    newtonic.require_nonnegative("level", level)?
+    if level != std.f64.round(level) { fail newtonic.Error.invalid("level", "must be an integer") }
+    let quantum = newtonic.constants.H * frequency
+    let x = 0.25 * quantum / depth
+    if 2.0 * x * (level + 1.5) >= 1.0 { fail newtonic.Error.invalid("level", "upper state must be bound") }
+    let n = level + 0.5
+    MorseLineResult {
+        frequency: newtonic.finite_result("frequency", frequency * (1.0 - 2.0 * x * (level + 1.0)))?,
+        energy: newtonic.finite_result("energy", quantum * n * (1.0 - x * n))?,
+        anharmonicity: newtonic.finite_result("anharmonicity", x)?,
+    }
+}

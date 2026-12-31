@@ -124,6 +124,7 @@ The kinetic tests include exactly solvable limits. These checks do not establish
 for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `spectroscopy.bond_vibration` | a spring with angular frequency 2e14 radians per second | 1e-7 or exact |
 | `spectroscopy.rotor_line` | the J equals two angular momentum eigenvalue | 1e-7 or exact |
+| `spectroscopy.morse_line` | a well ten harmonic quanta deep | 1e-7 or exact |
 
 ## Adaptive simulations
 

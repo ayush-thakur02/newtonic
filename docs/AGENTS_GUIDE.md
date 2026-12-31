@@ -258,3 +258,4 @@ limits and shorten the time interval before retrying.
 | --- | --- | --- |
 | `bond_vibration` | `{"mass":1e-26,"stiffness":400.0}` | Isolated harmonic bond with no mode mixing |
 | `rotor_line` | `{"mass":1e-26,"length":1e-10,"level":2.0}` | Rigid rotor, line positions only |
+| `morse_line` | `{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}` | Single Morse coordinate below dissociation |
