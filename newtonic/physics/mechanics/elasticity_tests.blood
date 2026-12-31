@@ -56,3 +56,14 @@ test "elastic_speeds agrees with equal Lamé parameters at Poisson ratio one qua
 test "elastic_speeds rejects invalid inputs" {
     assert (try elastic_speeds(1.0, 0.5, 1.0)).is_err()
 }
+
+test "elastic_inversion agrees with a two-to-one speed ratio" {
+    let r = elastic_inversion(1000.0, 2000.0, 1000.0)?
+    assert newtonic.testing.close(r.poisson, 1.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.shear, 1e9, 1e-7)
+    assert newtonic.testing.close(r.bulk, 8e9 / 3.0, 1e-7)
+}
+
+test "elastic_inversion rejects invalid inputs" {
+    assert (try elastic_inversion(1.0, 1.0, 1.0)).is_err()
+}

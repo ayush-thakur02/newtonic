@@ -163,6 +163,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `relativity.gravitational_redshift` | coincident static observers | 1e-7 or exact |
 | `fluids.shock_inversion` | the Mach two jump in air | 1e-7 or exact |
 | `circuits.resonance_design` | resonant reactance cancellation | 1e-7 or exact |
+| `elasticity.elastic_inversion` | a two-to-one speed ratio | 1e-7 or exact |
 
 ## Adaptive simulations
 

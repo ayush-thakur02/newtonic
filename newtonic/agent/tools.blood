@@ -2206,6 +2206,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"frequency":100.0,"quality":5.0,"resistance":10.0}"#,
             run: { a => try run_resonance_design(a) },
         },
+        Tool {
+            name: "elastic_inversion",
+            doc: "Infer isotropic shear and bulk moduli and Poisson ratio from measured wave velocities.",
+            params: [
+                param("density", .Number, "kg/m^3", "Mass density. Must be positive."),
+                param("longitudinal", .Number, "m/s", "Compression speed. Must be positive."),
+                param("transverse", .Number, "m/s", "Shear speed. Must be positive."),
+            ],
+            outputs: [
+                output("shear", .Number, "Pa", "Shear modulus."),
+                output("bulk", .Number, "Pa", "Bulk modulus."),
+                output("poisson", .Number, "", "Poisson ratio."),
+            ],
+            example: r#"{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}"#,
+            run: { a => try run_elastic_inversion(a) },
+        },
     ]
 }
 
@@ -3967,5 +3983,18 @@ priv fn run_resonance_design(a: Args) -> std.json.Value fails { newtonic.Error }
         ("inductance", result.inductance),
         ("capacitance", result.capacitance),
         ("bandwidth", result.bandwidth),
+    ])
+}
+
+priv fn run_elastic_inversion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.elastic_inversion(
+        a.number("density")?,
+        a.number("longitudinal")?,
+        a.number("transverse")?,
+    )?
+    record([
+        ("shear", result.shear),
+        ("bulk", result.bulk),
+        ("poisson", result.poisson),
     ])
 }

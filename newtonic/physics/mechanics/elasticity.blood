@@ -154,3 +154,31 @@ pub fn elastic_speeds(young: f64, poisson: f64, density: f64) -> ElasticSpeedsRe
         transverse: newtonic.finite_result("transverse", transverse)?,
     }
 }
+
+/// Elastic moduli from wave speeds.
+@derive(Copy)
+pub struct ElasticInversionResult {
+    /// Shear modulus. (Pa)
+    pub shear: f64
+    /// Bulk modulus. (Pa)
+    pub bulk: f64
+    /// Poisson ratio. (dimensionless)
+    pub poisson: f64
+}
+
+/// Infer isotropic shear and bulk moduli and Poisson ratio from measured wave velocities.
+/// Inputs in order are density (kg/m^3), longitudinal (m/s), transverse (m/s).
+pub fn elastic_inversion(density: f64, longitudinal: f64, transverse: f64) -> ElasticInversionResult fails { newtonic.Error } {
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("longitudinal", longitudinal)?
+    newtonic.require_positive("transverse", transverse)?
+    let ratio = longitudinal / transverse
+    let q = ratio * ratio
+    if q <= 4.0 / 3.0 { fail newtonic.Error.invalid("longitudinal", "speeds imply nonpositive bulk modulus") }
+    let g = density * transverse * transverse
+    ElasticInversionResult {
+        shear: newtonic.finite_result("shear", g)?,
+        bulk: newtonic.finite_result("bulk", g * (q - 4.0 / 3.0))?,
+        poisson: newtonic.finite_result("poisson", 0.5 - 0.5 / (q - 1.0))?,
+    }
+}

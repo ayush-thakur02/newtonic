@@ -321,3 +321,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `gravitational_redshift` | `{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}` | Schwarzschild exterior, stationary observers |
 | `shock_inversion` | `{"ratio":4.5,"gamma":1.4}` | Ideal gas, stationary normal shock |
 | `resonance_design` | `{"frequency":100.0,"quality":5.0,"resistance":10.0}` | Ideal lumped components |
+| `elastic_inversion` | `{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}` | Homogeneous isotropic elastic solid |

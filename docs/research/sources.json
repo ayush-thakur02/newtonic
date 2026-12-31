@@ -2041,5 +2041,24 @@
       "doi": "10.1119/1.5145472",
       "url": "https://doi.org/10.1119/1.5145472"
     }
+  },
+  "elastic_inversion": {
+    "role": "model",
+    "paper": {
+      "title": "Extracting static elastic moduli of rock through elastic wave velocities",
+      "authors": [
+        "Yuliang Zhang",
+        "Yiming Gu",
+        "Hongtu Zhou",
+        "Lining Yang"
+      ],
+      "year": 2023,
+      "journal": "Acta Geophysica",
+      "volume": "72",
+      "issue": "2",
+      "page": "915-931",
+      "doi": "10.1007/s11600-023-01139-9",
+      "url": "https://doi.org/10.1007/s11600-023-01139-9"
+    }
   }
 }
