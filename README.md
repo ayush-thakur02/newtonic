@@ -5,11 +5,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-73_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-74_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 73 tools](#the-73-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 74 tools](#the-74-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -21,7 +21,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics and photon phys
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 73 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 74 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -134,10 +134,10 @@ after two seconds. The [four snapshots](examples/plans/rabi_cycle.json) start fr
 initial state. The [heat exchange plan](examples/plans/heat_exchange.json) instead passes the
 two final temperatures into a second solve and compares it with one uninterrupted run.
 
-The 20 tools in the last four rows return the state at the requested time and a `steps` count.
+The tools from nonlinear motion through heat and mass transport return the state at the requested time and a `steps` count.
 See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for limits and examples.
 
-## The 73 tools
+## The 74 tools
 
 | Area | Tools |
 | --- | --- |
@@ -158,6 +158,7 @@ See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for lim
 | Quantum dynamics | `rabi_motion` `bloch_decay` `avoided_crossing` `cavity_exchange` `lambda_transfer` |
 | Orbital dynamics | `hill_motion` `tidal_libration` `orbital_drag` `oblate_orbit` `pulsar_spin` |
 | Heat and mass transport | `thermal_exchange` `radiative_cooling` `thermal_wave` `tracer_mode` `brownian_spread` |
+| Chemical equilibria | `acid_balance` |
 
 ## As a library
 

@@ -1,0 +1,11 @@
+namespace newtonic.equilibria
+
+test "acid_balance agrees with charge balance and the mass action quotient" {
+    let r = acid_balance(1.0, 0.01, 1e-08)?
+    assert newtonic.testing.close(r.hydrogen, r.anion + r.hydroxide, 1e-7)
+    assert newtonic.testing.close(r.hydrogen * r.anion / (1.0 - r.anion), 0.01, 1e-7)
+}
+
+test "acid_balance rejects invalid inputs" {
+    assert (try acid_balance(-1.0, 0.01, 1e-08)).is_err()
+}

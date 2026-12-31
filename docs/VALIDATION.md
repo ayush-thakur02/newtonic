@@ -90,10 +90,11 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.thermal_wave` | the critically damped repeated root | 1e-7 or exact |
 | `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
 | `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
+| `equilibria.acid_balance` | charge balance and the mass action quotient | 1e-7 or exact |
 
 ## Adaptive simulations
 
-The last twenty rows use the existing Dormand–Prince integrator with local relative tolerance
+The time-domain models from nonlinear motion through transport use the existing Dormand–Prince integrator with local relative tolerance
 1e-10 and absolute tolerance 1e-13. The tests use relative error for nonzero targets and absolute
 error at zero. Local tolerances do not guarantee global accuracy. Energy and norm checks can
 detect drift but cannot establish phase accuracy. Long chaotic trajectories may diverge even

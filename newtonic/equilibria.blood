@@ -1,0 +1,39 @@
+/// Chemical equilibria in SI units.
+namespace newtonic.equilibria
+
+/// Weak acid charge balance with water ionization.
+@derive(Copy)
+pub struct AcidBalanceResult {
+    /// Negative decimal log of hydrogen concentration relative to 1 mol/L. (dimensionless)
+    pub ph: f64
+    /// Hydrogen ion concentration. (mol/m^3)
+    pub hydrogen: f64
+    /// Conjugate base concentration. (mol/m^3)
+    pub anion: f64
+    /// Hydroxide concentration. (mol/m^3)
+    pub hydroxide: f64
+}
+
+/// Solve electroneutrality for a monoprotic acid in pure water, including self-ionization.
+/// Inputs in order are total (mol/m^3), ka (mol/m^3), kw (mol^2/m^6).
+pub fn acid_balance(total: f64, ka: f64, kw: f64) -> AcidBalanceResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_positive("ka", ka)?
+    newtonic.require_positive("kw", kw)?
+    // h lies between neutral water and complete dissociation plus neutral water.
+    // Bisect log h to keep the bracket useful across many orders of magnitude.
+    let low = 0.5 * std.f64.ln(kw)
+    let high = std.f64.ln(std.f64.sqrt(kw) + total)
+    for _ in 0..64 {
+        let mid = 0.5 * (low + high)
+        let trial = std.f64.exp(mid)
+        if trial > kw / trial + total / (1.0 + trial / ka) { high = mid } else { low = mid }
+    }
+    let h = std.f64.exp(0.5 * (low + high))
+    AcidBalanceResult {
+        ph: newtonic.finite_result("ph", (std.f64.ln(1000.0) - std.f64.ln(h)) / std.f64.ln(10.0))?,
+        hydrogen: newtonic.finite_result("hydrogen", h)?,
+        anion: newtonic.finite_result("anion", total / (1.0 + h / ka))?,
+        hydroxide: newtonic.finite_result("hydroxide", kw / h)?,
+    }
+}

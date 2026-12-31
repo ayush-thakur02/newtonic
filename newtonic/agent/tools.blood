@@ -1328,6 +1328,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"diffusivity":0.5,"relaxation":1.0,"time":1.0}"#,
             run: { a => try run_brownian_spread(a) },
         },
+        Tool {
+            name: "acid_balance",
+            doc: "Solve electroneutrality for a monoprotic acid in pure water, including self-ionization.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ka", .Number, "mol/m^3", "Acid dissociation constant. Must be positive."),
+                param("kw", .Number, "mol^2/m^6", "Water ion product. Must be positive."),
+            ],
+            outputs: [
+                output("ph", .Number, "", "Negative decimal log of hydrogen concentration relative to 1 mol/L."),
+                output("hydrogen", .Number, "mol/m^3", "Hydrogen ion concentration."),
+                output("anion", .Number, "mol/m^3", "Conjugate base concentration."),
+                output("hydroxide", .Number, "mol/m^3", "Hydroxide concentration."),
+            ],
+            example: r#"{"total":1.0,"ka":0.01,"kw":1e-08}"#,
+            run: { a => try run_acid_balance(a) },
+        },
     ]
 }
 
@@ -2401,5 +2418,19 @@ priv fn run_brownian_spread(a: Args) -> std.json.Value fails { newtonic.Error } 
     simulation_record(result.steps, [
         ("variance", result.variance),
         ("covariance", result.covariance),
+    ])
+}
+
+priv fn run_acid_balance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.acid_balance(
+        a.number("total")?,
+        a.number("ka")?,
+        a.number("kw")?,
+    )?
+    record([
+        ("ph", result.ph),
+        ("hydrogen", result.hydrogen),
+        ("anion", result.anion),
+        ("hydroxide", result.hydroxide),
     ])
 }
