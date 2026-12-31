@@ -1,0 +1,37 @@
+/// Surface and electrochemical dynamics in SI units.
+namespace newtonic.interfaces
+
+/// Competitive adsorption on shared sites.
+@derive(Copy)
+pub struct CompetitiveAdsorptionResult {
+    /// Fraction occupied by A. (dimensionless)
+    pub first: f64
+    /// Fraction occupied by B. (dimensionless)
+    pub second: f64
+    /// Fraction of free sites. (dimensionless)
+    pub vacant: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Fill a clean surface from two fixed reservoirs whose adsorbates compete for identical sites.
+/// Inputs in order are first (1/s), second (1/s), loss_a (1/s), loss_b (1/s), time (s).
+pub fn competitive_adsorption(first: f64, second: f64, loss_a: f64, loss_b: f64, time: f64) -> CompetitiveAdsorptionResult fails { newtonic.Error } {
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_nonnegative("loss_a", loss_a)?
+    newtonic.require_nonnegative("loss_b", loss_b)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = first * (1.0 - y[0] - y[1]) - loss_a * y[0]
+        d[1] = second * (1.0 - y[0] - y[1]) - loss_b * y[1]
+    }?
+    CompetitiveAdsorptionResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        vacant: newtonic.finite_result("vacant", 1.0 - state[0] - state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

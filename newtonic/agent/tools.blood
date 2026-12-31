@@ -1593,6 +1593,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"forward":1.0,"reverse":0.5,"thermal":0.5,"time":1.0}"#,
             run: { a => try run_photoisomerization(a) },
         },
+        Tool {
+            name: "competitive_adsorption",
+            doc: "Fill a clean surface from two fixed reservoirs whose adsorbates compete for identical sites.",
+            params: [
+                param("first", .Number, "1/s", "Arrival rate of A. Must be positive."),
+                param("second", .Number, "1/s", "Arrival rate of B. Must be positive."),
+                param("loss_a", .Number, "1/s", "Desorption rate of A. Must be nonnegative."),
+                param("loss_b", .Number, "1/s", "Desorption rate of B. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "", "Fraction occupied by A."),
+                output("second", .Number, "", "Fraction occupied by B."),
+                output("vacant", .Number, "", "Fraction of free sites."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}"#,
+            run: { a => try run_competitive_adsorption(a) },
+        },
     ]
 }
 
@@ -2876,5 +2896,20 @@ priv fn run_photoisomerization(a: Args) -> std.json.Value fails { newtonic.Error
         ("original", result.original),
         ("switched", result.switched),
         ("stationary", result.stationary),
+    ])
+}
+
+priv fn run_competitive_adsorption(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.competitive_adsorption(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("loss_a")?,
+        a.number("loss_b")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("vacant", result.vacant),
     ])
 }

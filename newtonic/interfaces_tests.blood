@@ -1,0 +1,11 @@
+namespace newtonic.interfaces
+
+test "competitive_adsorption agrees with equal-loss Langmuir relaxation and arrival selectivity" {
+    let r = competitive_adsorption(1.0, 2.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.second, 2.0 * r.first, 1e-7)
+    assert newtonic.testing.close(r.vacant, 0.25 + 0.75 * std.f64.exp(-4.0), 1e-7)
+}
+
+test "competitive_adsorption rejects invalid inputs" {
+    assert (try competitive_adsorption(1.0, 2.0, 1.0, 1.0, -1.0)).is_err()
+}

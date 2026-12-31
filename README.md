@@ -5,11 +5,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-88_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-89_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 88 tools](#the-88-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 89 tools](#the-89-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -21,7 +21,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics and photon phys
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 88 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 89 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -137,7 +137,7 @@ two final temperatures into a second solve and compares it with one uninterrupte
 The tools from nonlinear motion through heat and mass transport return the state at the requested time and a `steps` count.
 See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for limits and examples.
 
-## The 88 tools
+## The 89 tools
 
 | Area | Tools |
 | --- | --- |
@@ -161,6 +161,7 @@ See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for lim
 | Chemical equilibria | `acid_balance` `diprotic_speciation` `pair_association` `salt_precipitation` `binary_flash` |
 | Chemical thermodynamics | `reaction_free_energy` `transition_rate` `regular_solution` `vapor_curve` `redox_potential` |
 | Reaction dynamics | `reversible_dimer` `reaction_cascade` `temperature_ramp` `mixed_reactor` `photoisomerization` |
+| Surface and electrochemical dynamics | `competitive_adsorption` |
 
 ## As a library
 

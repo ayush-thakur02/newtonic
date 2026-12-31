@@ -223,3 +223,9 @@ limits and shorten the time interval before retrying.
 | `temperature_ramp` | `{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}` | Prescribed heating without reaction heat feedback |
 | `mixed_reactor` | `{"feed":2.0,"residence":1.0,"forward":1.0,"reverse":0.5,"time":1.0}` | Ideal mixing and equal inlet and outlet flow |
 | `photoisomerization` | `{"initial":1.0,"forward":1.0,"reverse":0.5,"thermal":0.5,"time":1.0}` | Uniform illumination, effective first-order rates |
+
+## Surface and electrochemical dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `competitive_adsorption` | `{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}` | Single layer, no lateral interactions |
