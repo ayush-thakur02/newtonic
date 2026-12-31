@@ -192,3 +192,13 @@ test "bad slabs and momenta the grid cannot carry are refused" {
     let w = Well { potential: Vec.filled<f64>(100, 0.0), dx: 1e-11, mass: ME }
     assert (try Packet.gaussian(w, 5e-10, 1e-10, 3.2 * HBAR / 1e-11)).is_err()
 }
+
+test "box_transition agrees with an electron in a one nanometre well" {
+    let r = box_transition(9.1093837139e-31, 1e-09)?
+    assert newtonic.testing.close(r.ground / newtonic.constants.EV, 0.376030162, 1e-7)
+    assert newtonic.testing.close(r.gap, 3.0 * r.ground, 1e-7)
+}
+
+test "box_transition rejects invalid inputs" {
+    assert (try box_transition(-1.0, 1e-09)).is_err()
+}

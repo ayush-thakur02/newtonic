@@ -2144,6 +2144,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"first":1.0,"second":2.0}"#,
             run: { a => try run_intermediate_peak(a) },
         },
+        Tool {
+            name: "box_transition",
+            doc: "Calculate the first two levels and excitation energy in a one-dimensional box.",
+            params: [
+                param("mass", .Number, "kg", "Particle mass. Must be positive."),
+                param("width", .Number, "m", "Box width. Must be positive."),
+            ],
+            outputs: [
+                output("ground", .Number, "J", "Ground energy."),
+                output("excited", .Number, "J", "Second level."),
+                output("gap", .Number, "J", "Transition energy."),
+            ],
+            example: r#"{"mass":9.1093837139e-31,"width":1e-09}"#,
+            run: { a => try run_box_transition(a) },
+        },
     ]
 }
 
@@ -3855,5 +3870,17 @@ priv fn run_intermediate_peak(a: Args) -> std.json.Value fails { newtonic.Error 
     record([
         ("time", result.time),
         ("concentration", result.concentration),
+    ])
+}
+
+priv fn run_box_transition(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.quantum.box_transition(
+        a.number("mass")?,
+        a.number("width")?,
+    )?
+    record([
+        ("ground", result.ground),
+        ("excited", result.excited),
+        ("gap", result.gap),
     ])
 }

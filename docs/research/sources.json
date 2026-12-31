@@ -1977,5 +1977,21 @@
       "doi": "10.1016/0009-2509(64)85046-6",
       "url": "https://doi.org/10.1016/0009-2509(64)85046-6"
     }
+  },
+  "box_transition": {
+    "role": "model",
+    "paper": {
+      "title": "Quantisierung als Eigenwertproblem",
+      "authors": [
+        "E. Schrödinger"
+      ],
+      "year": 1926,
+      "journal": "Annalen der Physik",
+      "volume": "384",
+      "issue": "4",
+      "page": "361-376",
+      "doi": "10.1002/andp.19263840404",
+      "url": "https://doi.org/10.1002/andp.19263840404"
+    }
   }
 }

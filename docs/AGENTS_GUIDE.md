@@ -317,3 +317,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `blackbody_peak` | `{"temperature":1000.0}` | Ideal blackbody in vacuum |
 | `quarter_wave` | `{"incident":1.0,"substrate":4.0,"wavelength":8e-07}` | Lossless isotropic media |
 | `intermediate_peak` | `{"initial":1.0,"first":1.0,"second":2.0}` | Initially pure A, irreversible steps |
+| `box_transition` | `{"mass":9.1093837139e-31,"width":1e-09}` | Infinite barriers and nonrelativistic particle |

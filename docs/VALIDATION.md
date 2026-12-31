@@ -159,6 +159,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `thermo.blackbody_peak` | Wien displacement and integrated flux at 1000 K | 1e-7 or exact |
 | `optics.quarter_wave` | destructive interference at the design wavelength | 1e-7 or exact |
 | `kinetics.intermediate_peak` | the difference of two exponentials | 1e-7 or exact |
+| `quantum.box_transition` | an electron in a one nanometre well | 1e-7 or exact |
 
 ## Adaptive simulations
 

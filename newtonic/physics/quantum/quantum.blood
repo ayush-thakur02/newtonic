@@ -315,3 +315,28 @@ pub fn Packet.position(p: Packet) -> (f64, f64) {
     let mean = first / sum
     (mean, std.f64.sqrt(std.f64.max(0.0, second / sum - mean * mean)))
 }
+
+/// Infinite well transition energies.
+@derive(Copy)
+pub struct BoxTransitionResult {
+    /// Ground energy. (J)
+    pub ground: f64
+    /// Second level. (J)
+    pub excited: f64
+    /// Transition energy. (J)
+    pub gap: f64
+}
+
+/// Calculate the first two levels and excitation energy in a one-dimensional box.
+/// Inputs in order are mass (kg), width (m).
+pub fn box_transition(mass: f64, width: f64) -> BoxTransitionResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("width", width)?
+    let momentum = 0.5 * newtonic.constants.H / width
+    let e = 0.5 * momentum / mass * momentum
+    BoxTransitionResult {
+        ground: newtonic.finite_result("ground", e)?,
+        excited: newtonic.finite_result("excited", 4.0 * e)?,
+        gap: newtonic.finite_result("gap", 3.0 * e)?,
+    }
+}
