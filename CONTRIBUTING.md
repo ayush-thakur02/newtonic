@@ -71,4 +71,4 @@ SHA-256 checksum to the release. Check the versioned README links and installati
 Add the paper's Crossref metadata and scope to `docs/research/sources.json`. Link the original
 publication by DOI. Use `model`, `method` or `related study` to describe its role. Run
 `python3 scripts/references.py` and commit both outputs. Verify with
-`python3 scripts/references.py --check` and `blood test`. Keep validation tests independent.
+`python3 scripts/references.py --check` and `blood test`. The starter builder also checks each citation against the index. Keep validation tests independent.

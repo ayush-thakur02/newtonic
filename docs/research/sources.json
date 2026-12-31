@@ -81,19 +81,20 @@
     }
   },
   "charged_particle": {
-    "role": "model",
+    "role": "method",
     "paper": {
-      "title": "Motion of a Charged Particle in a Uniform Magnetic Field",
+      "title": "An analytic Boris pusher for plasma simulation",
       "authors": [
-        "J. J. KLEIN"
+        "Viktor K. Decyk",
+        "Warren B. Mori",
+        "Fei Li"
       ],
-      "year": 1968,
-      "journal": "Reviews of Modern Physics",
-      "volume": "40",
-      "issue": "3",
-      "page": "523-530",
-      "doi": "10.1103/revmodphys.40.523",
-      "url": "https://doi.org/10.1103/revmodphys.40.523"
+      "year": 2023,
+      "journal": "Computer Physics Communications",
+      "volume": "282",
+      "page": "108559",
+      "doi": "10.1016/j.cpc.2022.108559",
+      "url": "https://doi.org/10.1016/j.cpc.2022.108559"
     }
   },
   "orbit_elements": {
@@ -163,20 +164,19 @@
     }
   },
   "simulate_balls": {
-    "role": "related study",
+    "role": "method",
     "paper": {
-      "title": "Phase Transition for a Hard Sphere System",
+      "title": "Event-driven hard-particle molecular dynamics using bulk-synchronous parallelism",
       "authors": [
-        "B. J. Alder",
-        "T. E. Wainwright"
+        "Mauricio Marín"
       ],
-      "year": 1957,
-      "journal": "The Journal of Chemical Physics",
-      "volume": "27",
-      "issue": "5",
-      "page": "1208-1209",
-      "doi": "10.1063/1.1743957",
-      "url": "https://doi.org/10.1063/1.1743957"
+      "year": 1997,
+      "journal": "Computer Physics Communications",
+      "volume": "102",
+      "issue": "1-3",
+      "page": "81-96",
+      "doi": "10.1016/s0010-4655(97)00011-8",
+      "url": "https://doi.org/10.1016/s0010-4655(97)00011-8"
     }
   },
   "simulate_solids": {
@@ -428,7 +428,7 @@
     }
   },
   "tunnelling": {
-    "role": "model",
+    "role": "related study",
     "paper": {
       "title": "Resonant tunneling condition and transmission coefficient in a symmetrical one-dimensional rectangular double-barrier system",
       "authors": [
@@ -711,18 +711,17 @@
   "plane_sound": {
     "role": "related study",
     "paper": {
-      "title": "Spherical sound-waves of finite amplitude",
+      "title": "On the relationship between sound intensity, pressure, particle velocity, and measurement accuracy",
       "authors": [
-        "N W McLachlan",
-        "A L Meyers"
+        "J. Pope"
       ],
-      "year": 1935,
-      "journal": "Proceedings of the Physical Society",
-      "volume": "47",
-      "issue": "4",
-      "page": "644-656",
-      "doi": "10.1088/0959-5309/47/4/309",
-      "url": "https://doi.org/10.1088/0959-5309/47/4/309"
+      "year": 1988,
+      "journal": "The Journal of the Acoustical Society of America",
+      "volume": "84",
+      "issue": "S1",
+      "page": "S33-S33",
+      "doi": "10.1121/1.2026272",
+      "url": "https://doi.org/10.1121/1.2026272"
     }
   },
   "sound_interface": {
@@ -1177,7 +1176,7 @@
     }
   },
   "tracer_mode": {
-    "role": "model",
+    "role": "related study",
     "paper": {
       "title": "Analytical Solution of the Advection-Diffusion Equation with Reaction and Spatially Dependent Coefficient forExponentially Decay Source Injection",
       "authors": [
@@ -1473,7 +1472,7 @@
     }
   },
   "dissociative_uptake": {
-    "role": "model",
+    "role": "related study",
     "paper": {
       "title": "Predicting the kinetics of the dissociative adsorption of homonuclear molecules on metal surfaces in gas phase and solution II. Numerical calculations of the molecular oxygen dissociative adsorption on the Pd(1 1 1) surface",
       "authors": [
@@ -1708,20 +1707,19 @@
     }
   },
   "fluorescence_quench": {
-    "role": "model",
+    "role": "related study",
     "paper": {
-      "title": "Decay of Fluorescence",
+      "title": "Reversible fluorescence quenching: Generalized Stern–Volmer equations on the basis of self-consistent quenching constant relations",
       "authors": [
-        "O. Stern",
-        "M. Volmer"
+        "Wolfgang Naumann"
       ],
-      "year": 1919,
-      "journal": "Journal of the Röntgen Society",
-      "volume": "15",
-      "issue": "61",
-      "page": "133-133",
-      "doi": "10.1259/jrs.1919.0087",
-      "url": "https://doi.org/10.1259/jrs.1919.0087"
+      "year": 2000,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "112",
+      "issue": "16",
+      "page": "7152-7157",
+      "doi": "10.1063/1.481325",
+      "url": "https://doi.org/10.1063/1.481325"
     }
   },
   "resonance_transfer": {
@@ -1881,7 +1879,7 @@
     }
   },
   "cyclotron": {
-    "role": "model",
+    "role": "related study",
     "paper": {
       "title": "Motion of a Charged Particle in a Uniform Magnetic Field",
       "authors": [
@@ -1913,7 +1911,7 @@
     }
   },
   "normal_impact": {
-    "role": "model",
+    "role": "related study",
     "paper": {
       "title": "Restitution Coefficient in a Collision between Two Spheres",
       "authors": [

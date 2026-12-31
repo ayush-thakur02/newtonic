@@ -32,9 +32,22 @@ test "plan reads a file" {
 
 test "the MCP catalog builds and answers calls, plans and mistakes" {
     let c = catalog()?
-    assert c.tools().len() == newtonic.agent.tools().len() + 1
+    assert c.tools().len() == newtonic.agent.tools().len() + 2
     assert !answer_tool("carnot", r#"{"hot":500,"cold":300}"#).is_error()
     assert answer_tool("carnot", "{}").is_error()
     assert answer_tool("nope", "{}").is_error()
     assert !answer_tool("run_plan", r#"{"steps":[{"id":"e","tool":"carnot","args":{"hot":500,"cold":300}}]}"#).is_error()
+}
+
+test "cite returns publication data without running a scientific calculation" {
+    provide { std.sys.MemFs } {
+        let result = cli(["cite", "rabi_motion"])?
+        assert result.0 == 0
+        assert result.1.contains("10.1103/physrev.51.652")
+        assert !result.1.contains("input_schema")
+        assert (cli(["cite", "unknown"])?).0 == 1
+    }
+    assert !answer_tool("cite", r#"{"tool":"rabi_motion"}"#).is_error()
+    assert answer_tool("cite", r#"{"tool":"unknown"}"#).is_error()
+    assert answer_tool("cite", r#"{"tool":"rabi_motion","extra":true}"#).is_error()
 }

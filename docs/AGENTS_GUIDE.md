@@ -14,8 +14,15 @@ Three ways in, all over the same tools.
 }
 ```
 
-Each physics tool has an input schema with units, an output schema and an example in its description.
+Each scientific tool has an input schema with units, an output schema and an example in its description.
 Results come back as structured content and as text. `run_plan` runs several tools in one call.
+
+## Publication lookup
+
+Send `{"tool":"rabi_motion"}` to the MCP tool `cite`, or run `newtonic cite rabi_motion`.
+The response is the paper record alone. No numerical inputs, model execution or network
+access are required. The [index](research/README.md) explains how each paper relates to
+the model. Use the DOI URL to consult the publisher. No paper text is bundled.
 
 ## Command line
 
@@ -311,6 +318,11 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `chain_scission` | `{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}` | No recombination or loss of fragments |
 | `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |
 | `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |
+
+## Additional examples across all 25 categories
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
 | `cyclotron` | `{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}` | Nonrelativistic motion perpendicular to the field |
 | `orbit_transfer` | `{"mu":1.0,"start":1.0,"finish":3.0}` | Coplanar two-body transfer, instantaneous burns |
 | `normal_impact` | `{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}` | Constant normal restitution, no friction |

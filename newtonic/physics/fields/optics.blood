@@ -231,10 +231,13 @@ pub fn quarter_wave(incident: f64, substrate: f64, wavelength: f64) -> QuarterWa
     newtonic.require_positive("wavelength", wavelength)?
     let index = std.f64.sqrt(incident) * std.f64.sqrt(substrate)
     let thickness = wavelength / (4.0 * index)
-    let result = film_reflection(incident, [Film { index, thickness }], substrate, wavelength, 0.0)?
+    // At a quarter wave the input admittance is index² / substrate.
+    // Normalize by incident before squaring to avoid overflow at high contrast.
+    let relative = (index / std.f64.sqrt(substrate)) / std.f64.sqrt(incident)
+    let amplitude = (1.0 - relative * relative) / (1.0 + relative * relative)
     QuarterWaveResult {
         index: newtonic.finite_result("index", index)?,
         thickness: newtonic.finite_result("thickness", thickness)?,
-        reflectance: newtonic.finite_result("reflectance", result.s)?,
+        reflectance: newtonic.finite_result("reflectance", amplitude * amplitude)?,
     }
 }

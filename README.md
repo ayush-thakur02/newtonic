@@ -89,10 +89,13 @@ and open `START.md`. Browse the [plan index](examples/README.md) for expected re
 
 ### Build from source
 
+Use the default branch for current tools. For the exact published code, add
+`--branch v0.2.0` to the clone command.
+
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/ayush-thakur02/newtonic-blood && cd newtonic-blood
+git clone --depth 1 https://github.com/ayush-thakur02/newtonic-blood && cd newtonic-blood
 blood pkg fetch
 blood build newtonic_cli.main -o dist/newtonic
 ```
@@ -210,11 +213,14 @@ predicts a Stokes line at 563.85 nm and an anti-Stokes line at 503.56 nm.
 
 ## Research papers
 
-Use `dist/newtonic cite rabi_motion` to retrieve just the authors, title, journal, publication
+Retrieve just the authors, title, journal, publication
 details and DOI. The command works offline. Open the DOI link for the publisher's record.
 Browse the [tool-by-tool bibliography](docs/research/README.md) or download
 [the JSON index](docs/research/sources.json). Each entry distinguishes model, method and
 related research. See [validation](docs/VALIDATION.md) for the checks performed on the code.
+
+For an MCP client, call `cite` with `{"tool":"rabi_motion"}`. For a terminal, run
+`dist/newtonic cite rabi_motion`. Both return the same JSON without a simulation.
 
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.

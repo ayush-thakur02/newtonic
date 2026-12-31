@@ -197,3 +197,11 @@ test "quarter_wave agrees with destructive interference at the design wavelength
 test "quarter_wave rejects invalid inputs" {
     assert (try quarter_wave(-1.0, 4.0, 8e-07)).is_err()
 }
+
+test "quarter wave designs agree with a separate film calculation at ordinary indices" {
+    let design = quarter_wave(1.0, 1.52, 550e-9)?
+    let layer = Film { index: design.index, thickness: design.thickness }
+    let measured = film_reflection(1.0, [layer], 1.52, 550e-9, 0.0)?
+    assert measured.s < 1e-25
+    assert quarter_wave(1e300, 1.0, 550e-9)?.reflectance < 1e-25
+}
