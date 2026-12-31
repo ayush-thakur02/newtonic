@@ -30,3 +30,13 @@ test "temperature_ramp agrees with the isothermal first-order limit" {
 test "temperature_ramp rejects invalid inputs" {
     assert (try temperature_ramp(1.0, 300.0, 10.0, 40000.0, 0.5, -1.0)).is_err()
 }
+
+test "mixed_reactor agrees with the dilution balance and irreversible startup curve" {
+    let r = mixed_reactor(2.0, 1.0, 1.0, 0.0, 1.0)?
+    assert newtonic.testing.close(r.reactant + r.product, 2.0 * (1.0 - std.f64.exp(-1.0)), 1e-7)
+    assert newtonic.testing.close(r.reactant, 1.0 - std.f64.exp(-2.0), 1e-7)
+}
+
+test "mixed_reactor rejects invalid inputs" {
+    assert (try mixed_reactor(2.0, 1.0, 1.0, 0.5, -1.0)).is_err()
+}

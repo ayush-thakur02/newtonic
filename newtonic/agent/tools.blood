@@ -1554,6 +1554,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}"#,
             run: { a => try run_temperature_ramp(a) },
         },
+        Tool {
+            name: "mixed_reactor",
+            doc: "Simulate an initially solvent-filled constant-volume vessel with feed A and reversible conversion to B.",
+            params: [
+                param("feed", .Number, "mol/m^3", "Inlet A concentration. Must be positive."),
+                param("residence", .Number, "s", "Mean residence time. Must be positive."),
+                param("forward", .Number, "1/s", "Forward rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("reactant", .Number, "mol/m^3", "Outlet A."),
+                output("product", .Number, "mol/m^3", "Outlet B."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"feed":2.0,"residence":1.0,"forward":1.0,"reverse":0.5,"time":1.0}"#,
+            run: { a => try run_mixed_reactor(a) },
+        },
     ]
 }
 
@@ -2808,5 +2827,19 @@ priv fn run_temperature_ramp(a: Args) -> std.json.Value fails { newtonic.Error }
         ("remaining", result.remaining),
         ("temperature", result.temperature),
         ("converted", result.converted),
+    ])
+}
+
+priv fn run_mixed_reactor(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.mixed_reactor(
+        a.number("feed")?,
+        a.number("residence")?,
+        a.number("forward")?,
+        a.number("reverse")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("reactant", result.reactant),
+        ("product", result.product),
     ])
 }

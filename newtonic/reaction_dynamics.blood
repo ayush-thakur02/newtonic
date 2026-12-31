@@ -107,3 +107,35 @@ pub fn temperature_ramp(initial: f64, temperature: f64, ramp: f64, activation: f
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Continuous stirred reactor startup.
+@derive(Copy)
+pub struct MixedReactorResult {
+    /// Outlet A. (mol/m^3)
+    pub reactant: f64
+    /// Outlet B. (mol/m^3)
+    pub product: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Simulate an initially solvent-filled constant-volume vessel with feed A and reversible conversion to B.
+/// Inputs in order are feed (mol/m^3), residence (s), forward (1/s), reverse (1/s), time (s).
+pub fn mixed_reactor(feed: f64, residence: f64, forward: f64, reverse: f64, time: f64) -> MixedReactorResult fails { newtonic.Error } {
+    newtonic.require_positive("feed", feed)?
+    newtonic.require_positive("residence", residence)?
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = (feed - y[0]) / residence - forward * y[0] + reverse * y[1]
+        d[1] = forward * y[0] - reverse * y[1] - y[1] / residence
+    }?
+    MixedReactorResult {
+        reactant: newtonic.finite_result("reactant", state[0])?,
+        product: newtonic.finite_result("product", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
