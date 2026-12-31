@@ -26,9 +26,9 @@ priv fn gravity_record(fields: [(str, f64)]) -> std.json.Value fails { newtonic.
 }
 
 priv fn gravity_vec(v: math.DVec3) -> std.json.Value fails { newtonic.Error } {
-    let out = std.json.array()
+    let out: Vec<std.json.Value> = []
     out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.x)?))
     out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.y)?))
     out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.z)?))
-    out.finish()
+    list(move out)
 }
