@@ -5,11 +5,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-58_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-59_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 58 tools](#the-58-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 59 tools](#the-59-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -21,7 +21,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics and photon phys
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 58 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 59 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -126,7 +126,7 @@ dissipates 10 W at 159.15 Hz and 5 W at the upper band edge of 167.31 Hz.
 | [Sound level](examples/plans/sound_level.json) | The predicted pressure 10 m from a source, converted to decibels |
 | [Filtered beam](examples/plans/filtered_beam.json) | Transmitted power for a photon count, then photon energy for a stopping voltage |
 
-## The 58 tools
+## The 59 tools
 
 | Area | Tools |
 | --- | --- |
@@ -144,6 +144,7 @@ dissipates 10 W at 159.15 Hz and 5 W at the upper band edge of 167.31 Hz.
 | Acoustics | `plane_sound` `sound_interface` `sound_doppler` `helmholtz_resonator` `spherical_sound` |
 | Photon physics | `photon_beam` `photoelectric_effect` `compton_scattering` `radiation_pressure` `optical_attenuation` |
 | Nonlinear motion | `duffing_motion` `van_der_pol` `parametric_motion` `pendulum_motion` `coupled_springs` |
+| Quantum dynamics | `rabi_motion` |
 
 ## As a library
 

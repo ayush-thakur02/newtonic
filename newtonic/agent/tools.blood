@@ -1027,6 +1027,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"left":1.0,"right":0.0,"frequency":1.0,"coupling":1.5,"time":1.0}"#,
             run: { a => try run_coupled_springs(a) },
         },
+        Tool {
+            name: "rabi_motion",
+            doc: "Drive a two-level system from the ground state in the rotating frame.",
+            params: [
+                param("drive", .Number, "rad/s", "Rabi angular frequency. Must be positive."),
+                param("detuning", .Number, "rad/s", "Signed angular detuning."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("x", .Number, "", "Bloch x component."),
+                output("y", .Number, "", "Bloch y component."),
+                output("z", .Number, "", "Excited minus ground population."),
+            ],
+            example: r#"{"drive":2.0,"detuning":1.0,"time":1.0}"#,
+            run: { a => try run_rabi_motion(a) },
+        },
     ]
 }
 
@@ -1877,5 +1893,18 @@ priv fn run_coupled_springs(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("right", result.right),
         ("left_speed", result.left_speed),
         ("right_speed", result.right_speed),
+    ])
+}
+
+priv fn run_rabi_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.rabi_motion(
+        a.number("drive")?,
+        a.number("detuning")?,
+        a.number("time")?,
+    )?
+    record([
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
     ])
 }

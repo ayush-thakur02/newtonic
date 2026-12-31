@@ -147,3 +147,9 @@ access without JSON, call the physics modules directly.
 | `parametric_motion` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"depth":0.3,"omega":2.0,"time":1.0}` | Prescribed cosine modulation |
 | `pendulum_motion` | `{"angle":1.5,"spin":0.0,"length":1.0,"gravity":9.81,"torque":0.0,"time":1.0}` | Point bob and rigid massless arm |
 | `coupled_springs` | `{"left":1.0,"right":0.0,"frequency":1.0,"coupling":1.5,"time":1.0}` | Equal masses and linear springs |
+
+## Quantum dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `rabi_motion` | `{"drive":2.0,"detuning":1.0,"time":1.0}` | Rotating wave approximation, coherent drive |

@@ -1,0 +1,33 @@
+/// Quantum dynamics in SI units.
+namespace newtonic.coherence
+
+/// Detuned Rabi oscillations.
+@derive(Copy)
+pub struct RabiMotionResult {
+    /// Bloch x component. (dimensionless)
+    pub x: f64
+    /// Bloch y component. (dimensionless)
+    pub y: f64
+    /// Excited minus ground population. (dimensionless)
+    pub z: f64
+}
+
+/// Drive a two-level system from the ground state in the rotating frame.
+/// Inputs in order are drive (rad/s), detuning (rad/s), time (s).
+pub fn rabi_motion(drive: f64, detuning: f64, time: f64) -> RabiMotionResult fails { newtonic.Error } {
+    newtonic.require_positive("drive", drive)?
+    newtonic.require_finite("detuning", detuning)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0, -1.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -detuning * y[1]
+        d[1] = detuning * y[0] - drive * y[2]
+        d[2] = drive * y[1]
+    }?
+    RabiMotionResult {
+        x: newtonic.finite_result("x", state[0])?,
+        y: newtonic.finite_result("y", state[1])?,
+        z: newtonic.finite_result("z", state[2])?,
+    }
+}
