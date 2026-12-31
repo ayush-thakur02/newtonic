@@ -214,8 +214,8 @@ def banner():
         ox, oy = 84 * math.cos(-0.5), 34 * math.sin(-0.5)
         out.append(f'<circle cx="{cx + ox * math.cos(a) - oy * math.sin(a):.1f}" cy="{cy + ox * math.sin(a) + oy * math.cos(a):.1f}" r="11" fill="{t["b"]}" stroke="{t["bg"]}" stroke-width="3"/>')
         out.append(text(290, 118, "Newtonic", t["ink"], 72, weight=700))
-        out.append(text(294, 156, "Physics that programs and AI agents can trust", t["soft"], 21))
-        return frame(t, w, h, "Newtonic: physics that programs and AI agents can trust", "".join(out))
+        out.append(text(294, 156, "Physics and chemistry for code and AI agents", t["soft"], 21))
+        return frame(t, w, h, "Newtonic: physics and chemistry for code and AI agents", "".join(out))
 
     save("banner", draw)
 

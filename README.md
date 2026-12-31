@@ -1,6 +1,6 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics that programs and AI agents can trust" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics and chemistry for code and AI agents" width="100%"></picture>
 
 [![Release](https://img.shields.io/github/v/release/ayush-thakur02/newtonic-blood)](https://github.com/ayush-thakur02/newtonic-blood/releases/latest)
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
@@ -34,13 +34,28 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 ## What it can do
 
-Every picture on this page is drawn from the engine's own output, by
-[one script](docs/images/make.py).
+The curves below come from Newtonic simulations. The moving points follow the calculated
+states. Each faint line shows the full trajectory.
+
+| Physics | Chemistry |
+| --- | --- |
+| ![A resonant drive inverts a two-level system while detuning limits excitation to one half](docs/images/rabi.gif) | ![Intermediate B reaches a maximum as product C accumulates](docs/images/cascade.gif) |
+| [Run the Rabi cycle](examples/plans/rabi_cycle.json) | `newtonic describe reaction_cascade` |
+| ![Increasing resistance broadens the resonance and lowers peak power](docs/images/resonance.svg) | ![A diprotic acid shifts from a monoanion to a dianion near pH 8](docs/images/speciation.svg) |
+| [Run the circuit plan](examples/plans/resonance.json) | `newtonic describe diprotic_speciation` |
+
+<details>
+<summary>More simulations — gravity, shock waves, optics and quantum tunnelling</summary>
+
 
 | | |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-eight-dark.svg"><img src="docs/images/figure-eight-light.svg" alt="Three equal masses follow the same figure-eight path"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shock-tube-dark.svg"><img src="docs/images/shock-tube-light.svg" alt="Density in a shock tube, falling in steps from left to right"></picture> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/coating-dark.svg"><img src="docs/images/coating-light.svg" alt="Bare glass reflects 4.3% of light; with a coating it reflects under 2.6%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tunnelling-dark.svg"><img src="docs/images/tunnelling-light.svg" alt="Two thin barriers with a gap let electrons of certain energies through almost completely"></picture> |
+
+</details>
+
+[Reproduce the figures](docs/images/README.md) or browse the [example plans](examples/plans).
 
 ## Quick start
 
