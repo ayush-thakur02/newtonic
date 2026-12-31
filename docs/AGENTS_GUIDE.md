@@ -167,3 +167,9 @@ access without JSON, call the physics modules directly.
 | `orbital_drag` | `{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}` | Point mass, constant linear drag, no surface detection |
 | `oblate_orbit` | `{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}` | Exterior field only, no surface detection |
 | `pulsar_spin` | `{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}` | Constant braking index, no glitches |
+
+## Heat and mass transport
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `thermal_exchange` | `{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}` | Uniform temperatures and constant heat capacities |

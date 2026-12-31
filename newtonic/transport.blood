@@ -1,0 +1,35 @@
+/// Heat and mass transport in SI units.
+namespace newtonic.transport
+
+/// Two-reservoir heat equilibration.
+@derive(Copy)
+pub struct ThermalExchangeResult {
+    /// First temperature. (K)
+    pub first: f64
+    /// Second temperature. (K)
+    pub second: f64
+    /// Heat flow from first to second. (W)
+    pub flux: f64
+}
+
+/// Exchange heat between two isolated isothermal bodies through a constant conductance.
+/// Inputs in order are temperature (K), other (K), capacity (J/K), second (J/K), conductance (W/K), time (s).
+pub fn thermal_exchange(temperature: f64, other: f64, capacity: f64, second: f64, conductance: f64, time: f64) -> ThermalExchangeResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("other", other)?
+    newtonic.require_positive("capacity", capacity)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("conductance", conductance)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [temperature, other]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = conductance * (y[1] - y[0]) / capacity
+        d[1] = conductance * (y[0] - y[1]) / second
+    }?
+    ThermalExchangeResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        flux: newtonic.finite_result("flux", conductance * (state[0] - state[1]))?,
+    }
+}

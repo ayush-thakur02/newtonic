@@ -1,0 +1,11 @@
+namespace newtonic.transport
+
+test "thermal_exchange agrees with total energy conservation and exponential equilibration" {
+    let r = thermal_exchange(400.0, 300.0, 10.0, 20.0, 5.0, 1.0)?
+    assert newtonic.testing.close(r.first + 2.0 * r.second, 1000.0, 1e-7)
+    assert newtonic.testing.close(r.first - r.second, 100.0 * std.f64.exp(-0.75), 1e-7)
+}
+
+test "thermal_exchange rejects invalid inputs" {
+    assert (try thermal_exchange(400.0, 300.0, 10.0, 20.0, 5.0, -1.0)).is_err()
+}

@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.transport` adds Blood functions and agent tools for heat and mass transport.
+
 - `newtonic.astrodynamics` adds Blood functions and agent tools for orbital dynamics.
 
 - `newtonic.coherence` adds Blood functions and agent tools for quantum dynamics.

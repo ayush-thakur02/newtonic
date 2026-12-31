@@ -1201,6 +1201,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}"#,
             run: { a => try run_pulsar_spin(a) },
         },
+        Tool {
+            name: "thermal_exchange",
+            doc: "Exchange heat between two isolated isothermal bodies through a constant conductance.",
+            params: [
+                param("temperature", .Number, "K", "Initial temperature. Must be positive."),
+                param("other", .Number, "K", "Second initial temperature. Must be positive."),
+                param("capacity", .Number, "J/K", "Heat capacity. Must be positive."),
+                param("second", .Number, "J/K", "Second heat capacity. Must be positive."),
+                param("conductance", .Number, "W/K", "Thermal conductance. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "K", "First temperature."),
+                output("second", .Number, "K", "Second temperature."),
+                output("flux", .Number, "W", "Heat flow from first to second."),
+            ],
+            example: r#"{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}"#,
+            run: { a => try run_thermal_exchange(a) },
+        },
     ]
 }
 
@@ -2195,5 +2214,21 @@ priv fn run_pulsar_spin(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("frequency", result.frequency),
         ("turns", result.turns),
+    ])
+}
+
+priv fn run_thermal_exchange(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.thermal_exchange(
+        a.number("temperature")?,
+        a.number("other")?,
+        a.number("capacity")?,
+        a.number("second")?,
+        a.number("conductance")?,
+        a.number("time")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
+        ("flux", result.flux),
     ])
 }
