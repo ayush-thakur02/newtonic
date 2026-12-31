@@ -142,3 +142,23 @@ pub fn optical_attenuation(power: f64, coefficient: f64, distance: f64) -> Optic
         absorbed: newtonic.finite_result("absorbed", power * (-std.f64.expm1(-depth)))?,
     }
 }
+
+/// Compton recoil endpoint.
+@derive(Copy)
+pub struct ComptonEdgeResult {
+    /// Backscattered photon energy. (J)
+    pub minimum: f64
+    /// Maximum recoil energy. (J)
+    pub maximum: f64
+}
+
+/// Find maximum electron kinetic energy and minimum scattered photon energy.
+/// Inputs in order are energy (J).
+pub fn compton_edge(energy: f64) -> ComptonEdgeResult fails { newtonic.Error } {
+    newtonic.require_positive("energy", energy)?
+    let x = energy / (0.5 * newtonic.constants.M_E * newtonic.constants.C * newtonic.constants.C)
+    ComptonEdgeResult {
+        minimum: newtonic.finite_result("minimum", energy / (1.0 + x))?,
+        maximum: newtonic.finite_result("maximum", energy * (x / (1.0 + x)))?,
+    }
+}

@@ -323,3 +323,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `resonance_design` | `{"frequency":100.0,"quality":5.0,"resistance":10.0}` | Ideal lumped components |
 | `elastic_inversion` | `{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}` | Homogeneous isotropic elastic solid |
 | `cavity_design` | `{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}` | Compact cavity with end correction included in length |
+| `compton_edge` | `{"energy":1e-13}` | Stationary free electron |

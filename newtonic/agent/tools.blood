@@ -2238,6 +2238,19 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}"#,
             run: { a => try run_cavity_design(a) },
         },
+        Tool {
+            name: "compton_edge",
+            doc: "Find maximum electron kinetic energy and minimum scattered photon energy.",
+            params: [
+                param("energy", .Number, "J", "Incident photon energy. Must be positive."),
+            ],
+            outputs: [
+                output("minimum", .Number, "J", "Backscattered photon energy."),
+                output("maximum", .Number, "J", "Maximum recoil energy."),
+            ],
+            example: r#"{"energy":1e-13}"#,
+            run: { a => try run_compton_edge(a) },
+        },
     ]
 }
 
@@ -4025,5 +4038,15 @@ priv fn run_cavity_design(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("volume", result.volume),
         ("wavelength", result.wavelength),
+    ])
+}
+
+priv fn run_compton_edge(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.compton_edge(
+        a.number("energy")?,
+    )?
+    record([
+        ("minimum", result.minimum),
+        ("maximum", result.maximum),
     ])
 }

@@ -2081,5 +2081,21 @@
       "doi": "10.3397/1/377011",
       "url": "https://doi.org/10.3397/1/377011"
     }
+  },
+  "compton_edge": {
+    "role": "model",
+    "paper": {
+      "title": "A Quantum Theory of the Scattering of X-rays by Light Elements",
+      "authors": [
+        "Arthur H. Compton"
+      ],
+      "year": 1923,
+      "journal": "Physical Review",
+      "volume": "21",
+      "issue": "5",
+      "page": "483-502",
+      "doi": "10.1103/physrev.21.483",
+      "url": "https://doi.org/10.1103/physrev.21.483"
+    }
   }
 }

@@ -58,3 +58,13 @@ test "optical_attenuation agrees with two half-value layers and the thin-layer l
 test "optical_attenuation rejects invalid inputs" {
     assert (try optical_attenuation(1.0, -1.0, 1.0)).is_err()
 }
+
+test "compton_edge agrees with energy sharing at half the electron rest energy" {
+    let r = compton_edge(0.5 * newtonic.constants.M_E * newtonic.constants.C * newtonic.constants.C)?
+    assert newtonic.testing.close(r.maximum, r.minimum, 1e-7)
+    assert newtonic.testing.close(r.maximum + r.minimum, 0.5 * newtonic.constants.M_E * newtonic.constants.C * newtonic.constants.C, 1e-7)
+}
+
+test "compton_edge rejects invalid inputs" {
+    assert (try compton_edge(-1.0)).is_err()
+}
