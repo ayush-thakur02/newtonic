@@ -2150,5 +2150,22 @@
       "doi": "10.2514/8.8704",
       "url": "https://doi.org/10.2514/8.8704"
     }
+  },
+  "velocity_memory": {
+    "role": "model",
+    "paper": {
+      "title": "On the Theory of the Brownian Motion",
+      "authors": [
+        "G. E. Uhlenbeck",
+        "L. S. Ornstein"
+      ],
+      "year": 1930,
+      "journal": "Physical Review",
+      "volume": "36",
+      "issue": "5",
+      "page": "823-841",
+      "doi": "10.1103/physrev.36.823",
+      "url": "https://doi.org/10.1103/physrev.36.823"
+    }
   }
 }

@@ -168,3 +168,25 @@ pub fn brownian_spread(diffusivity: f64, relaxation: f64, time: f64) -> Brownian
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Brownian velocity autocorrelation.
+@derive(Copy)
+pub struct VelocityMemoryResult {
+    /// Velocity autocorrelation. (m^2/s^2)
+    pub covariance: f64
+    /// Integrated autocorrelation. (m^2/s)
+    pub running: f64
+}
+
+/// Evaluate the equilibrium velocity covariance and running diffusion coefficient.
+/// Inputs in order are diffusivity (m^2/s), relaxation (s), time (s).
+pub fn velocity_memory(diffusivity: f64, relaxation: f64, time: f64) -> VelocityMemoryResult fails { newtonic.Error } {
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_nonnegative("time", time)?
+    let x = time / relaxation
+    VelocityMemoryResult {
+        covariance: newtonic.finite_result("covariance", diffusivity / relaxation * std.f64.exp(-x))?,
+        running: newtonic.finite_result("running", -diffusivity * std.f64.expm1(-x))?,
+    }
+}

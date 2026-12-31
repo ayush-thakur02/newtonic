@@ -48,3 +48,13 @@ test "brownian_spread agrees with the integral of the exponential velocity autoc
 test "brownian_spread rejects invalid inputs" {
     assert (try brownian_spread(0.5, 1.0, -1.0)).is_err()
 }
+
+test "velocity_memory agrees with exponential memory at the correlation half-life" {
+    let r = velocity_memory(2.0, 2.0, 2.0 * std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.covariance, 0.5, 1e-7)
+    assert newtonic.testing.close(r.running, 1.0, 1e-7)
+}
+
+test "velocity_memory rejects invalid inputs" {
+    assert (try velocity_memory(-1.0, 2.0, 1.0)).is_err()
+}

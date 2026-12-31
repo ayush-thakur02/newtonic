@@ -169,6 +169,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `nonlinear.pendulum_shift` | the quarter-turn elliptic integral | 1e-7 or exact |
 | `coherence.landau_zener` | a fifty percent crossing | 1e-7 or exact |
 | `astrodynamics.hill_closure` | the shear of a neighboring circular orbit | 1e-7 or exact |
+| `transport.velocity_memory` | exponential memory at the correlation half-life | 1e-7 or exact |
 
 ## Adaptive simulations
 

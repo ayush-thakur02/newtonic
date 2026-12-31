@@ -2297,6 +2297,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"motion":1.0,"radial":2.0,"along_speed":-3.0}"#,
             run: { a => try run_hill_closure(a) },
         },
+        Tool {
+            name: "velocity_memory",
+            doc: "Evaluate the equilibrium velocity covariance and running diffusion coefficient.",
+            params: [
+                param("diffusivity", .Number, "m^2/s", "Long-time diffusivity. Must be positive."),
+                param("relaxation", .Number, "s", "Correlation time. Must be positive."),
+                param("time", .Number, "s", "Time lag. Must be nonnegative."),
+            ],
+            outputs: [
+                output("covariance", .Number, "m^2/s^2", "Velocity autocorrelation."),
+                output("running", .Number, "m^2/s", "Integrated autocorrelation."),
+            ],
+            example: r#"{"diffusivity":2.0,"relaxation":2.0,"time":1.0}"#,
+            run: { a => try run_velocity_memory(a) },
+        },
     ]
 }
 
@@ -4131,5 +4146,17 @@ priv fn run_hill_closure(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("required", result.required),
         ("drift", result.drift),
         ("period", result.period),
+    ])
+}
+
+priv fn run_velocity_memory(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.velocity_memory(
+        a.number("diffusivity")?,
+        a.number("relaxation")?,
+        a.number("time")?,
+    )?
+    record([
+        ("covariance", result.covariance),
+        ("running", result.running),
     ])
 }

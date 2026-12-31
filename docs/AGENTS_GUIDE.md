@@ -327,3 +327,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `pendulum_shift` | `{"length":1.0,"amplitude":1.0,"gravity":9.81}` | Undamped libration |
 | `landau_zener` | `{"drive":1.0,"sweep":2.0}` | Infinite linear sweep without decoherence |
 | `hill_closure` | `{"motion":1.0,"radial":2.0,"along_speed":-3.0}` | Linearized motion near a circular orbit |
+| `velocity_memory` | `{"diffusivity":2.0,"relaxation":2.0,"time":1.0}` | One-dimensional stationary Langevin motion |
