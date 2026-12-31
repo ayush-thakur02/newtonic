@@ -126,3 +126,14 @@ test "ideal gas pressure is intensive even at extreme scales" {
     assert ideal_gas_pressure(1e308, 0.0, 1.0)? == 0.0
     assert (try ideal_gas_pressure(1e308, 300.0, 1.0)).is_err()
 }
+
+test "entropy is additive over extreme expansions and resolves adjacent states" {
+    let expansion = ideal_gas_entropy_change(1.0, 1.0, 1.0, 1e-250, 1.0, 1e250)?
+    assert newtonic.testing.close(expansion, 500.0 * newtonic.constants.R * std.f64.ln(10.0), 1e-14)
+    let cooling = ideal_gas_entropy_change(1.0, 1.0, 1e250, 1.0, 1e-250, 1.0)?
+    assert newtonic.testing.close(cooling, -500.0 * std.f64.ln(10.0), 1e-14)
+    // At this scale the second-order correction is less than one part in 10^15.
+    let small = ideal_gas_entropy_change(1.0, 1.0, 3.0, 1.0, 3.0000000000000004, 1.0)?
+    assert newtonic.testing.close(small, (3.0000000000000004 - 3.0) / 3.0, 1e-15)
+    assert (try ideal_gas_entropy_change(1e308, 1.0, 1.0, 1.0, 1.0, 10.0)).is_err()
+}

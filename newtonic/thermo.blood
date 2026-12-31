@@ -26,7 +26,16 @@ pub fn ideal_gas_entropy_change(n: f64, cv: f64, t1: f64, v1: f64, t2: f64, v2: 
     newtonic.require_positive("v1", v1)?
     newtonic.require_positive("t2", t2)?
     newtonic.require_positive("v2", v2)?
-    n * (cv * std.f64.ln(t2 / t1) + newtonic.constants.R * std.f64.ln(v2 / v1))
+    if n == 0.0 { return 0.0 }
+    let change = cv * log_ratio(t2, t1) + newtonic.constants.R * log_ratio(v2, v1)
+    newtonic.finite_result("entropy_change", n * change)?
+}
+
+// Nearby states have an accurate difference, while distant ones can overflow a direct ratio.
+priv fn log_ratio(after: f64, before: f64) -> f64 {
+    let delta = after - before
+    if delta.abs() <= 0.5 * before { return std.f64.log1p(delta / before) }
+    std.f64.ln(after) - std.f64.ln(before)
 }
 
 /// Van der Waals coefficients: `a` in Pa m^6/mol^2 and `b` in m^3/mol.
