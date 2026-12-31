@@ -347,3 +347,30 @@ pub fn pipe_flow(rate: f64, diameter: f64, length: f64, density: f64, viscosity:
     newtonic.require_finite("rate", pressure_drop)?
     PipeFlow { velocity, reynolds, friction, pressure_drop }
 }
+
+/// Normal shock inversion.
+@derive(Copy)
+pub struct ShockInversionResult {
+    /// Upstream Mach number. (dimensionless)
+    pub upstream: f64
+    /// Downstream Mach number. (dimensionless)
+    pub downstream: f64
+    /// Density ratio. (dimensionless)
+    pub density: f64
+}
+
+/// Recover upstream and downstream Mach numbers from the static pressure jump.
+/// Inputs in order are ratio (dimensionless), gamma (dimensionless).
+pub fn shock_inversion(ratio: f64, gamma: f64) -> ShockInversionResult fails { newtonic.Error } {
+    newtonic.require_positive("ratio", ratio)?
+    newtonic.require_positive("gamma", gamma)?
+    if ratio < 1.0 { fail newtonic.Error.invalid("ratio", "must be at least one") }
+    if gamma <= 1.0 { fail newtonic.Error.invalid("gamma", "must exceed one") }
+    let m = std.f64.sqrt(1.0 + (ratio - 1.0) * (0.5 + 0.5 / gamma))
+    let jump = normal_shock(m, gamma)?
+    ShockInversionResult {
+        upstream: newtonic.finite_result("upstream", m)?,
+        downstream: newtonic.finite_result("downstream", jump.mach)?,
+        density: newtonic.finite_result("density", jump.density)?,
+    }
+}

@@ -161,6 +161,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `kinetics.intermediate_peak` | the difference of two exponentials | 1e-7 or exact |
 | `quantum.box_transition` | an electron in a one nanometre well | 1e-7 or exact |
 | `relativity.gravitational_redshift` | coincident static observers | 1e-7 or exact |
+| `fluids.shock_inversion` | the Mach two jump in air | 1e-7 or exact |
 
 ## Adaptive simulations
 

@@ -2175,6 +2175,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}"#,
             run: { a => try run_gravitational_redshift(a) },
         },
+        Tool {
+            name: "shock_inversion",
+            doc: "Recover upstream and downstream Mach numbers from the static pressure jump.",
+            params: [
+                param("ratio", .Number, "", "Downstream over upstream pressure, at least one. Must be positive."),
+                param("gamma", .Number, "", "Heat capacity ratio above one. Must be positive."),
+            ],
+            outputs: [
+                output("upstream", .Number, "", "Upstream Mach number."),
+                output("downstream", .Number, "", "Downstream Mach number."),
+                output("density", .Number, "", "Density ratio."),
+            ],
+            example: r#"{"ratio":4.5,"gamma":1.4}"#,
+            run: { a => try run_shock_inversion(a) },
+        },
     ]
 }
 
@@ -3911,5 +3926,17 @@ priv fn run_gravitational_redshift(a: Args) -> std.json.Value fails { newtonic.E
     record([
         ("ratio", result.ratio),
         ("observed", result.observed),
+    ])
+}
+
+priv fn run_shock_inversion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.fluids.shock_inversion(
+        a.number("ratio")?,
+        a.number("gamma")?,
+    )?
+    record([
+        ("upstream", result.upstream),
+        ("downstream", result.downstream),
+        ("density", result.density),
     ])
 }

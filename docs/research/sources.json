@@ -2009,5 +2009,21 @@
       "doi": "10.1002/andp.19163540702",
       "url": "https://doi.org/10.1002/andp.19163540702"
     }
+  },
+  "shock_inversion": {
+    "role": "related study",
+    "paper": {
+      "title": "Flow derivatives and curvatures for a normal shock",
+      "authors": [
+        "G. Emanuel"
+      ],
+      "year": 2017,
+      "journal": "Shock Waves",
+      "volume": "28",
+      "issue": "2",
+      "page": "427-435",
+      "doi": "10.1007/s00193-017-0742-8",
+      "url": "https://doi.org/10.1007/s00193-017-0742-8"
+    }
   }
 }

@@ -319,3 +319,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `intermediate_peak` | `{"initial":1.0,"first":1.0,"second":2.0}` | Initially pure A, irreversible steps |
 | `box_transition` | `{"mass":9.1093837139e-31,"width":1e-09}` | Infinite barriers and nonrelativistic particle |
 | `gravitational_redshift` | `{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}` | Schwarzschild exterior, stationary observers |
+| `shock_inversion` | `{"ratio":4.5,"gamma":1.4}` | Ideal gas, stationary normal shock |

@@ -188,3 +188,14 @@ test "shocks in gases with a heat capacity ratio near 1" {
     let (fl, _) = wave(r.left, 1.001, r.pressure)
     assert newtonic.testing.close(fl, 50.0, 1e-12)
 }
+
+test "shock_inversion agrees with the Mach two jump in air" {
+    let r = shock_inversion(4.5, 1.4)?
+    assert newtonic.testing.close(r.upstream, 2.0, 1e-7)
+    assert newtonic.testing.close(r.downstream, 1.0 / std.f64.sqrt(3.0), 1e-7)
+    assert newtonic.testing.close(r.density, 8.0 / 3.0, 1e-7)
+}
+
+test "shock_inversion rejects invalid inputs" {
+    assert (try shock_inversion(0.5, 1.4)).is_err()
+}
