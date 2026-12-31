@@ -133,7 +133,7 @@ pub fn Rays.space(length: f64) -> Rays { Rays { a: 1.0, b: length, c: 0.0, d: 1.
 /// A thin lens of the given focal length, negative when it spreads light.
 pub fn Rays.lens(focal_length: f64) -> Rays fails { newtonic.Error } {
     if !(std.f64.is_finite(focal_length) && focal_length != 0.0) { fail newtonic.Error.invalid("focal_length", "must be finite and nonzero") }
-    Rays { a: 1.0, b: 0.0, c: -1.0 / focal_length, d: 1.0 }
+    Rays { a: 1.0, b: 0.0, c: newtonic.finite_result("lens power", -1.0 / focal_length)?, d: 1.0 }
 }
 
 /// A spherical surface from index `n1` into `n2`. `radius` is positive when the centre of the sphere
