@@ -63,3 +63,32 @@ pub fn sound_interface(incident: f64, other: f64) -> SoundInterfaceResult fails 
         transmittance: newtonic.finite_result("transmittance", 4.0 * a * b / (sum * sum))?,
     }
 }
+
+/// moving source and receiver Doppler shifts.
+@derive(Copy)
+pub struct SoundDopplerResult {
+    /// Forward wavelength in the medium. (m)
+    pub wavelength: f64
+    /// Received frequency. (Hz)
+    pub observed: f64
+    /// Received over emitted frequency. (dimensionless)
+    pub ratio: f64
+}
+
+/// Compute wavelength and received frequency along a line. Both velocities are positive from source toward receiver.
+/// Inputs in order are speed (m/s), frequency (Hz), source (m/s), receiver (m/s).
+pub fn sound_doppler(speed: f64, frequency: f64, source: f64, receiver: f64) -> SoundDopplerResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("source", source)?
+    newtonic.require_finite("receiver", receiver)?
+    if source.abs() >= speed { fail newtonic.Error.invalid("source", "must be subsonic") }
+    if receiver.abs() >= speed { fail newtonic.Error.invalid("receiver", "must be subsonic") }
+    let forward = speed - source
+    let ratio = (speed - receiver) / forward
+    SoundDopplerResult {
+        wavelength: newtonic.finite_result("wavelength", forward / frequency)?,
+        observed: newtonic.finite_result("observed", frequency * ratio)?,
+        ratio: newtonic.finite_result("ratio", ratio)?,
+    }
+}

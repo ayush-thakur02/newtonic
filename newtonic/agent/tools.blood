@@ -803,6 +803,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"incident":412.0,"other":1480000.0}"#,
             run: { a => try run_sound_interface(a) },
         },
+        Tool {
+            name: "sound_doppler",
+            doc: "Compute wavelength and received frequency along a line. Both velocities are positive from source toward receiver.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("frequency", .Number, "Hz", "Emitted frequency. Must be positive."),
+                param("source", .Number, "m/s", "Subsonic source velocity."),
+                param("receiver", .Number, "m/s", "Subsonic receiver velocity."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Forward wavelength in the medium."),
+                output("observed", .Number, "Hz", "Received frequency."),
+                output("ratio", .Number, "", "Received over emitted frequency."),
+            ],
+            example: r#"{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}"#,
+            run: { a => try run_sound_doppler(a) },
+        },
     ]
 }
 
@@ -1468,5 +1485,19 @@ priv fn run_sound_interface(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("transmission", result.transmission),
         ("reflectance", result.reflectance),
         ("transmittance", result.transmittance),
+    ])
+}
+
+priv fn run_sound_doppler(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.sound_doppler(
+        a.number("speed")?,
+        a.number("frequency")?,
+        a.number("source")?,
+        a.number("receiver")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("observed", result.observed),
+        ("ratio", result.ratio),
     ])
 }

@@ -110,3 +110,4 @@ access without JSON, call the physics modules directly.
 | --- | --- | --- |
 | `plane_sound` | `{"density":1.2,"speed":343.0,"pressure":1.0,"reference":2e-05}` | Travelling plane wave, positive RMS pressure |
 | `sound_interface` | `{"incident":412.0,"other":1480000.0}` | Normal incidence, real impedances, no mode conversion |
+| `sound_doppler` | `{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}` | Collinear subsonic motion, stationary medium |
