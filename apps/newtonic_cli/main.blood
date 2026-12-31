@@ -4,9 +4,9 @@
 /// usage mistake prints help to stderr and exits with 2.
 namespace newtonic_cli
 
-const VERSION: str = "0.1.0"
+const VERSION: str = "0.2.0"
 
-const USAGE: str = r#"newtonic: physics tools for programs and AI agents
+const USAGE: str = r#"newtonic: physics and chemistry tools for programs and AI agents
 
 usage:
   newtonic list                 names and descriptions, one per line

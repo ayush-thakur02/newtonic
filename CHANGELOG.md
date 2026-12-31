@@ -4,41 +4,33 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-31
+
+First public GitHub release. Newtonic includes 113 physics and chemistry tools, an MCP
+stdio server, a typed Blood library and runnable JSON plans. The Linux x86-64 archive
+includes the CLI and license notices. The source distribution includes the examples.
+
+### Highlights
+
 - Added runnable bond spectroscopy and polymer aging plans with cross-model tests.
-
 - `newtonic.polymers` adds Blood functions and agent tools for polymer dynamics.
-
 - `newtonic.photophysics` adds Blood functions and agent tools for excited-state dynamics.
-
 - `newtonic.ensembles` adds Blood functions and agent tools for statistical thermodynamics.
-
 - `newtonic.spectroscopy` adds Blood functions and agent tools for molecular spectroscopy.
-
 - `newtonic.interfaces` adds Blood functions and agent tools for surface and electrochemical dynamics.
-
 - `newtonic.reaction_dynamics` adds Blood functions and agent tools for reaction dynamics.
-
 - `newtonic.thermochemistry` adds Blood functions and agent tools for chemical thermodynamics.
-
 - `newtonic.equilibria` adds Blood functions and agent tools for chemical equilibria.
 
 - The 20 new time-domain tools report adaptive step counts and share the plan work limit.
   Added example plans for a Rabi cycle and a restarted thermal simulation.
-
 - `newtonic.transport` adds Blood functions and agent tools for heat and mass transport.
-
 - `newtonic.astrodynamics` adds Blood functions and agent tools for orbital dynamics.
-
 - `newtonic.coherence` adds Blood functions and agent tools for quantum dynamics.
-
 - `newtonic.nonlinear` adds Blood functions and agent tools for nonlinear motion.
-
 - `newtonic.photonics` adds Blood functions and agent tools for photon physics.
-
 - `newtonic.acoustics` adds Blood functions and agent tools for acoustics.
-
 - `newtonic.elasticity` adds Blood functions and agent tools for linear elasticity.
-
 - `newtonic.circuits` adds Blood functions and agent tools for linear circuits.
 
 - Mechanics and relativity now handle vertical launches, extreme pendulum periods, weak thrust
@@ -88,8 +80,7 @@ Fixed in modules that 0.1.0 already had:
 
 ## 0.1.0
 
-First release.
-
+Initial source version before GitHub releases.
 - `newtonic.ode`: fixed-step RK4 and adaptive Dormand-Prince 5(4).
 - `newtonic.mechanics`: projectiles with and without drag, damped oscillators, exact pendulum period.
 - `newtonic.gravity`: N-body systems with Verlet and Yoshida integrators, exact two-body orbits.
