@@ -84,3 +84,27 @@ pub fn regular_solution(temperature: f64, fraction: f64, interaction: f64) -> Re
         activity: newtonic.finite_result("activity", fraction * std.f64.exp(interaction / rt * b * b))?,
     }
 }
+
+/// Integrated vapor pressure curves.
+@derive(Copy)
+pub struct VaporCurveResult {
+    /// Saturation pressure. (Pa)
+    pub pressure: f64
+    /// Temperature derivative. (Pa/K)
+    pub slope: f64
+}
+
+/// Integrate the Clausius–Clapeyron equation and evaluate the local vapor pressure slope.
+/// Inputs in order are temperature (K), reference (K), pressure (Pa), latent (J/mol).
+pub fn vapor_curve(temperature: f64, reference: f64, pressure: f64, latent: f64) -> VaporCurveResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("reference", reference)?
+    newtonic.require_positive("pressure", pressure)?
+    newtonic.require_positive("latent", latent)?
+    let scale = latent / newtonic.constants.R
+    let p = std.f64.exp(std.f64.ln(pressure) + scale * ((temperature - reference) / temperature) / reference)
+    VaporCurveResult {
+        pressure: newtonic.finite_result("pressure", p)?,
+        slope: newtonic.finite_result("slope", p / temperature * (scale / temperature))?,
+    }
+}
