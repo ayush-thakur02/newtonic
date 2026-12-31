@@ -1,0 +1,10 @@
+namespace newtonic.nonlinear
+
+test "duffing_motion agrees with conserved quartic energy without drive or drag" {
+    let r = duffing_motion(1.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0, 1.0)?
+    assert newtonic.testing.close(r.energy, 0.625, 1e-7)
+}
+
+test "duffing_motion rejects invalid inputs" {
+    assert (try duffing_motion(1.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0, -1.0)).is_err()
+}

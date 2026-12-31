@@ -137,3 +137,9 @@ access without JSON, call the physics modules directly.
 | `compton_scattering` | `{"wavelength":1e-11,"angle":1.57}` | Stationary free electron, single scattering |
 | `radiation_pressure` | `{"power":0.01,"area":0.0001,"reflectance":0.8}` | Normal incidence, opaque target, specular reflection |
 | `optical_attenuation` | `{"power":0.01,"coefficient":25.0,"distance":0.04}` | Uniform absorption without scattering or saturation |
+
+## Nonlinear motion
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `duffing_motion` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}` | Cubic restoring force, finite time before escape |

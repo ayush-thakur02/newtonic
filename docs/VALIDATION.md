@@ -70,6 +70,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `photonics.compton_scattering` | backscatter doubling the Compton wavelength shift and energy conservation | 1e-12 or exact |
 | `photonics.radiation_pressure` | one momentum transfer for absorption and two for reflection | 1e-12 or exact |
 | `photonics.optical_attenuation` | two half-value layers and the thin-layer limit | 1e-12 or exact |
+| `nonlinear.duffing_motion` | conserved quartic energy without drive or drag | 1e-7 or exact |
 
 ## Closed-form checks
 

@@ -932,6 +932,27 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"power":0.01,"coefficient":25.0,"distance":0.04}"#,
             run: { a => try run_optical_attenuation(a) },
         },
+        Tool {
+            name: "duffing_motion",
+            doc: "Evolve a cubic spring with viscous loss and a sinusoidal force per unit mass.",
+            params: [
+                param("position", .Number, "m", "Initial displacement."),
+                param("velocity", .Number, "m/s", "Initial velocity."),
+                param("frequency", .Number, "rad/s", "Natural angular frequency. Must be positive."),
+                param("cubic", .Number, "1/(m^2 s^2)", "Cubic stiffness per mass."),
+                param("drag", .Number, "1/s", "Velocity loss rate. Must be nonnegative."),
+                param("drive", .Number, "m/s^2", "Drive acceleration amplitude."),
+                param("omega", .Number, "rad/s", "Drive angular frequency. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("position", .Number, "m", "Final displacement."),
+                output("velocity", .Number, "m/s", "Final velocity."),
+                output("energy", .Number, "J/kg", "Specific mechanical energy."),
+            ],
+            example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}"#,
+            run: { a => try run_duffing_motion(a) },
+        },
     ]
 }
 
@@ -1702,5 +1723,23 @@ priv fn run_optical_attenuation(a: Args) -> std.json.Value fails { newtonic.Erro
         ("transmission", result.transmission),
         ("transmitted", result.transmitted),
         ("absorbed", result.absorbed),
+    ])
+}
+
+priv fn run_duffing_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.duffing_motion(
+        a.number("position")?,
+        a.number("velocity")?,
+        a.number("frequency")?,
+        a.number("cubic")?,
+        a.number("drag")?,
+        a.number("drive")?,
+        a.number("omega")?,
+        a.number("time")?,
+    )?
+    record([
+        ("position", result.position),
+        ("velocity", result.velocity),
+        ("energy", result.energy),
     ])
 }

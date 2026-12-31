@@ -1,0 +1,38 @@
+/// Nonlinear motion in SI units.
+namespace newtonic.nonlinear
+
+/// Duffing oscillator dynamics.
+@derive(Copy)
+pub struct DuffingMotionResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+    /// Specific mechanical energy. (J/kg)
+    pub energy: f64
+}
+
+/// Evolve a cubic spring with viscous loss and a sinusoidal force per unit mass.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), cubic (1/(m^2 s^2)), drag (1/s), drive (m/s^2), omega (rad/s), time (s).
+pub fn duffing_motion(position: f64, velocity: f64, frequency: f64, cubic: f64, drag: f64, drive: f64, omega: f64, time: f64) -> DuffingMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("cubic", cubic)?
+    newtonic.require_nonnegative("drag", drag)?
+    newtonic.require_finite("drive", drive)?
+    newtonic.require_nonnegative("omega", omega)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = y[1]
+        d[1] = drive * std.f64.cos(omega * t) - drag * y[1] - (frequency * frequency + cubic * y[0] * y[0]) * y[0]
+    }?
+    let x2 = state[0] * state[0]
+    DuffingMotionResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * state[1] * state[1] + x2 * (0.5 * frequency * frequency + 0.25 * cubic * x2))?,
+    }
+}
