@@ -166,3 +166,4 @@ access without JSON, call the physics modules directly.
 | `tidal_libration` | `{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}` | Planar principal-axis rotation, prescribed circular orbit |
 | `orbital_drag` | `{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}` | Point mass, constant linear drag, no surface detection |
 | `oblate_orbit` | `{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}` | Exterior field only, no surface detection |
+| `pulsar_spin` | `{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}` | Constant braking index, no glitches |

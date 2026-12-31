@@ -1185,6 +1185,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}"#,
             run: { a => try run_oblate_orbit(a) },
         },
+        Tool {
+            name: "pulsar_spin",
+            doc: "Integrate a normalized braking law and count rotations as the spin frequency falls.",
+            params: [
+                param("frequency", .Number, "Hz", "Initial rotation frequency. Must be positive."),
+                param("timescale", .Number, "s", "Initial frequency over loss rate. Must be positive."),
+                param("index", .Number, "", "Braking index at least one. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Rotation frequency."),
+                output("turns", .Number, "", "Accumulated rotations."),
+            ],
+            example: r#"{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}"#,
+            run: { a => try run_pulsar_spin(a) },
+        },
     ]
 }
 
@@ -2166,5 +2182,18 @@ priv fn run_oblate_orbit(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("radial", result.radial),
         ("angle", result.angle),
         ("momentum", result.momentum),
+    ])
+}
+
+priv fn run_pulsar_spin(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.pulsar_spin(
+        a.number("frequency")?,
+        a.number("timescale")?,
+        a.number("index")?,
+        a.number("time")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("turns", result.turns),
     ])
 }

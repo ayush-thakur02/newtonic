@@ -38,3 +38,13 @@ test "oblate_orbit agrees with a circular orbit in the perturbed field" {
 test "oblate_orbit rejects invalid inputs" {
     assert (try oblate_orbit(1.0, 2.0, 0.6, 1.0, 0.01, -1.0)).is_err()
 }
+
+test "pulsar_spin agrees with the integrated magnetic dipole braking law" {
+    let r = pulsar_spin(100.0, 100.0, 3.0, 100.0)?
+    assert newtonic.testing.close(r.frequency, 100.0 / std.f64.sqrt(3.0), 1e-7)
+    assert newtonic.testing.close(r.turns, 10000.0 * (std.f64.sqrt(3.0) - 1.0), 1e-7)
+}
+
+test "pulsar_spin rejects invalid inputs" {
+    assert (try pulsar_spin(100.0, 100.0, 3.0, -1.0)).is_err()
+}

@@ -145,3 +145,32 @@ pub fn oblate_orbit(mu: f64, radius: f64, speed: f64, reference: f64, quadrupole
         momentum: newtonic.finite_result("momentum", state[3])?,
     }
 }
+
+/// Power-law pulsar spin-down.
+@derive(Copy)
+pub struct PulsarSpinResult {
+    /// Rotation frequency. (Hz)
+    pub frequency: f64
+    /// Accumulated rotations. (dimensionless)
+    pub turns: f64
+}
+
+/// Integrate a normalized braking law and count rotations as the spin frequency falls.
+/// Inputs in order are frequency (Hz), timescale (s), index (dimensionless), time (s).
+pub fn pulsar_spin(frequency: f64, timescale: f64, index: f64, time: f64) -> PulsarSpinResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("timescale", timescale)?
+    newtonic.require_positive("index", index)?
+    newtonic.require_nonnegative("time", time)?
+    if index < 1.0 { fail newtonic.Error.invalid("index", "must be at least one") }
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -std.f64.pow(y[0], index) / timescale
+        d[1] = frequency * y[0]
+    }?
+    PulsarSpinResult {
+        frequency: newtonic.finite_result("frequency", state[0] * frequency)?,
+        turns: newtonic.finite_result("turns", state[1])?,
+    }
+}
