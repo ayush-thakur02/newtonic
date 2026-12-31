@@ -10,3 +10,14 @@ test "step_growth agrees with the balanced Carothers growth law" {
 test "step_growth rejects invalid inputs" {
     assert (try step_growth(2.0, 2.0, 1.0, -1.0)).is_err()
 }
+
+test "living_growth agrees with the shifted Poisson variance and monomer balance" {
+    let r = living_growth(10.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.remaining, 10.0 * std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.degree + r.remaining, 11.0, 1e-7)
+    assert newtonic.testing.close(r.dispersity, 1.0 + (r.degree - 1.0) / (r.degree * r.degree), 1e-7)
+}
+
+test "living_growth rejects invalid inputs" {
+    assert (try living_growth(10.0, 1.0, 1.0, -1.0)).is_err()
+}

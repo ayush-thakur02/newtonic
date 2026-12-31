@@ -1968,6 +1968,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}"#,
             run: { a => try run_step_growth(a) },
         },
+        Tool {
+            name: "living_growth",
+            doc: "Track monomer depletion and the chain length distribution for identical active chains starting with one repeat unit each.",
+            params: [
+                param("monomer", .Number, "mol/m^3", "Initial free monomer. Must be positive."),
+                param("chains", .Number, "mol/m^3", "Concentration of active chains. Must be positive."),
+                param("propagation", .Number, "m^3/(mol s)", "Propagation coefficient. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Free monomer."),
+                output("degree", .Number, "", "Number-average chain length."),
+                output("dispersity", .Number, "", "Weight-average over number-average length."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}"#,
+            run: { a => try run_living_growth(a) },
+        },
     ]
 }
 
@@ -3541,5 +3560,19 @@ priv fn run_step_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("first", result.first),
         ("second", result.second),
         ("degree", result.degree),
+    ])
+}
+
+priv fn run_living_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.living_growth(
+        a.number("monomer")?,
+        a.number("chains")?,
+        a.number("propagation")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("degree", result.degree),
+        ("dispersity", result.dispersity),
     ])
 }

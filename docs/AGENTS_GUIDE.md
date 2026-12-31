@@ -287,3 +287,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `step_growth` | `{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}` | Equal reactivity, no branching or ring closure |
+| `living_growth` | `{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}` | Instantaneous initiation, no termination, identical repeat masses |

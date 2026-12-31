@@ -138,6 +138,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `photophysics.exciton_annihilation` | the Bernoulli equation solution and two-particle balance | 1e-7 or exact |
 | `photophysics.optical_shelving` | the two-state saturation limit without shelving | 1e-7 or exact |
 | `polymers.step_growth` | the balanced Carothers growth law | 1e-7 or exact |
+| `polymers.living_growth` | the shifted Poisson variance and monomer balance | 1e-7 or exact |
 
 ## Adaptive simulations
 

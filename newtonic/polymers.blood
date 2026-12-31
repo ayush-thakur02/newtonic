@@ -34,3 +34,38 @@ pub fn step_growth(first: f64, second: f64, rate: f64, time: f64) -> StepGrowthR
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Living polymer chain statistics.
+@derive(Copy)
+pub struct LivingGrowthResult {
+    /// Free monomer. (mol/m^3)
+    pub remaining: f64
+    /// Number-average chain length. (dimensionless)
+    pub degree: f64
+    /// Weight-average over number-average length. (dimensionless)
+    pub dispersity: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Track monomer depletion and the chain length distribution for identical active chains starting with one repeat unit each.
+/// Inputs in order are monomer (mol/m^3), chains (mol/m^3), propagation (m^3/(mol s)), time (s).
+pub fn living_growth(monomer: f64, chains: f64, propagation: f64, time: f64) -> LivingGrowthResult fails { newtonic.Error } {
+    newtonic.require_positive("monomer", monomer)?
+    newtonic.require_positive("chains", chains)?
+    newtonic.require_positive("propagation", propagation)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [monomer, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -propagation * chains * y[0]
+        d[1] = propagation * y[0]
+    }?
+    let mean = 1.0 + state[1]
+    LivingGrowthResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        degree: newtonic.finite_result("degree", mean)?,
+        dispersity: newtonic.finite_result("dispersity", 1.0 + state[1] / mean / mean)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
