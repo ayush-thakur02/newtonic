@@ -60,3 +60,8 @@ The README's pictures come from the engine. If a change alters them, run
    `apps/newtonic_cli/main.blood`.
 3. Merge, then tag `main` with `vX.Y.Z`. The release workflow builds and publishes the binary, and
    stops if the tag and the binary disagree.
+
+After the tag workflow publishes the binary, verify its checksum. From the matching checkout,
+run `python3 scripts/starter.py /path/to/extracted/newtonic` to exercise every catalog example
+and plan against the release binary. Attach the resulting starter ZIP and its separate
+SHA-256 checksum to the release. Check the versioned README links and installation commands.

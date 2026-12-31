@@ -83,6 +83,10 @@ Expect `newtonic 0.2.0` and `{"efficiency":0.4}`. Use `./newtonic` in place of
 `dist/newtonic` in the examples below. The [installation guide](docs/INSTALL.md)
 covers local installation, example files and troubleshooting.
 
+For all ten plans and the machine-readable catalog, download the
+[starter kit](https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.2.0/newtonic-0.2.0-starter.zip)
+and open `START.md`. Browse the [plan index](examples/README.md) for expected results.
+
 ### Build from source
 
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
