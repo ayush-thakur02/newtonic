@@ -1,0 +1,212 @@
+/// Nonlinear motion in SI units.
+namespace newtonic.nonlinear
+
+/// Duffing oscillator dynamics.
+@derive(Copy)
+pub struct DuffingMotionResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+    /// Specific mechanical energy. (J/kg)
+    pub energy: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Evolve a cubic spring with viscous loss and a sinusoidal force per unit mass.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), cubic (1/(m^2 s^2)), drag (1/s), drive (m/s^2), omega (rad/s), time (s).
+pub fn duffing_motion(position: f64, velocity: f64, frequency: f64, cubic: f64, drag: f64, drive: f64, omega: f64, time: f64) -> DuffingMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("cubic", cubic)?
+    newtonic.require_nonnegative("drag", drag)?
+    newtonic.require_finite("drive", drive)?
+    newtonic.require_nonnegative("omega", omega)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = y[1]
+        d[1] = drive * std.f64.cos(omega * t) - drag * y[1] - (frequency * frequency + cubic * y[0] * y[0]) * y[0]
+    }?
+    let x2 = state[0] * state[0]
+    DuffingMotionResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * state[1] * state[1] + x2 * (0.5 * frequency * frequency + 0.25 * cubic * x2))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Van der Pol self-oscillation.
+@derive(Copy)
+pub struct VanDerPolResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Integrate a self-excited oscillator whose damping changes sign at a prescribed displacement.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), rate (1/s), scale (m), time (s).
+pub fn van_der_pol(position: f64, velocity: f64, frequency: f64, rate: f64, scale: f64, time: f64) -> VanDerPolResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_nonnegative("rate", rate)?
+    newtonic.require_positive("scale", scale)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = rate * (1.0 - (y[0] / scale) * (y[0] / scale)) * y[1] - frequency * frequency * y[0]
+    }?
+    VanDerPolResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Mathieu parametric excitation.
+@derive(Copy)
+pub struct ParametricMotionResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Modulate the stiffness of a linear oscillator periodically in time.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), depth (dimensionless), omega (rad/s), time (s).
+pub fn parametric_motion(position: f64, velocity: f64, frequency: f64, depth: f64, omega: f64, time: f64) -> ParametricMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("depth", depth)?
+    newtonic.require_nonnegative("omega", omega)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = y[1]
+        d[1] = -frequency * frequency * (1.0 + depth * std.f64.cos(omega * t)) * y[0]
+    }?
+    ParametricMotionResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Large-angle pendulum trajectories.
+@derive(Copy)
+pub struct PendulumMotionResult {
+    /// Unwrapped angle. (rad)
+    pub angle: f64
+    /// Angular speed. (rad/s)
+    pub spin: f64
+    /// Mechanical energy above bottom. (J/kg)
+    pub energy: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Evolve a pendulum through libration or full rotations with a constant applied torque per inertia.
+/// Inputs in order are angle (rad), spin (rad/s), length (m), gravity (m/s^2), torque (rad/s^2), time (s).
+pub fn pendulum_motion(angle: f64, spin: f64, length: f64, gravity: f64, torque: f64, time: f64) -> PendulumMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("angle", angle)?
+    newtonic.require_finite("spin", spin)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_positive("gravity", gravity)?
+    newtonic.require_finite("torque", torque)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [angle, spin]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = torque - gravity / length * std.f64.sin(y[0])
+    }?
+    let speed = length * state[1]
+    let half = std.f64.sin(0.5 * state[0])
+    PendulumMotionResult {
+        angle: newtonic.finite_result("angle", state[0])?,
+        spin: newtonic.finite_result("spin", state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * speed * speed + 2.0 * gravity * length * half * half)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Energy exchange between coupled oscillators.
+@derive(Copy)
+pub struct CoupledSpringsResult {
+    /// Left displacement. (m)
+    pub left: f64
+    /// Right displacement. (m)
+    pub right: f64
+    /// Left velocity. (m/s)
+    pub left_speed: f64
+    /// Right velocity. (m/s)
+    pub right_speed: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Release two equal masses from rest between identical wall springs with a central coupling spring.
+/// Inputs in order are left (m), right (m), frequency (rad/s), coupling (1/s^2), time (s).
+pub fn coupled_springs(left: f64, right: f64, frequency: f64, coupling: f64, time: f64) -> CoupledSpringsResult fails { newtonic.Error } {
+    newtonic.require_finite("left", left)?
+    newtonic.require_finite("right", right)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_nonnegative("coupling", coupling)?
+    newtonic.require_nonnegative("time", time)?
+    let w2 = frequency * frequency
+    let state: Vec<f64> = [left, 0.0, right, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = -w2 * y[0] + coupling * (y[2] - y[0])
+        d[2] = y[3]
+        d[3] = -w2 * y[2] + coupling * (y[0] - y[2])
+    }?
+    CoupledSpringsResult {
+        left: newtonic.finite_result("left", state[0])?,
+        right: newtonic.finite_result("right", state[2])?,
+        left_speed: newtonic.finite_result("left_speed", state[1])?,
+        right_speed: newtonic.finite_result("right_speed", state[3])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Amplitude-dependent period shift.
+@derive(Copy)
+pub struct PendulumShiftResult {
+    /// Nonlinear period. (s)
+    pub period: f64
+    /// Small-angle period. (s)
+    pub linear: f64
+    /// Fractional increase. (dimensionless)
+    pub shift: f64
+}
+
+/// Compare the exact pendulum period with its linear approximation.
+/// Inputs in order are length (m), amplitude (rad), gravity (m/s^2).
+pub fn pendulum_shift(length: f64, amplitude: f64, gravity: f64) -> PendulumShiftResult fails { newtonic.Error } {
+    newtonic.require_positive("length", length)?
+    newtonic.require_nonnegative("amplitude", amplitude)?
+    newtonic.require_positive("gravity", gravity)?
+    let exact = newtonic.mechanics.pendulum_period(length, amplitude, gravity)?
+    let linear = std.f64.TAU * std.f64.sqrt(length) / std.f64.sqrt(gravity)
+    PendulumShiftResult {
+        period: newtonic.finite_result("period", exact)?,
+        linear: newtonic.finite_result("linear", linear)?,
+        shift: newtonic.finite_result("shift", exact / linear - 1.0)?,
+    }
+}

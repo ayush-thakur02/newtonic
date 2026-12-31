@@ -12,6 +12,7 @@ usage:
   newtonic list                 names and descriptions, one per line
   newtonic catalog              every tool with its schemas, as JSON
   newtonic describe TOOL        one tool with its schemas, as JSON
+  newtonic cite TOOL            publication metadata and DOI only, as JSON
   newtonic call TOOL [ARGS]     run a tool on a JSON object (default: read stdin)
   newtonic plan [FILE]          run a JSON plan (default: read stdin)
   newtonic mcp                  serve the tools over MCP on stdin and stdout
@@ -50,6 +51,13 @@ pub fn run(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std
         "catalog" if count == 1 => {
             std.sys.Stdio.write_out("${newtonic.agent.catalog()}\n")?
             0
+        }
+        "cite" if count == 2 => match try newtonic.agent.citation(args[1]) {
+            .Ok(paper) => {
+                std.sys.Stdio.write_out("$paper\n")?
+                0
+            }
+            .Err(e) => refuse(e)?,
         }
         "describe" if count == 2 => match try newtonic.agent.find(args[1]) {
             .Ok(tool) => {

@@ -1,0 +1,192 @@
+/// Heat and mass transport in SI units.
+namespace newtonic.transport
+
+/// Two-reservoir heat equilibration.
+@derive(Copy)
+pub struct ThermalExchangeResult {
+    /// First temperature. (K)
+    pub first: f64
+    /// Second temperature. (K)
+    pub second: f64
+    /// Heat flow from first to second. (W)
+    pub flux: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Exchange heat between two isolated isothermal bodies through a constant conductance.
+/// Inputs in order are temperature (K), other (K), capacity (J/K), second (J/K), conductance (W/K), time (s).
+pub fn thermal_exchange(temperature: f64, other: f64, capacity: f64, second: f64, conductance: f64, time: f64) -> ThermalExchangeResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("other", other)?
+    newtonic.require_positive("capacity", capacity)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("conductance", conductance)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [temperature, other]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = conductance * (y[1] - y[0]) / capacity
+        d[1] = conductance * (y[0] - y[1]) / second
+    }?
+    ThermalExchangeResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        flux: newtonic.finite_result("flux", conductance * (state[0] - state[1]))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Nonlinear radiative cooling.
+@derive(Copy)
+pub struct RadiativeCoolingResult {
+    /// Final temperature. (K)
+    pub temperature: f64
+    /// Net heat released. (J)
+    pub released: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Cool a grey body by net thermal radiation into an isothermal enclosure.
+/// Inputs in order are temperature (K), bath (K), capacity (J/K), area (m^2), emissivity (dimensionless), time (s).
+pub fn radiative_cooling(temperature: f64, bath: f64, capacity: f64, area: f64, emissivity: f64, time: f64) -> RadiativeCoolingResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_nonnegative("bath", bath)?
+    newtonic.require_positive("capacity", capacity)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_nonnegative("emissivity", emissivity)?
+    newtonic.require_nonnegative("time", time)?
+    if emissivity > 1.0 { fail newtonic.Error.invalid("emissivity", "must not exceed one") }
+    let k = emissivity * newtonic.constants.SIGMA * area / capacity
+    let state: Vec<f64> = [temperature]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -k * (y[0] - bath) * (y[0] + bath) * (y[0] * y[0] + bath * bath)
+    }?
+    RadiativeCoolingResult {
+        temperature: newtonic.finite_result("temperature", state[0])?,
+        released: newtonic.finite_result("released", capacity * (temperature - state[0]))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Finite-relaxation heat propagation.
+@derive(Copy)
+pub struct ThermalWaveResult {
+    /// Signed temperature amplitude. (K)
+    pub amplitude: f64
+    /// Amplitude rate. (K/s)
+    pub derivative: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Propagate one temperature Fourier mode under the Maxwell–Cattaneo heat equation from zero initial flux.
+/// Inputs in order are wave_number (rad/m), diffusivity (m^2/s), relaxation (s), amplitude (K), time (s).
+pub fn thermal_wave(wave_number: f64, diffusivity: f64, relaxation: f64, amplitude: f64, time: f64) -> ThermalWaveResult fails { newtonic.Error } {
+    newtonic.require_positive("wave_number", wave_number)?
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_finite("amplitude", amplitude)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = diffusivity * wave_number * wave_number
+    let state: Vec<f64> = [amplitude, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = -(y[1] + rate * y[0]) / relaxation
+    }?
+    ThermalWaveResult {
+        amplitude: newtonic.finite_result("amplitude", state[0])?,
+        derivative: newtonic.finite_result("derivative", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Advective diffusion of a tracer harmonic.
+@derive(Copy)
+pub struct TracerModeResult {
+    /// Cosine coefficient. (mol/m^3)
+    pub cosine: f64
+    /// Sine coefficient. (mol/m^3)
+    pub sine: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Transport one cosine concentration perturbation in a uniform flow with diffusion and first-order removal.
+/// Inputs in order are wave_number (rad/m), diffusivity (m^2/s), speed (m/s), loss (1/s), amplitude (mol/m^3), time (s).
+pub fn tracer_mode(wave_number: f64, diffusivity: f64, speed: f64, loss: f64, amplitude: f64, time: f64) -> TracerModeResult fails { newtonic.Error } {
+    newtonic.require_positive("wave_number", wave_number)?
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_finite("speed", speed)?
+    newtonic.require_nonnegative("loss", loss)?
+    newtonic.require_finite("amplitude", amplitude)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = diffusivity * wave_number * wave_number + loss
+    let omega = speed * wave_number
+    let state: Vec<f64> = [amplitude, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0] - omega * y[1]
+        d[1] = omega * y[0] - rate * y[1]
+    }?
+    TracerModeResult {
+        cosine: newtonic.finite_result("cosine", state[0])?,
+        sine: newtonic.finite_result("sine", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Inertial Brownian spreading.
+@derive(Copy)
+pub struct BrownianSpreadResult {
+    /// Mean squared displacement. (m^2)
+    pub variance: f64
+    /// Displacement and velocity covariance. (m^2/s)
+    pub covariance: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
+}
+
+/// Evolve the ensemble displacement variance of a free one-dimensional Langevin particle initially at thermal equilibrium.
+/// Inputs in order are diffusivity (m^2/s), relaxation (s), time (s).
+pub fn brownian_spread(diffusivity: f64, relaxation: f64, time: f64) -> BrownianSpreadResult fails { newtonic.Error } {
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = 2.0 * y[1]
+        d[1] = (diffusivity - y[1]) / relaxation
+    }?
+    BrownianSpreadResult {
+        variance: newtonic.finite_result("variance", state[0])?,
+        covariance: newtonic.finite_result("covariance", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Brownian velocity autocorrelation.
+@derive(Copy)
+pub struct VelocityMemoryResult {
+    /// Velocity autocorrelation. (m^2/s^2)
+    pub covariance: f64
+    /// Integrated autocorrelation. (m^2/s)
+    pub running: f64
+}
+
+/// Evaluate the equilibrium velocity covariance and running diffusion coefficient.
+/// Inputs in order are diffusivity (m^2/s), relaxation (s), time (s).
+pub fn velocity_memory(diffusivity: f64, relaxation: f64, time: f64) -> VelocityMemoryResult fails { newtonic.Error } {
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_nonnegative("time", time)?
+    let x = time / relaxation
+    VelocityMemoryResult {
+        covariance: newtonic.finite_result("covariance", diffusivity / relaxation * std.f64.exp(-x))?,
+        running: newtonic.finite_result("running", -diffusivity * std.f64.expm1(-x))?,
+    }
+}

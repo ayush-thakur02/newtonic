@@ -14,8 +14,15 @@ Three ways in, all over the same tools.
 }
 ```
 
-Each physics tool has an input schema with units, an output schema and an example in its description.
+Each scientific tool has an input schema with units, an output schema and an example in its description.
 Results come back as structured content and as text. `run_plan` runs several tools in one call.
+
+## Publication lookup
+
+Send `{"tool":"rabi_motion"}` to the MCP tool `cite`, or run `newtonic cite rabi_motion`.
+The response is the paper record alone. No numerical inputs, model execution or network
+access are required. The [index](research/README.md) explains how each paper relates to
+the model. Use the DOI URL to consult the publisher. No paper text is bundled.
 
 ## Command line
 
@@ -311,3 +318,33 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `chain_scission` | `{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}` | No recombination or loss of fragments |
 | `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |
 | `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |
+
+## Additional examples across all 25 categories
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `cyclotron` | `{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}` | Nonrelativistic motion perpendicular to the field |
+| `orbit_transfer` | `{"mu":1.0,"start":1.0,"finish":3.0}` | Coplanar two-body transfer, instantaneous burns |
+| `normal_impact` | `{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}` | Constant normal restitution, no friction |
+| `blackbody_peak` | `{"temperature":1000.0}` | Ideal blackbody in vacuum |
+| `quarter_wave` | `{"incident":1.0,"substrate":4.0,"wavelength":8e-07}` | Lossless isotropic media |
+| `intermediate_peak` | `{"initial":1.0,"first":1.0,"second":2.0}` | Initially pure A, irreversible steps |
+| `box_transition` | `{"mass":9.1093837139e-31,"width":1e-09}` | Infinite barriers and nonrelativistic particle |
+| `gravitational_redshift` | `{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}` | Schwarzschild exterior, stationary observers |
+| `shock_inversion` | `{"ratio":4.5,"gamma":1.4}` | Ideal gas, stationary normal shock |
+| `resonance_design` | `{"frequency":100.0,"quality":5.0,"resistance":10.0}` | Ideal lumped components |
+| `elastic_inversion` | `{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}` | Homogeneous isotropic elastic solid |
+| `cavity_design` | `{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}` | Compact cavity with end correction included in length |
+| `compton_edge` | `{"energy":1e-13}` | Stationary free electron |
+| `pendulum_shift` | `{"length":1.0,"amplitude":1.0,"gravity":9.81}` | Undamped libration |
+| `landau_zener` | `{"drive":1.0,"sweep":2.0}` | Infinite linear sweep without decoherence |
+| `hill_closure` | `{"motion":1.0,"radial":2.0,"along_speed":-3.0}` | Linearized motion near a circular orbit |
+| `velocity_memory` | `{"diffusivity":2.0,"relaxation":2.0,"time":1.0}` | One-dimensional stationary Langevin motion |
+| `diprotic_buffer` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Ideal solute contribution excluding water |
+| `van_t_hoff` | `{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}` | Temperature-independent reaction enthalpy |
+| `dimer_relaxation` | `{"total":3.0,"association":1.0,"reverse":1.0}` | Linearized around a closed-system equilibrium |
+| `langmuir_loading` | `{"pressure":100.0,"affinity":0.01,"capacity":2.0}` | Independent equivalent sites |
+| `morse_fit` | `{"fundamental":9500000000000.0,"hot_band":9000000000000.0}` | Single Morse mode with both upper states bound |
+| `mode_entropy` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic oscillator |
+| `transfer_distance` | `{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}` | One pair, no other quenching mechanism |
+| `copolymer_azeotrope` | `{"ratio_a":0.5,"ratio_b":0.25}` | Terminal model, unique interior composition |

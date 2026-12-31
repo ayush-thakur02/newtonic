@@ -1,0 +1,199 @@
+namespace newtonic.relativity
+
+const SUN: f64 = 1.988_4e30
+const ARCSEC: f64 = 4.848_136_811_095_36e-6
+
+test "speeds add to less than c and undo each other" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let v = math.DVec3.new(rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5)).scale(C)
+    let u = math.DVec3.new(rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5)).scale(C)
+    let w = add_velocities(v, u)?
+    assert w.length() < C
+    assert add_velocities(v.neg(), w)?.distance(u) < 1e-13 * C
+    // The Lorentz factors obey g(w) = g(u) g(v) (1 + u.v / c^2).
+    let want = lorentz_factor(u.length())? * lorentz_factor(v.length())? * (1.0 + u.dot(v) / (C * C))
+    assert newtonic.testing.close(lorentz_factor(w.length())?, want, 1e-12)
+}
+
+test "boosts keep the interval, and an event at rest in a frame stays put there" (seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let v = math.DVec3.new(rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5), rng.range_f64(-0.5, 0.5)).scale(C)
+    let e = Event { t: rng.range_f64(-1.0, 1.0), pos: math.DVec3.new(rng.normal(), rng.normal(), rng.normal()).scale(C) }
+    let b = e.boost(v)?
+    assert (square(b) - square(e)).abs() < 1e-13 * (C * C * b.t * b.t + C * C)
+    let back = b.boost(v.neg())?
+    assert back.pos.distance(e.pos) < 1e-13 * C && (back.t - e.t).abs() < 1e-13
+    let moving = Event { t: 2.0, pos: v.scale(2.0) }.boost(v)?
+    assert moving.pos.length() < 1e-13 * C
+    assert newtonic.testing.close(moving.t, 2.0 / lorentz_factor(v.length())?, 1e-13)
+}
+
+priv fn square(e: Event) -> f64 { C * C * e.t * e.t - e.pos.length_sq() }
+
+test "Doppler shifts and kinetic energy have the right limits" {
+    assert newtonic.testing.close(doppler_factor(0.6 * C)?, 0.5, 1e-14)
+    assert newtonic.testing.close(doppler_factor(-0.6 * C)?, 2.0, 1e-14)
+    assert newtonic.testing.close(kinetic_energy(2.0, 3.0)?, 9.0, 1e-14)
+    assert newtonic.testing.close(kinetic_energy(1.0, 0.6 * C)?, 0.25 * C * C, 1e-14)
+}
+
+test "a long voyage agrees with integrating its equation of motion" {
+    let g = newtonic.constants.G_N
+    let year = 3.155_76e7
+    let trip = voyage(g, 3.0 * year)?
+    // Per second of ship time: dt = gamma, dx = gamma v, d(gamma v) = g gamma.
+    let y: Vec<f64> = [0.0, 0.0, 0.0]
+    let _ = newtonic.ode.dopri5(mut y, 0.0, 3.0 * year, newtonic.ode.Options { rtol: 1e-12, atol: 1e-3 }) { _, y, dy =>
+        let gamma = std.f64.sqrt(1.0 + y[2] * y[2] / (C * C))
+        dy[0] = gamma
+        dy[1] = y[2]
+        dy[2] = g * gamma
+    }?
+    assert newtonic.testing.close(trip.time, y[0], 1e-9)
+    assert newtonic.testing.close(trip.distance, y[1], 1e-9)
+    assert newtonic.testing.close(trip.speed * trip.lorentz_factor, y[2], 1e-9)
+    // A short hop is Newton's.
+    assert newtonic.testing.close(voyage(g, 10.0)?.distance, 50.0 * g, 1e-12)
+}
+
+/// Angle between two closest approaches, by integrating u'' = 1.5 rs u^2 - u + rs / (2 h^2).
+priv fn advance_by_ode(rs: f64, near: f64, far: f64) -> f64 fails { newtonic.Error } {
+    let (a, b) = (1.0 / near, 1.0 / far)
+    // rs / h^2 makes both ends turning points of u'^2 = E + (rs / h^2) u - u^2 + rs u^3.
+    let k = (a + b) - rs * (a * a + a * b + b * b)
+    let y: Vec<f64> = [a, 0.0]
+    let phi: f64 = 0.0
+    let h = 1e-3
+    let turned = false
+    loop {
+        let before = y[1]
+        newtonic.ode.rk4(mut y, phi, phi + h, 1) { _, y, dy =>
+            dy[0] = y[1]
+            dy[1] = 1.5 * rs * y[0] * y[0] - y[0] + 0.5 * k
+        }?
+        phi += h
+        if !turned && y[1] >= 0.0 { turned = true }
+        if turned && before > 0.0 && y[1] <= 0.0 {
+            let slope = 1.5 * rs * y[0] * y[0] - y[0] + 0.5 * k
+            return phi - y[1] / slope - std.f64.TAU
+        }
+    }
+}
+
+test "Mercury's orbit turns 43 arcseconds a century" {
+    let a = 5.790_905e10
+    let e = 0.205_630
+    let each = periapsis_advance(SUN, a * (1.0 - e), a * (1.0 + e))?
+    // 36525 days over a period of 87.969.
+    let century = each * 36_525.0 / 87.969 / ARCSEC
+    assert newtonic.testing.close(century, 42.98, 1e-3)
+    // Einstein's first-order formula.
+    let rs = schwarzschild_radius(SUN)?
+    assert newtonic.testing.close(each, 3.0 * std.f64.PI * rs / (a * (1.0 - e * e)), 1e-6)
+}
+
+test "a tight orbit agrees with integrating its geodesic" {
+    let rs = schwarzschild_radius(1e31)?
+    let got = periapsis_advance(1e31, 5.0 * rs, 12.0 * rs)?
+    assert got > 1.0
+    assert newtonic.testing.close(got, advance_by_ode(rs, 5.0 * rs, 12.0 * rs)?, 1e-7)
+    // Inside this the body falls in: 1/p + 1/a + 1/p must stay below 1 / rs.
+    assert (try periapsis_advance(1e31, 2.1 * rs, 12.0 * rs)).is_err()
+}
+
+test "starlight at the edge of the Sun bends 1.75 arcseconds, and strong fields bend it exactly" {
+    let r = 6.957e8
+    let d = light_deflection(SUN, r)?
+    assert newtonic.testing.close(d / ARCSEC, 1.751, 1e-3)
+    // Second order in x = G M / (c^2 r0): 4 x + (15 pi / 4 - 4) x^2.
+    let x = 0.5 * schwarzschild_radius(SUN)? / r
+    assert newtonic.testing.close(d, 4.0 * x + (3.75 * std.f64.PI - 4.0) * x * x, 1e-9)
+    let y = 1e-3
+    let weak = 0.5 * schwarzschild_radius(SUN)? / y
+    assert newtonic.testing.close(light_deflection(SUN, weak)?, 4.0 * y + (3.75 * std.f64.PI - 4.0) * y * y, 1e-5)
+    // Near the photon sphere: follow u'' = 1.5 rs u^2 - u from the nearest point out to u = 0.
+    let rs = schwarzschild_radius(1e31)?
+    let s: Vec<f64> = [1.0 / 1.6, 0.0]
+    let phi: f64 = 0.0
+    while s[0] > 0.0 {
+        newtonic.ode.rk4(mut s, phi, phi + 1e-4, 1) { _, y, dy =>
+            dy[0] = y[1]
+            dy[1] = 1.5 * y[0] * y[0] - y[0]
+        }?
+        phi += 1e-4
+    }
+    phi -= s[0] / s[1]
+    let near = light_deflection(1e31, 1.6 * rs)?
+    assert near > 2.0
+    assert newtonic.testing.close(near, 2.0 * phi - std.f64.PI, 1e-7)
+}
+
+test "clocks on the ground run slow by g h / c^2" {
+    let earth = 5.972_2e24
+    let r = 6.371e6
+    let rs = schwarzschild_radius(earth)?
+    let slow = 1.0 - clock_rate(earth, r)?
+    assert newtonic.testing.close(slow, 0.5 * rs / r, 1e-6)
+    assert (try clock_rate(earth, 0.5 * rs)).is_err()
+    assert (try lorentz_factor(C)).is_err()
+    assert (try light_deflection(earth, 1.4 * rs)).is_err()
+    assert (try voyage(10.0, 1e12)).is_err()
+}
+
+test "light next to the photon sphere and far from the Sun bends by the right amount" {
+    let rs = schwarzschild_radius(1e31)?
+    // From the closed form in elliptic integrals, worked out with 50 digits.
+    assert newtonic.testing.close(light_deflection(1e31, 1.5 * rs * (1.0 + 1e-7))?, 31.430_496_42, 1e-8)
+    assert newtonic.testing.close(light_deflection(1e31, 1.5 * rs * (1.0 + 1e-10))?, 45.246_006_7, 1e-6)
+    // Very weak fields, and the hand-over from the series.
+    assert newtonic.testing.close(light_deflection(1.0, 1.0)?, 2.0 * schwarzschild_radius(1.0)?, 1e-14)
+    let (a, b) = (light_deflection(1e31, 0.5 * rs / 2.9999e-5)?, light_deflection(1e31, 0.5 * rs / 3.0001e-5)?)
+    assert newtonic.testing.close((b - a) / (0.5 * (a + b)), 0.0002 / 3.0, 2e-4)
+}
+
+test "orbits next to the last one that escapes capture turn many times" {
+    let rs = schwarzschild_radius(1e31)?
+    let last = 24.0 / 11.0 * rs
+    assert newtonic.testing.close(periapsis_advance(1e31, last * (1.0 + 1e-6), 12.0 * rs)?, 44.974, 1e-4)
+    assert newtonic.testing.close(periapsis_advance(1e31, last * (1.0 + 1e-8), 12.0 * rs)?, 60.015, 1e-4)
+    // And a satellite of a pebble: Einstein's first-order formula, far below 1e-16 of a turn.
+    assert newtonic.testing.close(periapsis_advance(1.0, 1.0, 3.0)?, 1.5 * std.f64.PI * schwarzschild_radius(1.0)? * (1.0 + 1.0 / 3.0), 1e-12)
+}
+
+test "speeds within a hair of light's keep their digits" {
+    let v = C * (1.0 - 1e-14)
+    let gap = (C - v) / C
+    assert newtonic.testing.close(lorentz_factor(v)?, 1.0 / std.f64.sqrt(gap * (2.0 - gap)), 1e-14)
+    assert newtonic.testing.close(doppler_factor(v)?, std.f64.sqrt(gap / (2.0 - gap)), 1e-14)
+    let sum = add_velocities(math.DVec3.X.scale(v), math.DVec3.new(0.6, 0.79, 0.0).scale(C))?
+    assert sum.length() < C
+    assert add_velocities(math.DVec3.X.scale(v), math.DVec3.X.scale(v))?.length() < C
+}
+
+test "near-horizon clock rate follows the square root of the radial gap" {
+    let rs = schwarzschild_radius(SUN)?
+    let radius = rs * (1.0 + 1e-12)
+    // With d = (radius - rs)/rs the rate is sqrt(d) to relative error d/2.
+    let d = (radius - rs) / rs
+    assert newtonic.testing.close(clock_rate(SUN, radius)?, std.f64.sqrt(d), 1e-12)
+    assert (try clock_rate(SUN, rs)).is_err()
+}
+
+test "weak thrust preserves the Newtonian limit even when c over acceleration overflows" {
+    let trip = voyage(1e-305, 2e150)?
+    assert trip.time == 2e150
+    assert newtonic.testing.close(trip.speed, 2e-155, 1e-14)
+    assert newtonic.testing.close(trip.distance, 2e-5, 1e-14)
+    assert trip.lorentz_factor == 1.0
+    assert voyage(1e-305, 0.0)?.distance == 0.0
+}
+
+test "gravitational_redshift agrees with coincident static observers" {
+    let r = gravitational_redshift(2e30, 1e4, 1e4, 100.0)?
+    assert newtonic.testing.close(r.ratio, 1.0, 1e-7)
+    assert newtonic.testing.close(r.observed, 100.0, 1e-7)
+}
+
+test "gravitational_redshift rejects invalid inputs" {
+    assert (try gravitational_redshift(-1.0, 10000.0, 20000.0, 100.0)).is_err()
+}

@@ -5,42 +5,49 @@ apps/newtonic_cli      command line and MCP server       caps: Stdio, Env, Fs
       |
 newtonic/agent         tool registry, checking, plans    caps: none
       |
-newtonic/*.blood       physics                           caps: none
+newtonic/              science modules                           caps: none
       |
 math (Blood)           f64 vectors, matrices, quaternions
 ```
 
 | Path | Holds |
 | --- | --- |
-| `newtonic/error.blood`, `constants.blood`, `testing.blood` | Shared error type and checks, CODATA constants, comparison helpers |
-| `newtonic/ode.blood`, `radau.blood` | General initial-value solvers, explicit and implicit |
-| `newtonic/mechanics.blood`, `gravity.blood`, `barnes_hut.blood`, `rigid.blood`, `charged.blood` | Particles, orbits, rotation, charges |
-| `newtonic/contact.blood`, `world.blood` | Sphere geometry; balls with exactly timed impacts |
-| `newtonic/shapes.blood`, `solids.blood` | Box and capsule geometry; rigid bodies with contacts and joints |
-| `newtonic/thermo.blood` | Gases, radiation, conduction |
-| `newtonic/waves.blood` | Strings and membranes |
-| `newtonic/kinetics.blood` | Chemical reactions |
-| `newtonic/optics.blood`, `complex.blood` | Light; complex numbers |
-| `newtonic/quantum.blood` | One particle in one dimension |
-| `newtonic/relativity.blood` | Special relativity and the field of one mass |
-| `newtonic/circuits.blood` | Linear circuits |
-| `newtonic/elasticity.blood` | Linear elasticity |
-| `newtonic/acoustics.blood` | Acoustics |
-| `newtonic/photonics.blood` | Photon physics |
-| `newtonic/nonlinear.blood` | Nonlinear motion |
-| `newtonic/coherence.blood` | Quantum dynamics |
-| `newtonic/astrodynamics.blood` | Orbital dynamics |
-| `newtonic/transport.blood` | Heat and mass transport |
-| `newtonic/equilibria.blood` | Chemical equilibria |
-| `newtonic/thermochemistry.blood` | Chemical thermodynamics |
-| `newtonic/reaction_dynamics.blood` | Reaction dynamics |
-| `newtonic/interfaces.blood` | Surface and electrochemical dynamics |
-| `newtonic/spectroscopy.blood` | Molecular spectroscopy |
-| `newtonic/ensembles.blood` | Statistical thermodynamics |
-| `newtonic/photophysics.blood` | Excited-state dynamics |
-| `newtonic/polymers.blood` | Polymer dynamics |
-| `newtonic/fluids.blood` | Gas dynamics and pipe flow |
+| `newtonic/core/error.blood`, `newtonic/core/constants.blood`, `newtonic/core/testing.blood` | Shared error type and checks, CODATA constants, comparison helpers |
+| `newtonic/numerics/ode.blood`, `newtonic/numerics/radau.blood` | General initial-value solvers, explicit and implicit |
+| `newtonic/physics/mechanics/mechanics.blood`, `newtonic/physics/space/gravity.blood`, `newtonic/physics/space/barnes_hut.blood`, `newtonic/physics/mechanics/rigid.blood`, `newtonic/physics/mechanics/charged.blood` | Particles, orbits, rotation, charges |
+| `newtonic/physics/mechanics/contact.blood`, `newtonic/physics/mechanics/world.blood` | Sphere geometry; balls with exactly timed impacts |
+| `newtonic/physics/mechanics/shapes.blood`, `newtonic/physics/mechanics/solids.blood` | Box and capsule geometry; rigid bodies with contacts and joints |
+| `newtonic/physics/continuum/thermo.blood` | Gases, radiation, conduction |
+| `newtonic/physics/fields/waves.blood` | Strings and membranes |
+| `newtonic/chemistry/dynamics/kinetics.blood` | Chemical reactions |
+| `newtonic/physics/fields/optics.blood`, `newtonic/core/complex.blood` | Light; complex numbers |
+| `newtonic/physics/quantum/quantum.blood` | One particle in one dimension |
+| `newtonic/physics/space/relativity.blood` | Special relativity and the field of one mass |
+| `newtonic/physics/fields/circuits.blood` | Linear circuits |
+| `newtonic/physics/mechanics/elasticity.blood` | Linear elasticity |
+| `newtonic/physics/fields/acoustics.blood` | Acoustics |
+| `newtonic/physics/fields/photonics.blood` | Photon physics |
+| `newtonic/physics/mechanics/nonlinear.blood` | Nonlinear motion |
+| `newtonic/physics/quantum/coherence.blood` | Quantum dynamics |
+| `newtonic/physics/space/astrodynamics.blood` | Orbital dynamics |
+| `newtonic/physics/continuum/transport.blood` | Heat and mass transport |
+| `newtonic/chemistry/equilibrium/equilibria.blood` | Chemical equilibria |
+| `newtonic/chemistry/equilibrium/thermochemistry.blood` | Chemical thermodynamics |
+| `newtonic/chemistry/dynamics/reaction_dynamics.blood` | Reaction dynamics |
+| `newtonic/chemistry/dynamics/interfaces.blood` | Surface and electrochemical dynamics |
+| `newtonic/chemistry/molecular/spectroscopy.blood` | Molecular spectroscopy |
+| `newtonic/chemistry/equilibrium/ensembles.blood` | Statistical thermodynamics |
+| `newtonic/chemistry/molecular/photophysics.blood` | Excited-state dynamics |
+| `newtonic/chemistry/dynamics/polymers.blood` | Polymer dynamics |
+| `newtonic/physics/continuum/fluids.blood` | Gas dynamics and pipe flow |
 | `newtonic/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
+
+## Source layout
+
+The folders group implementation files and their tests by subject. Blood namespaces
+are explicit, so callers still import the same names. Shared math and input checks live
+in `core/`, integration algorithms in `numerics/`, and CLI-independent adapters in
+`agent/`. Run `blood check` from the workspace root after moving a file.
 
 ## Decisions
 

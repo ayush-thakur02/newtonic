@@ -18,6 +18,9 @@ pub fn catalog() -> mcp.Catalog fails { mcp.Error } {
         let entry = mcp.Tool.new(tool.name.clone(), "${tool.doc} Example arguments: ${tool.example}", mcp.Schema.parse(tool.input_schema())?)
         out.push((move entry).with_output_schema(mcp.JsonObject.parse(tool.output_schema())?).with_annotations(hints.clone()))
     }
+    let cite = mcp.Tool.new("cite", "Return only the research paper metadata and DOI for one scientific tool.",
+        mcp.Schema.parse(r#"{"type":"object","properties":{"tool":{"type":"string"}},"required":["tool"],"additionalProperties":false}"#)?)
+    out.push((move cite).with_annotations(hints.clone()))
     let plan = mcp.Tool.new(PLAN_TOOL.clone(), "Run several scientific tools in order, feeding earlier results into later arguments.", mcp.Schema.parse(PLAN_SCHEMA)?)
     out.push((move plan).with_annotations(hints.clone()))
     mcp.Catalog.new(tools: move out)?
@@ -25,6 +28,23 @@ pub fn catalog() -> mcp.Catalog fails { mcp.Error } {
 
 /// Answers one `tools/call`. A refused call is a tool error the model can read and correct.
 pub fn answer_tool(name: str, arguments: str) -> mcp.Tool.Result {
+    if name == "cite" {
+        let args = std.json.Value.parse(arguments) catch {
+            std.json.Bad { .. } => return mcp.Tool.Result.error("invalid JSON"),
+        }
+        let .Some(field) = args.get_view("tool") else { return mcp.Tool.Result.error("tool is required") }
+        let .Some(tool) = field.as_str() else { return mcp.Tool.Result.error("tool must be a string") }
+        if args.len() != 1 { return mcp.Tool.Result.error("only tool is accepted") }
+        let raw = newtonic.agent.citation(tool) catch {
+            newtonic.Error { message, .. } => return mcp.Tool.Result.error(message.clone()),
+        }
+        let paper = std.json.Value.parse(raw) catch {
+            std.json.Bad { .. } => return mcp.Tool.Result.error("invalid publication record"),
+        }
+        return mcp.Tool.Result.structured(paper) catch {
+            mcp.Error { message, .. } => mcp.Tool.Result.error(message.clone()),
+        }
+    }
     match evaluate(if name == PLAN_TOOL { .None } else { .Some(name.clone()) }, arguments) {
         .Ok(v) => mcp.Tool.Result.structured(v) catch { mcp.Error { message, .. } => mcp.Tool.Result.error(message.clone()) },
         .Err(e) => mcp.Tool.Result.error(newtonic.agent.error_json(e)),

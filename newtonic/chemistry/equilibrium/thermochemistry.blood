@@ -1,0 +1,163 @@
+/// Chemical thermodynamics in SI units.
+namespace newtonic.thermochemistry
+
+/// Heat-capacity corrected reaction equilibrium.
+@derive(Copy)
+pub struct ReactionFreeEnergyResult {
+    /// Corrected enthalpy. (J/mol)
+    pub enthalpy: f64
+    /// Corrected entropy. (J/(mol K))
+    pub entropy: f64
+    /// Standard Gibbs energy. (J/mol)
+    pub gibbs: f64
+    /// Natural logarithm of the equilibrium constant. (dimensionless)
+    pub log_equilibrium: f64
+}
+
+/// Integrate a constant reaction heat capacity and compute standard Gibbs energy and the natural logarithm of the equilibrium constant.
+/// Inputs in order are temperature (K), reference (K), enthalpy (J/mol), entropy (J/(mol K)), capacity (J/(mol K)).
+pub fn reaction_free_energy(temperature: f64, reference: f64, enthalpy: f64, entropy: f64, capacity: f64) -> ReactionFreeEnergyResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("reference", reference)?
+    newtonic.require_finite("enthalpy", enthalpy)?
+    newtonic.require_finite("entropy", entropy)?
+    newtonic.require_finite("capacity", capacity)?
+    let h = enthalpy + capacity * (temperature - reference)
+    let s = entropy + capacity * (std.f64.ln(temperature) - std.f64.ln(reference))
+    let g = h - temperature * s
+    ReactionFreeEnergyResult {
+        enthalpy: newtonic.finite_result("enthalpy", h)?,
+        entropy: newtonic.finite_result("entropy", s)?,
+        gibbs: newtonic.finite_result("gibbs", g)?,
+        log_equilibrium: newtonic.finite_result("log_equilibrium", -g / newtonic.constants.R / temperature)?,
+    }
+}
+
+/// Transition-state theory rate constants.
+@derive(Copy)
+pub struct TransitionRateResult {
+    /// First order rate constant. (1/s)
+    pub frequency: f64
+    /// Time for half the population to react. (s)
+    pub half_life: f64
+}
+
+/// Estimate a unimolecular rate and half-life from activation enthalpy and entropy using the Eyring equation.
+/// Inputs in order are temperature (K), barrier (J/mol), activation_entropy (J/(mol K)), transmission (dimensionless).
+pub fn transition_rate(temperature: f64, barrier: f64, activation_entropy: f64, transmission: f64) -> TransitionRateResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("barrier", barrier)?
+    newtonic.require_finite("activation_entropy", activation_entropy)?
+    newtonic.require_positive("transmission", transmission)?
+    if transmission > 1.0 { fail newtonic.Error.invalid("transmission", "must not exceed one") }
+    let prefactor = newtonic.constants.K_B / newtonic.constants.H
+    let log_rate = std.f64.ln(prefactor) + std.f64.ln(temperature) + std.f64.ln(transmission) + (activation_entropy - barrier / temperature) / newtonic.constants.R
+    TransitionRateResult {
+        frequency: newtonic.finite_result("frequency", std.f64.exp(log_rate))?,
+        half_life: newtonic.finite_result("half_life", std.f64.ln(2.0) * std.f64.exp(-log_rate))?,
+    }
+}
+
+/// Regular solution stability analysis.
+@derive(Copy)
+pub struct RegularSolutionResult {
+    /// Gibbs energy of mixing. (J/mol)
+    pub mixing: f64
+    /// Second composition derivative. (J/mol)
+    pub curvature: f64
+    /// First component activity. (dimensionless)
+    pub activity: f64
+}
+
+/// Evaluate binary mixing free energy and its composition curvature. Negative curvature indicates spinodal instability.
+/// Inputs in order are temperature (K), fraction (dimensionless), interaction (J/mol).
+pub fn regular_solution(temperature: f64, fraction: f64, interaction: f64) -> RegularSolutionResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("fraction", fraction)?
+    newtonic.require_finite("interaction", interaction)?
+    if fraction >= 1.0 { fail newtonic.Error.invalid("fraction", "must be below one") }
+    let b = 1.0 - fraction
+    let rt = newtonic.constants.R * temperature
+    RegularSolutionResult {
+        mixing: newtonic.finite_result("mixing", rt * (fraction * std.f64.ln(fraction) + b * std.f64.log1p(-fraction)) + interaction * fraction * b)?,
+        curvature: newtonic.finite_result("curvature", rt / fraction / b - 2.0 * interaction)?,
+        activity: newtonic.finite_result("activity", fraction * std.f64.exp(interaction / rt * b * b))?,
+    }
+}
+
+/// Integrated vapor pressure curves.
+@derive(Copy)
+pub struct VaporCurveResult {
+    /// Saturation pressure. (Pa)
+    pub pressure: f64
+    /// Temperature derivative. (Pa/K)
+    pub slope: f64
+}
+
+/// Integrate the Clausius–Clapeyron equation and evaluate the local vapor pressure slope.
+/// Inputs in order are temperature (K), reference (K), pressure (Pa), latent (J/mol).
+pub fn vapor_curve(temperature: f64, reference: f64, pressure: f64, latent: f64) -> VaporCurveResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("reference", reference)?
+    newtonic.require_positive("pressure", pressure)?
+    newtonic.require_positive("latent", latent)?
+    let scale = latent / newtonic.constants.R
+    let p = std.f64.exp(std.f64.ln(pressure) + scale * ((temperature - reference) / temperature) / reference)
+    VaporCurveResult {
+        pressure: newtonic.finite_result("pressure", p)?,
+        slope: newtonic.finite_result("slope", p / temperature * (scale / temperature))?,
+    }
+}
+
+/// Nernst potential and reaction affinity.
+@derive(Copy)
+pub struct RedoxPotentialResult {
+    /// Reversible potential. (V)
+    pub potential: f64
+    /// Reaction Gibbs energy. (J/mol)
+    pub gibbs: f64
+    /// Natural logarithm of the equilibrium constant. (dimensionless)
+    pub log_equilibrium: f64
+}
+
+/// Compute a reversible cell potential and Gibbs change from the natural log of the reaction quotient.
+/// Inputs in order are temperature (K), standard (V), electrons (dimensionless), log_quotient (dimensionless).
+pub fn redox_potential(temperature: f64, standard: f64, electrons: f64, log_quotient: f64) -> RedoxPotentialResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("standard", standard)?
+    newtonic.require_positive("electrons", electrons)?
+    newtonic.require_finite("log_quotient", log_quotient)?
+    if electrons != std.f64.round(electrons) { fail newtonic.Error.invalid("electrons", "must be a whole number") }
+    let charge = electrons * newtonic.constants.N_A * newtonic.constants.EV
+    let thermal = newtonic.constants.R * temperature / charge
+    let potential = standard - thermal * log_quotient
+    RedoxPotentialResult {
+        potential: newtonic.finite_result("potential", potential)?,
+        gibbs: newtonic.finite_result("gibbs", -charge * potential)?,
+        log_equilibrium: newtonic.finite_result("log_equilibrium", standard / thermal)?,
+    }
+}
+
+/// Equilibrium enthalpy from two temperatures.
+@derive(Copy)
+pub struct VanTHoffResult {
+    /// Reaction enthalpy. (J/mol)
+    pub enthalpy: f64
+    /// Reaction entropy. (J/(mol K))
+    pub entropy: f64
+}
+
+/// Infer reaction enthalpy and entropy from two logarithmic equilibrium constants.
+/// Inputs in order are cold (K), hot (K), log_cold (dimensionless), log_hot (dimensionless).
+pub fn van_t_hoff(cold: f64, hot: f64, log_cold: f64, log_hot: f64) -> VanTHoffResult fails { newtonic.Error } {
+    newtonic.require_positive("cold", cold)?
+    newtonic.require_positive("hot", hot)?
+    newtonic.require_finite("log_cold", log_cold)?
+    newtonic.require_finite("log_hot", log_hot)?
+    if hot <= cold { fail newtonic.Error.invalid("hot", "must exceed cold") }
+    let h = newtonic.constants.R * (log_hot - log_cold) * (cold / (hot - cold)) * hot
+    VanTHoffResult {
+        enthalpy: newtonic.finite_result("enthalpy", h)?,
+        entropy: newtonic.finite_result("entropy", newtonic.constants.R * log_cold + h / cold)?,
+    }
+}

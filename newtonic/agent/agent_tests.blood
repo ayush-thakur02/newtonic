@@ -20,7 +20,7 @@ priv fn refused_at(name: str, args: str) -> str fails { std.json.Bad } {
 
 test "every tool runs its example, returns exactly its outputs and repeats itself" {
     let all = tools()
-    assert all.len() == 113
+    assert all.len() == 138
     for tool in all {
         let result = run(tool.name, tool.example)?
         let .Object { keys, .. } = result else { assert false; return }
@@ -249,4 +249,14 @@ test "adaptive simulations report work and preserve the initial state at zero ti
     let later = run("brownian_spread", r#"{"diffusivity":0.5,"relaxation":1,"time":1}"#)?
     let steps = whole_in(later, "steps")
     assert steps > 0 && steps <= newtonic.ode.SIMULATION_LIMIT
+}
+
+test "every tool has an offline source record and unknown names fail" {
+    for tool in tools() {
+        let paper = std.json.Value.parse(citation(tool.name)?)?
+        for field in ["title", "journal", "authors", "year", "doi", "url"] {
+            assert paper.get_view(field).is_some()
+        }
+    }
+    assert (try citation("missing_tool")).is_err()
 }

@@ -1,0 +1,79 @@
+namespace newtonic.polymers
+
+test "step_growth agrees with the balanced Carothers growth law" {
+    let r = step_growth(2.0, 2.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.degree, 3.0, 1e-7)
+    assert newtonic.testing.close(r.first, 2.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.second, r.first, 1e-7)
+}
+
+test "step_growth rejects invalid inputs" {
+    assert (try step_growth(2.0, 2.0, 1.0, -1.0)).is_err()
+}
+
+test "living_growth agrees with the shifted Poisson variance and monomer balance" {
+    let r = living_growth(10.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.remaining, 10.0 * std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.degree + r.remaining, 11.0, 1e-7)
+    assert newtonic.testing.close(r.dispersity, 1.0 + (r.degree - 1.0) / (r.degree * r.degree), 1e-7)
+}
+
+test "living_growth rejects invalid inputs" {
+    assert (try living_growth(10.0, 1.0, 1.0, -1.0)).is_err()
+}
+
+test "chain_scission agrees with one additional fragment per broken bond at the bond half-life" {
+    let r = chain_scission(1.0, 9.0, 1.0, std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.bonds, 4.0, 1e-7)
+    assert newtonic.testing.close(r.fragments, 5.0, 1e-7)
+    assert newtonic.testing.close(r.degree, 1.8, 1e-7)
+}
+
+test "chain_scission rejects invalid inputs" {
+    assert (try chain_scission(1.0, 0.5, 1.0, 1.0)).is_err()
+}
+
+test "copolymer_drift agrees with the ideal random copolymer limit" {
+    let r = copolymer_drift(2.0, 1.0, 1.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.first, 2.0 * std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.second, std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.fraction, 2.0 / 3.0, 1e-7)
+}
+
+test "copolymer_drift rejects invalid inputs" {
+    assert (try copolymer_drift(2.0, 1.0, 2.0, 0.5, 1.0, -1.0)).is_err()
+}
+
+test "polymer_relaxation agrees with the Prony series and recoverable energy" {
+    let r = polymer_relaxation(0.01, 100.0, 300.0, 200.0, 0.5, 2.0, 1.0)?
+    assert newtonic.testing.close(r.stress, 1.0 + 3.0 * std.f64.exp(-2.0) + 2.0 * std.f64.exp(-0.5), 1e-7)
+    assert newtonic.testing.close(r.energy, 0.005 + 0.015 * std.f64.exp(-4.0) + 0.01 * std.f64.exp(-1.0), 1e-7)
+}
+
+test "polymer_relaxation rejects invalid inputs" {
+    assert (try polymer_relaxation(0.01, 100.0, 300.0, 200.0, 0.5, 2.0, -1.0)).is_err()
+}
+
+test "growth followed by random scission preserves the number of repeat units" {
+    let grown = living_growth(10.0, 1.0, 1.0, 1.0)?
+    let aged = chain_scission(1.0, grown.degree, 0.1, std.f64.ln(2.0) / 0.1)?
+    assert newtonic.testing.close(aged.fragments * aged.degree + grown.remaining, 11.0, 1e-8)
+    assert newtonic.testing.close(aged.bonds, 0.5 * (grown.degree - 1.0), 1e-8)
+}
+
+test "reciprocal reactivity ratios preserve the integrated composition law" {
+    // At rA = 2 and rB = 1/2 the rate ratio is 2A/B, so A/B^2 is constant.
+    let r = copolymer_drift(2.0, 1.0, 2.0, 0.5, 1.0, 1.0)?
+    assert newtonic.testing.close(r.first, 2.0 * r.second * r.second, 1e-8)
+    assert newtonic.testing.close(r.first + r.second, 3.0 * std.f64.exp(-1.0), 1e-8)
+}
+
+test "copolymer_azeotrope agrees with the instantaneous Mayo–Lewis composition" {
+    let r = copolymer_azeotrope(0.5, 0.25)?
+    assert newtonic.testing.close(incorporation(r.first, r.second, 0.5, 0.25), r.first, 1e-7)
+    assert newtonic.testing.close(r.first, 0.6, 1e-7)
+}
+
+test "copolymer_azeotrope rejects invalid inputs" {
+    assert (try copolymer_azeotrope(2.0, 0.5)).is_err()
+}

@@ -1,0 +1,164 @@
+/// Photon physics in SI units.
+namespace newtonic.photonics
+
+/// Photon energy, momentum and flux.
+@derive(Copy)
+pub struct PhotonBeamResult {
+    /// Optical frequency. (Hz)
+    pub frequency: f64
+    /// Energy per photon. (J)
+    pub energy: f64
+    /// Momentum magnitude. (kg m/s)
+    pub momentum: f64
+    /// Mean photons per second. (1/s)
+    pub rate: f64
+}
+
+/// Convert wavelength and monochromatic optical power to photon properties and mean arrival rate.
+/// Inputs in order are wavelength (m), power (W).
+pub fn photon_beam(wavelength: f64, power: f64) -> PhotonBeamResult fails { newtonic.Error } {
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_nonnegative("power", power)?
+    let frequency = newtonic.constants.C / wavelength
+    let energy = newtonic.constants.H * frequency
+    PhotonBeamResult {
+        frequency: newtonic.finite_result("frequency", frequency)?,
+        energy: newtonic.finite_result("energy", energy)?,
+        momentum: newtonic.finite_result("momentum", newtonic.constants.H / wavelength)?,
+        rate: newtonic.finite_result("rate", power / energy)?,
+    }
+}
+
+/// Photoelectric threshold and stopping voltage.
+@derive(Copy)
+pub struct PhotoelectricEffectResult {
+    /// Minimum photon frequency. (Hz)
+    pub threshold: f64
+    /// Maximum kinetic energy. (J)
+    pub kinetic: f64
+    /// Magnitude of retarding potential. (V)
+    pub stopping_voltage: f64
+}
+
+/// Compute maximum emitted electron energy and stopping potential. Both are zero below threshold.
+/// Inputs in order are energy (J), work (J).
+pub fn photoelectric_effect(energy: f64, work: f64) -> PhotoelectricEffectResult fails { newtonic.Error } {
+    newtonic.require_positive("energy", energy)?
+    newtonic.require_positive("work", work)?
+    let kinetic = std.f64.max(0.0, energy - work)
+    PhotoelectricEffectResult {
+        threshold: newtonic.finite_result("threshold", work / newtonic.constants.H)?,
+        kinetic: newtonic.finite_result("kinetic", kinetic)?,
+        stopping_voltage: newtonic.finite_result("stopping_voltage", kinetic / newtonic.constants.EV)?,
+    }
+}
+
+/// Compton shift and electron recoil.
+@derive(Copy)
+pub struct ComptonScatteringResult {
+    /// Increase in wavelength. (m)
+    pub shift: f64
+    /// Outgoing photon wavelength. (m)
+    pub scattered: f64
+    /// Outgoing photon energy. (J)
+    pub energy: f64
+    /// Electron kinetic energy. (J)
+    pub recoil: f64
+}
+
+/// Scatter a photon through a specified angle from a free electron initially at rest.
+/// Inputs in order are wavelength (m), angle (rad).
+pub fn compton_scattering(wavelength: f64, angle: f64) -> ComptonScatteringResult fails { newtonic.Error } {
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_nonnegative("angle", angle)?
+    if angle > std.f64.PI { fail newtonic.Error.invalid("angle", "must be at most pi") }
+    let scale = newtonic.constants.H / (newtonic.constants.M_E * newtonic.constants.C)
+    // The half-angle form preserves forward scattering at very small angles.
+    let sine = std.f64.sin(0.5 * angle)
+    let shift = 2.0 * scale * sine * sine
+    let scattered = wavelength + shift
+    let outgoing = newtonic.constants.H * newtonic.constants.C / scattered
+    ComptonScatteringResult {
+        shift: newtonic.finite_result("shift", shift)?,
+        scattered: newtonic.finite_result("scattered", scattered)?,
+        energy: newtonic.finite_result("energy", outgoing)?,
+        recoil: newtonic.finite_result("recoil", outgoing * (shift / wavelength))?,
+    }
+}
+
+/// Radiation force on an opaque target.
+@derive(Copy)
+pub struct RadiationPressureResult {
+    /// Normal force. (N)
+    pub force: f64
+    /// Mean pressure. (Pa)
+    pub pressure: f64
+    /// Absorbed power. (W)
+    pub absorbed: f64
+}
+
+/// Find force, pressure and absorbed power at normal incidence on a partially reflecting opaque surface.
+/// Inputs in order are power (W), area (m^2), reflectance (dimensionless).
+pub fn radiation_pressure(power: f64, area: f64, reflectance: f64) -> RadiationPressureResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_nonnegative("reflectance", reflectance)?
+    if reflectance > 1.0 { fail newtonic.Error.invalid("reflectance", "must not exceed one") }
+    let force = power / newtonic.constants.C * (1.0 + reflectance)
+    RadiationPressureResult {
+        force: newtonic.finite_result("force", force)?,
+        pressure: newtonic.finite_result("pressure", force / area)?,
+        absorbed: newtonic.finite_result("absorbed", power * (1.0 - reflectance))?,
+    }
+}
+
+/// Beer–Lambert transmission and absorbed power.
+@derive(Copy)
+pub struct OpticalAttenuationResult {
+    /// Optical depth. (dimensionless)
+    pub depth: f64
+    /// Transmitted fraction. (dimensionless)
+    pub transmission: f64
+    /// Emerging optical power. (W)
+    pub transmitted: f64
+    /// Power deposited in the layer. (W)
+    pub absorbed: f64
+}
+
+/// Track monochromatic power through a uniform absorbing layer without surface reflection.
+/// Inputs in order are power (W), coefficient (1/m), distance (m).
+pub fn optical_attenuation(power: f64, coefficient: f64, distance: f64) -> OpticalAttenuationResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_nonnegative("coefficient", coefficient)?
+    newtonic.require_nonnegative("distance", distance)?
+    let depth = newtonic.finite_result("depth", coefficient * distance)?
+    let fraction = std.f64.exp(-depth)
+    // A large input can leave measurable power even when the fraction rounds to zero.
+    let transmitted = if depth > 700.0 && power > 0.0 { std.f64.exp(std.f64.ln(power) - depth) } else { power * fraction }
+    OpticalAttenuationResult {
+        depth: newtonic.finite_result("depth", depth)?,
+        transmission: newtonic.finite_result("transmission", fraction)?,
+        transmitted: newtonic.finite_result("transmitted", transmitted)?,
+        absorbed: newtonic.finite_result("absorbed", power * (-std.f64.expm1(-depth)))?,
+    }
+}
+
+/// Compton recoil endpoint.
+@derive(Copy)
+pub struct ComptonEdgeResult {
+    /// Backscattered photon energy. (J)
+    pub minimum: f64
+    /// Maximum recoil energy. (J)
+    pub maximum: f64
+}
+
+/// Find maximum electron kinetic energy and minimum scattered photon energy.
+/// Inputs in order are energy (J).
+pub fn compton_edge(energy: f64) -> ComptonEdgeResult fails { newtonic.Error } {
+    newtonic.require_positive("energy", energy)?
+    let x = energy / (0.5 * newtonic.constants.M_E * newtonic.constants.C * newtonic.constants.C)
+    ComptonEdgeResult {
+        minimum: newtonic.finite_result("minimum", energy / (1.0 + x))?,
+        maximum: newtonic.finite_result("maximum", energy * (x / (1.0 + x)))?,
+    }
+}

@@ -1,0 +1,202 @@
+/// Reaction dynamics in SI units.
+namespace newtonic.reaction_dynamics
+
+/// Reversible dimer formation.
+@derive(Copy)
+pub struct ReversibleDimerResult {
+    /// Unpaired monomer. (mol/m^3)
+    pub monomer: f64
+    /// Dimer concentration. (mol/m^3)
+    pub dimer: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate two monomers forming one dimer with first-order dissociation from an initially monomeric solution.
+/// Inputs in order are initial (mol/m^3), association (m^3/(mol s)), reverse (1/s), time (s).
+pub fn reversible_dimer(initial: f64, association: f64, reverse: f64, time: f64) -> ReversibleDimerResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("association", association)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -2.0 * (association * y[0] * y[0] - reverse * y[1])
+        d[1] = association * y[0] * y[0] - reverse * y[1]
+    }?
+    ReversibleDimerResult {
+        monomer: newtonic.finite_result("monomer", state[0])?,
+        dimer: newtonic.finite_result("dimer", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Consecutive reactions with a competing pathway.
+@derive(Copy)
+pub struct ReactionCascadeResult {
+    /// Remaining A. (mol/m^3)
+    pub reactant: f64
+    /// Intermediate B. (mol/m^3)
+    pub intermediate: f64
+    /// Final C. (mol/m^3)
+    pub product: f64
+    /// Final D. (mol/m^3)
+    pub byproduct: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow A to B to C with an independent loss channel from B to D.
+/// Inputs in order are initial (mol/m^3), first (1/s), second (1/s), side (1/s), time (s).
+pub fn reaction_cascade(initial: f64, first: f64, second: f64, side: f64, time: f64) -> ReactionCascadeResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_nonnegative("side", side)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -first * y[0]
+        d[1] = first * y[0] - (second + side) * y[1]
+        d[2] = second * y[1]
+        d[3] = side * y[1]
+    }?
+    ReactionCascadeResult {
+        reactant: newtonic.finite_result("reactant", state[0])?,
+        intermediate: newtonic.finite_result("intermediate", state[1])?,
+        product: newtonic.finite_result("product", state[2])?,
+        byproduct: newtonic.finite_result("byproduct", state[3])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Temperature-programmed reaction conversion.
+@derive(Copy)
+pub struct TemperatureRampResult {
+    /// Remaining reactant. (mol/m^3)
+    pub remaining: f64
+    /// Final temperature. (K)
+    pub temperature: f64
+    /// Converted material. (mol/m^3)
+    pub converted: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate first-order decay under a linear heating ramp using an Arrhenius rate relative to the starting temperature.
+/// Inputs in order are initial (mol/m^3), temperature (K), ramp (K/s), activation (J/mol), rate (1/s), time (s).
+pub fn temperature_ramp(initial: f64, temperature: f64, ramp: f64, activation: f64, rate: f64, time: f64) -> TemperatureRampResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_nonnegative("ramp", ramp)?
+    newtonic.require_nonnegative("activation", activation)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let scale = activation / newtonic.constants.R
+    let state: Vec<f64> = [initial]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = -rate * std.f64.exp(scale * (1.0 / temperature - 1.0 / (temperature + ramp * t))) * y[0]
+    }?
+    TemperatureRampResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        temperature: newtonic.finite_result("temperature", temperature + ramp * time)?,
+        converted: newtonic.finite_result("converted", initial - state[0])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Continuous stirred reactor startup.
+@derive(Copy)
+pub struct MixedReactorResult {
+    /// Outlet A. (mol/m^3)
+    pub reactant: f64
+    /// Outlet B. (mol/m^3)
+    pub product: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Simulate an initially solvent-filled constant-volume vessel with feed A and reversible conversion to B.
+/// Inputs in order are feed (mol/m^3), residence (s), forward (1/s), reverse (1/s), time (s).
+pub fn mixed_reactor(feed: f64, residence: f64, forward: f64, reverse: f64, time: f64) -> MixedReactorResult fails { newtonic.Error } {
+    newtonic.require_positive("feed", feed)?
+    newtonic.require_positive("residence", residence)?
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = (feed - y[0]) / residence - forward * y[0] + reverse * y[1]
+        d[1] = forward * y[0] - reverse * y[1] - y[1] / residence
+    }?
+    MixedReactorResult {
+        reactant: newtonic.finite_result("reactant", state[0])?,
+        product: newtonic.finite_result("product", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Light-driven isomer switching.
+@derive(Copy)
+pub struct PhotoisomerizationResult {
+    /// Initial isomer remaining. (mol/m^3)
+    pub original: f64
+    /// Second isomer. (mol/m^3)
+    pub switched: f64
+    /// Long-time second isomer. (mol/m^3)
+    pub stationary: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Switch between two isomers under constant illumination with competing thermal return.
+/// Inputs in order are initial (mol/m^3), forward (1/s), reverse (1/s), thermal (1/s), time (s).
+pub fn photoisomerization(initial: f64, forward: f64, reverse: f64, thermal: f64, time: f64) -> PhotoisomerizationResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("thermal", thermal)?
+    newtonic.require_nonnegative("time", time)?
+    let back = reverse + thermal
+    let state: Vec<f64> = [initial, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -forward * y[0] + back * y[1]
+        d[1] = forward * y[0] - back * y[1]
+    }?
+    PhotoisomerizationResult {
+        original: newtonic.finite_result("original", state[0])?,
+        switched: newtonic.finite_result("switched", state[1])?,
+        stationary: newtonic.finite_result("stationary", initial * (forward / (forward + back)))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Near-equilibrium dimer relaxation.
+@derive(Copy)
+pub struct DimerRelaxationResult {
+    /// Equilibrium free monomer. (mol/m^3)
+    pub monomer: f64
+    /// Equilibrium dimer concentration. (mol/m^3)
+    pub dimer: f64
+    /// Small perturbation relaxation time. (s)
+    pub time_constant: f64
+}
+
+/// Linearize reversible dimerization at fixed total monomer equivalents.
+/// Inputs in order are total (mol/m^3), association (m^3/(mol s)), reverse (1/s).
+pub fn dimer_relaxation(total: f64, association: f64, reverse: f64) -> DimerRelaxationResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_positive("association", association)?
+    newtonic.require_positive("reverse", reverse)?
+    let free = total / (0.5 + std.f64.sqrt(0.25 + 2.0 * association * total / reverse))
+    DimerRelaxationResult {
+        monomer: newtonic.finite_result("monomer", free)?,
+        dimer: newtonic.finite_result("dimer", association * free / reverse * free)?,
+        time_constant: newtonic.finite_result("time_constant", 1.0 / (reverse + 4.0 * association * free))?,
+    }
+}

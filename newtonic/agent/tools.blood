@@ -2048,6 +2048,392 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}"#,
             run: { a => try run_polymer_relaxation(a) },
         },
+        Tool {
+            name: "cyclotron",
+            doc: "Compute the gyrofrequency and Larmor radius in a uniform magnetic field.",
+            params: [
+                param("mass", .Number, "kg", "Particle mass. Must be positive."),
+                param("charge", .Number, "C", "Magnitude of charge. Must be positive."),
+                param("field", .Number, "T", "Field magnitude. Must be positive."),
+                param("speed", .Number, "m/s", "Transverse speed. Must be nonnegative."),
+            ],
+            outputs: [
+                output("angular", .Number, "rad/s", "Angular frequency."),
+                output("radius", .Number, "m", "Orbit radius."),
+                output("period", .Number, "s", "Gyroperiod."),
+            ],
+            example: r#"{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}"#,
+            run: { a => try run_cyclotron(a) },
+        },
+        Tool {
+            name: "orbit_transfer",
+            doc: "Compute signed departure and arrival velocity changes and half-ellipse coast time.",
+            params: [
+                param("mu", .Number, "m^3/s^2", "Gravitational parameter. Must be positive."),
+                param("start", .Number, "m", "Initial radius. Must be positive."),
+                param("finish", .Number, "m", "Final radius. Must be positive."),
+            ],
+            outputs: [
+                output("departure", .Number, "m/s", "First tangential change."),
+                output("arrival", .Number, "m/s", "Second tangential change."),
+                output("duration", .Number, "s", "Coast time."),
+            ],
+            example: r#"{"mu":1.0,"start":1.0,"finish":3.0}"#,
+            run: { a => try run_orbit_transfer(a) },
+        },
+        Tool {
+            name: "normal_impact",
+            doc: "Resolve a collinear collision with the left mass approaching the right.",
+            params: [
+                param("left", .Number, "kg", "Left mass. Must be positive."),
+                param("right", .Number, "kg", "Right mass. Must be positive."),
+                param("first", .Number, "m/s", "Left initial velocity."),
+                param("second", .Number, "m/s", "Right initial velocity."),
+                param("restitution", .Number, "", "Restitution from zero to one. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "m/s", "Left final velocity."),
+                output("second", .Number, "m/s", "Right final velocity."),
+                output("loss", .Number, "J", "Energy dissipated."),
+            ],
+            example: r#"{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}"#,
+            run: { a => try run_normal_impact(a) },
+        },
+        Tool {
+            name: "blackbody_peak",
+            doc: "Locate the wavelength-domain Planck peak and evaluate its radiance and total exitance.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Wien peak."),
+                output("radiance", .Number, "W/(m^3 sr)", "Peak radiance."),
+                output("exitance", .Number, "W/m^2", "Total emitted flux."),
+            ],
+            example: r#"{"temperature":1000.0}"#,
+            run: { a => try run_blackbody_peak(a) },
+        },
+        Tool {
+            name: "quarter_wave",
+            doc: "Design a lossless quarter-wave layer at normal incidence and evaluate residual reflection.",
+            params: [
+                param("incident", .Number, "", "Incident index. Must be positive."),
+                param("substrate", .Number, "", "Substrate index. Must be positive."),
+                param("wavelength", .Number, "m", "Design wavelength. Must be positive."),
+            ],
+            outputs: [
+                output("index", .Number, "", "Film index."),
+                output("thickness", .Number, "m", "Physical thickness."),
+                output("reflectance", .Number, "", "Residual power fraction."),
+            ],
+            example: r#"{"incident":1.0,"substrate":4.0,"wavelength":8e-07}"#,
+            run: { a => try run_quarter_wave(a) },
+        },
+        Tool {
+            name: "intermediate_peak",
+            doc: "Find the maximum B concentration in consecutive first-order reactions A to B to C.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial A. Must be positive."),
+                param("first", .Number, "1/s", "First rate. Must be positive."),
+                param("second", .Number, "1/s", "Second rate. Must be positive."),
+            ],
+            outputs: [
+                output("time", .Number, "s", "Time of maximum B."),
+                output("concentration", .Number, "mol/m^3", "Maximum B."),
+            ],
+            example: r#"{"initial":1.0,"first":1.0,"second":2.0}"#,
+            run: { a => try run_intermediate_peak(a) },
+        },
+        Tool {
+            name: "box_transition",
+            doc: "Calculate the first two levels and excitation energy in a one-dimensional box.",
+            params: [
+                param("mass", .Number, "kg", "Particle mass. Must be positive."),
+                param("width", .Number, "m", "Box width. Must be positive."),
+            ],
+            outputs: [
+                output("ground", .Number, "J", "Ground energy."),
+                output("excited", .Number, "J", "Second level."),
+                output("gap", .Number, "J", "Transition energy."),
+            ],
+            example: r#"{"mass":9.1093837139e-31,"width":1e-09}"#,
+            run: { a => try run_box_transition(a) },
+        },
+        Tool {
+            name: "gravitational_redshift",
+            doc: "Compare frequencies measured by two stationary observers outside a spherical mass.",
+            params: [
+                param("mass", .Number, "kg", "Central mass. Must be positive."),
+                param("emitter", .Number, "m", "Emission radius. Must be positive."),
+                param("receiver", .Number, "m", "Detection radius. Must be positive."),
+                param("frequency", .Number, "Hz", "Local emitted frequency. Must be positive."),
+            ],
+            outputs: [
+                output("ratio", .Number, "", "Received over emitted frequency."),
+                output("observed", .Number, "Hz", "Local detected frequency."),
+            ],
+            example: r#"{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}"#,
+            run: { a => try run_gravitational_redshift(a) },
+        },
+        Tool {
+            name: "shock_inversion",
+            doc: "Recover upstream and downstream Mach numbers from the static pressure jump.",
+            params: [
+                param("ratio", .Number, "", "Downstream over upstream pressure, at least one. Must be positive."),
+                param("gamma", .Number, "", "Heat capacity ratio above one. Must be positive."),
+            ],
+            outputs: [
+                output("upstream", .Number, "", "Upstream Mach number."),
+                output("downstream", .Number, "", "Downstream Mach number."),
+                output("density", .Number, "", "Density ratio."),
+            ],
+            example: r#"{"ratio":4.5,"gamma":1.4}"#,
+            run: { a => try run_shock_inversion(a) },
+        },
+        Tool {
+            name: "resonance_design",
+            doc: "Choose inductance and capacitance for a specified resonance frequency and quality factor.",
+            params: [
+                param("frequency", .Number, "Hz", "Target resonance. Must be positive."),
+                param("quality", .Number, "", "Target quality factor. Must be positive."),
+                param("resistance", .Number, "ohm", "Series loss. Must be positive."),
+            ],
+            outputs: [
+                output("inductance", .Number, "H", "Required inductance."),
+                output("capacitance", .Number, "F", "Required capacitance."),
+                output("bandwidth", .Number, "Hz", "Half-power bandwidth."),
+            ],
+            example: r#"{"frequency":100.0,"quality":5.0,"resistance":10.0}"#,
+            run: { a => try run_resonance_design(a) },
+        },
+        Tool {
+            name: "elastic_inversion",
+            doc: "Infer isotropic shear and bulk moduli and Poisson ratio from measured wave velocities.",
+            params: [
+                param("density", .Number, "kg/m^3", "Mass density. Must be positive."),
+                param("longitudinal", .Number, "m/s", "Compression speed. Must be positive."),
+                param("transverse", .Number, "m/s", "Shear speed. Must be positive."),
+            ],
+            outputs: [
+                output("shear", .Number, "Pa", "Shear modulus."),
+                output("bulk", .Number, "Pa", "Bulk modulus."),
+                output("poisson", .Number, "", "Poisson ratio."),
+            ],
+            example: r#"{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}"#,
+            run: { a => try run_elastic_inversion(a) },
+        },
+        Tool {
+            name: "cavity_design",
+            doc: "Find the volume needed for a specified acoustic resonance.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed. Must be positive."),
+                param("area", .Number, "m^2", "Neck area. Must be positive."),
+                param("length", .Number, "m", "Effective neck length. Must be positive."),
+                param("frequency", .Number, "Hz", "Target frequency. Must be positive."),
+            ],
+            outputs: [
+                output("volume", .Number, "m^3", "Required volume."),
+                output("wavelength", .Number, "m", "Wavelength."),
+            ],
+            example: r#"{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}"#,
+            run: { a => try run_cavity_design(a) },
+        },
+        Tool {
+            name: "compton_edge",
+            doc: "Find maximum electron kinetic energy and minimum scattered photon energy.",
+            params: [
+                param("energy", .Number, "J", "Incident photon energy. Must be positive."),
+            ],
+            outputs: [
+                output("minimum", .Number, "J", "Backscattered photon energy."),
+                output("maximum", .Number, "J", "Maximum recoil energy."),
+            ],
+            example: r#"{"energy":1e-13}"#,
+            run: { a => try run_compton_edge(a) },
+        },
+        Tool {
+            name: "pendulum_shift",
+            doc: "Compare the exact pendulum period with its linear approximation.",
+            params: [
+                param("length", .Number, "m", "Pendulum length. Must be positive."),
+                param("amplitude", .Number, "rad", "Maximum angle below pi. Must be nonnegative."),
+                param("gravity", .Number, "m/s^2", "Gravitational acceleration. Must be positive."),
+            ],
+            outputs: [
+                output("period", .Number, "s", "Nonlinear period."),
+                output("linear", .Number, "s", "Small-angle period."),
+                output("shift", .Number, "", "Fractional increase."),
+            ],
+            example: r#"{"length":1.0,"amplitude":1.0,"gravity":9.81}"#,
+            run: { a => try run_pendulum_shift(a) },
+        },
+        Tool {
+            name: "landau_zener",
+            doc: "Compute diabatic survival and transfer for an infinite detuning sweep with off-diagonal coupling hbar times drive over two.",
+            params: [
+                param("drive", .Number, "rad/s", "Rabi angular frequency. Must be nonnegative."),
+                param("sweep", .Number, "rad/s^2", "Absolute detuning slope. Must be positive."),
+            ],
+            outputs: [
+                output("survival", .Number, "", "Same diabatic state."),
+                output("transfer", .Number, "", "Other diabatic state."),
+            ],
+            example: r#"{"drive":1.0,"sweep":2.0}"#,
+            run: { a => try run_landau_zener(a) },
+        },
+        Tool {
+            name: "hill_closure",
+            doc: "Find the initial tangential velocity for a closed planar Hill orbit and the secular drift of the supplied state.",
+            params: [
+                param("motion", .Number, "rad/s", "Reference mean motion. Must be positive."),
+                param("radial", .Number, "m", "Initial radial offset."),
+                param("along_speed", .Number, "m/s", "Initial tangential velocity."),
+            ],
+            outputs: [
+                output("required", .Number, "m/s", "Closing tangential velocity."),
+                output("drift", .Number, "m/s", "Secular along-track velocity."),
+                output("period", .Number, "s", "Reference orbital period."),
+            ],
+            example: r#"{"motion":1.0,"radial":2.0,"along_speed":-3.0}"#,
+            run: { a => try run_hill_closure(a) },
+        },
+        Tool {
+            name: "velocity_memory",
+            doc: "Evaluate the equilibrium velocity covariance and running diffusion coefficient.",
+            params: [
+                param("diffusivity", .Number, "m^2/s", "Long-time diffusivity. Must be positive."),
+                param("relaxation", .Number, "s", "Correlation time. Must be positive."),
+                param("time", .Number, "s", "Time lag. Must be nonnegative."),
+            ],
+            outputs: [
+                output("covariance", .Number, "m^2/s^2", "Velocity autocorrelation."),
+                output("running", .Number, "m^2/s", "Integrated autocorrelation."),
+            ],
+            example: r#"{"diffusivity":2.0,"relaxation":2.0,"time":1.0}"#,
+            run: { a => try run_velocity_memory(a) },
+        },
+        Tool {
+            name: "diprotic_buffer",
+            doc: "Compute mean deprotonation and differential base demand per pH unit at fixed analytical concentration.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ph", .Number, "", "Solution pH."),
+                param("first", .Number, "", "First pKa."),
+                param("second", .Number, "", "Second pKa."),
+            ],
+            outputs: [
+                output("charge", .Number, "", "Mean number of protons removed."),
+                output("capacity", .Number, "mol/m^3", "Base demand per pH unit."),
+            ],
+            example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
+            run: { a => try run_diprotic_buffer(a) },
+        },
+        Tool {
+            name: "van_t_hoff",
+            doc: "Infer reaction enthalpy and entropy from two logarithmic equilibrium constants.",
+            params: [
+                param("cold", .Number, "K", "Lower temperature. Must be positive."),
+                param("hot", .Number, "K", "Higher temperature. Must be positive."),
+                param("log_cold", .Number, "", "Natural log of K at lower temperature."),
+                param("log_hot", .Number, "", "Natural log of K at higher temperature."),
+            ],
+            outputs: [
+                output("enthalpy", .Number, "J/mol", "Reaction enthalpy."),
+                output("entropy", .Number, "J/(mol K)", "Reaction entropy."),
+            ],
+            example: r#"{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}"#,
+            run: { a => try run_van_t_hoff(a) },
+        },
+        Tool {
+            name: "dimer_relaxation",
+            doc: "Linearize reversible dimerization at fixed total monomer equivalents.",
+            params: [
+                param("total", .Number, "mol/m^3", "Total monomer equivalents. Must be positive."),
+                param("association", .Number, "m^3/(mol s)", "Forward pair coefficient. Must be positive."),
+                param("reverse", .Number, "1/s", "Dissociation rate. Must be positive."),
+            ],
+            outputs: [
+                output("monomer", .Number, "mol/m^3", "Equilibrium free monomer."),
+                output("dimer", .Number, "mol/m^3", "Equilibrium dimer concentration."),
+                output("time_constant", .Number, "s", "Small perturbation relaxation time."),
+            ],
+            example: r#"{"total":3.0,"association":1.0,"reverse":1.0}"#,
+            run: { a => try run_dimer_relaxation(a) },
+        },
+        Tool {
+            name: "langmuir_loading",
+            doc: "Compute single-species equilibrium adsorption and sensitivity to pressure.",
+            params: [
+                param("pressure", .Number, "Pa", "Gas pressure. Must be nonnegative."),
+                param("affinity", .Number, "1/Pa", "Equilibrium affinity. Must be positive."),
+                param("capacity", .Number, "mol/kg", "Saturation loading. Must be positive."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Occupied fraction."),
+                output("loading", .Number, "mol/kg", "Equilibrium uptake."),
+                output("slope", .Number, "mol/(kg Pa)", "Differential uptake."),
+            ],
+            example: r#"{"pressure":100.0,"affinity":0.01,"capacity":2.0}"#,
+            run: { a => try run_langmuir_loading(a) },
+        },
+        Tool {
+            name: "morse_fit",
+            doc: "Estimate harmonic frequency and well depth from the fundamental and first hot band.",
+            params: [
+                param("fundamental", .Number, "Hz", "Zero to one transition. Must be positive."),
+                param("hot_band", .Number, "Hz", "One to two transition. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Harmonic frequency."),
+                output("depth", .Number, "J", "Well depth."),
+                output("anharmonicity", .Number, "", "Morse constant."),
+            ],
+            example: r#"{"fundamental":9500000000000.0,"hot_band":9000000000000.0}"#,
+            run: { a => try run_morse_fit(a) },
+        },
+        Tool {
+            name: "mode_entropy",
+            doc: "Compute vibrational entropy and free energy relative to the ground state.",
+            params: [
+                param("frequency", .Number, "Hz", "Harmonic frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("entropy", .Number, "J/(mol K)", "Molar entropy."),
+                output("free_energy", .Number, "J/mol", "Thermal Helmholtz energy."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_mode_entropy(a) },
+        },
+        Tool {
+            name: "transfer_distance",
+            doc: "Infer pair separation and transfer efficiency from donor lifetimes with and without an acceptor.",
+            params: [
+                param("radius", .Number, "m", "Förster radius. Must be positive."),
+                param("lifetime", .Number, "s", "Unquenched donor lifetime. Must be positive."),
+                param("quenched", .Number, "s", "Lifetime with acceptor. Must be positive."),
+            ],
+            outputs: [
+                output("efficiency", .Number, "", "Transfer probability."),
+                output("distance", .Number, "m", "Donor to acceptor distance."),
+            ],
+            example: r#"{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}"#,
+            run: { a => try run_transfer_distance(a) },
+        },
+        Tool {
+            name: "copolymer_azeotrope",
+            doc: "Find the interior feed fraction that gives the same instantaneous copolymer composition.",
+            params: [
+                param("ratio_a", .Number, "", "First reactivity ratio. Must be positive."),
+                param("ratio_b", .Number, "", "Second reactivity ratio. Must be positive."),
+            ],
+            outputs: [
+                output("first", .Number, "", "First monomer mole fraction."),
+                output("second", .Number, "", "Second monomer mole fraction."),
+            ],
+            example: r#"{"ratio_a":0.5,"ratio_b":0.25}"#,
+            run: { a => try run_copolymer_azeotrope(a) },
+        },
     ]
 }
 
@@ -3681,5 +4067,316 @@ priv fn run_polymer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error
     simulation_record(result.steps, [
         ("stress", result.stress),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_cyclotron(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.charged.cyclotron(
+        a.number("mass")?,
+        a.number("charge")?,
+        a.number("field")?,
+        a.number("speed")?,
+    )?
+    record([
+        ("angular", result.angular),
+        ("radius", result.radius),
+        ("period", result.period),
+    ])
+}
+
+priv fn run_orbit_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.gravity.orbit_transfer(
+        a.number("mu")?,
+        a.number("start")?,
+        a.number("finish")?,
+    )?
+    record([
+        ("departure", result.departure),
+        ("arrival", result.arrival),
+        ("duration", result.duration),
+    ])
+}
+
+priv fn run_normal_impact(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.contact.normal_impact(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("first")?,
+        a.number("second")?,
+        a.number("restitution")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
+        ("loss", result.loss),
+    ])
+}
+
+priv fn run_blackbody_peak(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermo.blackbody_peak(
+        a.number("temperature")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("radiance", result.radiance),
+        ("exitance", result.exitance),
+    ])
+}
+
+priv fn run_quarter_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.optics.quarter_wave(
+        a.number("incident")?,
+        a.number("substrate")?,
+        a.number("wavelength")?,
+    )?
+    record([
+        ("index", result.index),
+        ("thickness", result.thickness),
+        ("reflectance", result.reflectance),
+    ])
+}
+
+priv fn run_intermediate_peak(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.kinetics.intermediate_peak(
+        a.number("initial")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("time", result.time),
+        ("concentration", result.concentration),
+    ])
+}
+
+priv fn run_box_transition(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.quantum.box_transition(
+        a.number("mass")?,
+        a.number("width")?,
+    )?
+    record([
+        ("ground", result.ground),
+        ("excited", result.excited),
+        ("gap", result.gap),
+    ])
+}
+
+priv fn run_gravitational_redshift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.relativity.gravitational_redshift(
+        a.number("mass")?,
+        a.number("emitter")?,
+        a.number("receiver")?,
+        a.number("frequency")?,
+    )?
+    record([
+        ("ratio", result.ratio),
+        ("observed", result.observed),
+    ])
+}
+
+priv fn run_shock_inversion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.fluids.shock_inversion(
+        a.number("ratio")?,
+        a.number("gamma")?,
+    )?
+    record([
+        ("upstream", result.upstream),
+        ("downstream", result.downstream),
+        ("density", result.density),
+    ])
+}
+
+priv fn run_resonance_design(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.resonance_design(
+        a.number("frequency")?,
+        a.number("quality")?,
+        a.number("resistance")?,
+    )?
+    record([
+        ("inductance", result.inductance),
+        ("capacitance", result.capacitance),
+        ("bandwidth", result.bandwidth),
+    ])
+}
+
+priv fn run_elastic_inversion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.elastic_inversion(
+        a.number("density")?,
+        a.number("longitudinal")?,
+        a.number("transverse")?,
+    )?
+    record([
+        ("shear", result.shear),
+        ("bulk", result.bulk),
+        ("poisson", result.poisson),
+    ])
+}
+
+priv fn run_cavity_design(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.cavity_design(
+        a.number("speed")?,
+        a.number("area")?,
+        a.number("length")?,
+        a.number("frequency")?,
+    )?
+    record([
+        ("volume", result.volume),
+        ("wavelength", result.wavelength),
+    ])
+}
+
+priv fn run_compton_edge(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.compton_edge(
+        a.number("energy")?,
+    )?
+    record([
+        ("minimum", result.minimum),
+        ("maximum", result.maximum),
+    ])
+}
+
+priv fn run_pendulum_shift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.pendulum_shift(
+        a.number("length")?,
+        a.number("amplitude")?,
+        a.number("gravity")?,
+    )?
+    record([
+        ("period", result.period),
+        ("linear", result.linear),
+        ("shift", result.shift),
+    ])
+}
+
+priv fn run_landau_zener(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.landau_zener(
+        a.number("drive")?,
+        a.number("sweep")?,
+    )?
+    record([
+        ("survival", result.survival),
+        ("transfer", result.transfer),
+    ])
+}
+
+priv fn run_hill_closure(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.hill_closure(
+        a.number("motion")?,
+        a.number("radial")?,
+        a.number("along_speed")?,
+    )?
+    record([
+        ("required", result.required),
+        ("drift", result.drift),
+        ("period", result.period),
+    ])
+}
+
+priv fn run_velocity_memory(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.velocity_memory(
+        a.number("diffusivity")?,
+        a.number("relaxation")?,
+        a.number("time")?,
+    )?
+    record([
+        ("covariance", result.covariance),
+        ("running", result.running),
+    ])
+}
+
+priv fn run_diprotic_buffer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.diprotic_buffer(
+        a.number("total")?,
+        a.number("ph")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("charge", result.charge),
+        ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_van_t_hoff(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.van_t_hoff(
+        a.number("cold")?,
+        a.number("hot")?,
+        a.number("log_cold")?,
+        a.number("log_hot")?,
+    )?
+    record([
+        ("enthalpy", result.enthalpy),
+        ("entropy", result.entropy),
+    ])
+}
+
+priv fn run_dimer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.dimer_relaxation(
+        a.number("total")?,
+        a.number("association")?,
+        a.number("reverse")?,
+    )?
+    record([
+        ("monomer", result.monomer),
+        ("dimer", result.dimer),
+        ("time_constant", result.time_constant),
+    ])
+}
+
+priv fn run_langmuir_loading(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.langmuir_loading(
+        a.number("pressure")?,
+        a.number("affinity")?,
+        a.number("capacity")?,
+    )?
+    record([
+        ("coverage", result.coverage),
+        ("loading", result.loading),
+        ("slope", result.slope),
+    ])
+}
+
+priv fn run_morse_fit(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.morse_fit(
+        a.number("fundamental")?,
+        a.number("hot_band")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("depth", result.depth),
+        ("anharmonicity", result.anharmonicity),
+    ])
+}
+
+priv fn run_mode_entropy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.mode_entropy(
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("entropy", result.entropy),
+        ("free_energy", result.free_energy),
+    ])
+}
+
+priv fn run_transfer_distance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.transfer_distance(
+        a.number("radius")?,
+        a.number("lifetime")?,
+        a.number("quenched")?,
+    )?
+    record([
+        ("efficiency", result.efficiency),
+        ("distance", result.distance),
+    ])
+}
+
+priv fn run_copolymer_azeotrope(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.copolymer_azeotrope(
+        a.number("ratio_a")?,
+        a.number("ratio_b")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
     ])
 }

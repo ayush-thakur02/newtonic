@@ -1,0 +1,164 @@
+/// Molecular spectroscopy in SI units.
+namespace newtonic.spectroscopy
+
+/// Harmonic bond vibration and zero-point energy.
+@derive(Copy)
+pub struct BondVibrationResult {
+    /// Fundamental frequency. (Hz)
+    pub frequency: f64
+    /// Vacuum wavenumber. (1/m)
+    pub wavenumber: f64
+    /// Molar ground energy. (J/mol)
+    pub zero_point: f64
+}
+
+/// Convert bond stiffness and reduced mass to a vibrational frequency, spectroscopic wavenumber and zero-point energy.
+/// Inputs in order are mass (kg), stiffness (N/m).
+pub fn bond_vibration(mass: f64, stiffness: f64) -> BondVibrationResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("stiffness", stiffness)?
+    let nu = std.f64.sqrt(stiffness) / std.f64.sqrt(mass) / std.f64.TAU
+    BondVibrationResult {
+        frequency: newtonic.finite_result("frequency", nu)?,
+        wavenumber: newtonic.finite_result("wavenumber", nu / newtonic.constants.C)?,
+        zero_point: newtonic.finite_result("zero_point", 0.5 * newtonic.constants.H * newtonic.constants.N_A * nu)?,
+    }
+}
+
+/// Rigid rotor microwave transitions.
+@derive(Copy)
+pub struct RotorLineResult {
+    /// Rotational constant. (Hz)
+    pub constant: f64
+    /// Transition frequency. (Hz)
+    pub frequency: f64
+    /// Initial rotational energy. (J)
+    pub energy: f64
+}
+
+/// Compute the transition from angular momentum J to J plus one for a linear rigid molecule.
+/// Inputs in order are mass (kg), length (m), level (dimensionless).
+pub fn rotor_line(mass: f64, length: f64, level: f64) -> RotorLineResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_nonnegative("level", level)?
+    if level != std.f64.round(level) { fail newtonic.Error.invalid("level", "must be an integer") }
+    let b = newtonic.constants.HBAR / (2.0 * std.f64.TAU * mass * length * length)
+    RotorLineResult {
+        constant: newtonic.finite_result("constant", b)?,
+        frequency: newtonic.finite_result("frequency", 2.0 * b * (level + 1.0))?,
+        energy: newtonic.finite_result("energy", newtonic.constants.H * b * level * (level + 1.0))?,
+    }
+}
+
+/// Anharmonic Morse vibrational spacings.
+@derive(Copy)
+pub struct MorseLineResult {
+    /// Absorption frequency. (Hz)
+    pub frequency: f64
+    /// Lower energy above the well minimum. (J)
+    pub energy: f64
+    /// Dimensionless Morse constant. (dimensionless)
+    pub anharmonicity: f64
+}
+
+/// Resolve adjacent bound vibrational levels of a Morse oscillator from its harmonic frequency and well depth.
+/// Inputs in order are frequency (Hz), depth (J), level (dimensionless).
+pub fn morse_line(frequency: f64, depth: f64, level: f64) -> MorseLineResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("depth", depth)?
+    newtonic.require_nonnegative("level", level)?
+    if level != std.f64.round(level) { fail newtonic.Error.invalid("level", "must be an integer") }
+    let quantum = newtonic.constants.H * frequency
+    let x = 0.25 * quantum / depth
+    if 2.0 * x * (level + 1.5) >= 1.0 { fail newtonic.Error.invalid("level", "upper state must be bound") }
+    let n = level + 0.5
+    MorseLineResult {
+        frequency: newtonic.finite_result("frequency", frequency * (1.0 - 2.0 * x * (level + 1.0)))?,
+        energy: newtonic.finite_result("energy", quantum * n * (1.0 - x * n))?,
+        anharmonicity: newtonic.finite_result("anharmonicity", x)?,
+    }
+}
+
+/// Raman sidebands and thermal intensity ratio.
+@derive(Copy)
+pub struct RamanPairResult {
+    /// Stokes wavelength. (m)
+    pub stokes: f64
+    /// Anti-Stokes wavelength. (m)
+    pub anti_stokes: f64
+    /// Anti-Stokes intensity over Stokes intensity. (dimensionless)
+    pub ratio: f64
+}
+
+/// Predict Stokes and anti-Stokes wavelengths and the anti-Stokes to Stokes radiant intensity ratio.
+/// Inputs in order are laser (m), frequency (Hz), temperature (K).
+pub fn raman_pair(laser: f64, frequency: f64, temperature: f64) -> RamanPairResult fails { newtonic.Error } {
+    newtonic.require_positive("laser", laser)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("temperature", temperature)?
+    let pump = newtonic.constants.C / laser
+    if frequency >= pump { fail newtonic.Error.invalid("frequency", "must be below laser frequency") }
+    let lower = pump - frequency
+    let upper = pump + frequency
+    let log_ratio = 4.0 * std.f64.ln(upper / lower) - newtonic.constants.H * frequency / newtonic.constants.K_B / temperature
+    RamanPairResult {
+        stokes: newtonic.finite_result("stokes", newtonic.constants.C / lower)?,
+        anti_stokes: newtonic.finite_result("anti_stokes", newtonic.constants.C / upper)?,
+        ratio: newtonic.finite_result("ratio", std.f64.exp(log_ratio))?,
+    }
+}
+
+/// Thermal Doppler line profiles.
+@derive(Copy)
+pub struct DopplerProfileResult {
+    /// Full width at half maximum. (Hz)
+    pub width: f64
+    /// Normalized spectral density. (1/Hz)
+    pub density: f64
+    /// Height relative to line center. (dimensionless)
+    pub relative: f64
+}
+
+/// Evaluate a normalized Gaussian absorption line and its full width at half maximum.
+/// Inputs in order are center (Hz), offset (Hz), particle (kg), temperature (K).
+pub fn doppler_profile(center: f64, offset: f64, particle: f64, temperature: f64) -> DopplerProfileResult fails { newtonic.Error } {
+    newtonic.require_positive("center", center)?
+    newtonic.require_finite("offset", offset)?
+    newtonic.require_positive("particle", particle)?
+    newtonic.require_positive("temperature", temperature)?
+    let sigma = center / newtonic.constants.C * std.f64.sqrt(newtonic.constants.K_B * temperature / particle)
+    let z = offset / sigma
+    DopplerProfileResult {
+        width: newtonic.finite_result("width", 2.0 * std.f64.sqrt(2.0 * std.f64.ln(2.0)) * sigma)?,
+        density: newtonic.finite_result("density", std.f64.exp(-0.5 * z * z) / std.f64.sqrt(std.f64.TAU) / sigma)?,
+        relative: newtonic.finite_result("relative", std.f64.exp(-0.5 * z * z))?,
+    }
+}
+
+/// Morse constants from two adjacent lines.
+@derive(Copy)
+pub struct MorseFitResult {
+    /// Harmonic frequency. (Hz)
+    pub frequency: f64
+    /// Well depth. (J)
+    pub depth: f64
+    /// Morse constant. (dimensionless)
+    pub anharmonicity: f64
+}
+
+/// Estimate harmonic frequency and well depth from the fundamental and first hot band.
+/// Inputs in order are fundamental (Hz), hot_band (Hz).
+pub fn morse_fit(fundamental: f64, hot_band: f64) -> MorseFitResult fails { newtonic.Error } {
+    newtonic.require_positive("fundamental", fundamental)?
+    newtonic.require_positive("hot_band", hot_band)?
+    if hot_band >= fundamental { fail newtonic.Error.invalid("hot_band", "must be below the fundamental") }
+    let difference = fundamental - hot_band
+    let nu = fundamental + difference
+    if 2.5 * difference >= nu { fail newtonic.Error.invalid("hot_band", "second excited level must be bound") }
+    MorseFitResult {
+        frequency: newtonic.finite_result("frequency", nu)?,
+        depth: newtonic.finite_result("depth", 0.5 * newtonic.constants.H * nu * (nu / difference))?,
+        anharmonicity: newtonic.finite_result("anharmonicity", 0.5 * difference / nu)?,
+    }
+}

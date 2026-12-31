@@ -1,0 +1,69 @@
+namespace newtonic.elasticity
+
+test "axial_bar agrees with a linear spring of stiffness 1000 N/m in compression" {
+    let r = axial_bar(1e6, 0.002, 2.0, -1.0)?
+    assert newtonic.testing.close(r.extension, -0.001, 1e-12)
+    assert newtonic.testing.close(r.energy, 0.0005, 1e-12)
+    assert r.stress == -500.0
+}
+
+test "axial_bar rejects invalid inputs" {
+    assert (try axial_bar(1e6, 0.0, 2.0, 1.0)).is_err()
+}
+
+test "cantilever_tip agrees with the integral of triangular bending curvature" {
+    // Root curvature is 0.003 per metre. Its triangle has centroid L/3 from the root.
+    let r = cantilever_tip(1e6, 0.001, 3.0, 1.0)?
+    assert newtonic.testing.close(r.rotation, 0.0045, 1e-12)
+    assert newtonic.testing.close(r.deflection, 0.009, 1e-12)
+    assert newtonic.testing.close(r.energy, 0.0045, 1e-12)
+}
+
+test "cantilever_tip rejects invalid inputs" {
+    assert (try cantilever_tip(1.0, -1.0, 1.0, 1.0)).is_err()
+}
+
+test "column_buckling agrees with the pinned sine mode and the fixed-free quarter load" {
+    let p = column_buckling(1e9, 1e-8, std.f64.PI, 0.001, 1.0)?
+    let c = column_buckling(1e9, 1e-8, std.f64.PI, 0.001, 2.0)?
+    assert newtonic.testing.close(p.critical_load, 10.0, 1e-12)
+    assert newtonic.testing.close(c.critical_load, 2.5, 1e-12)
+}
+
+test "column_buckling rejects invalid inputs" {
+    assert (try column_buckling(1.0, 1.0, 1.0, 1.0, 0.0)).is_err()
+}
+
+test "shaft_twist agrees with the solid disk moment and removal of a half-radius core" {
+    let a = shaft_twist(1e6, 1.0, 0.0, 2.0, std.f64.PI)?
+    let b = shaft_twist(1e6, 1.0, 0.5, 2.0, std.f64.PI)?
+    assert newtonic.testing.close(a.stress, 2.0, 1e-12)
+    assert newtonic.testing.close(a.angle, 4e-6, 1e-12)
+    assert newtonic.testing.close(b.angle / a.angle, 16.0 / 15.0, 1e-12)
+}
+
+test "shaft_twist rejects invalid inputs" {
+    assert (try shaft_twist(1.0, 1.0, 1.0, 2.0, 1.0)).is_err()
+}
+
+test "elastic_speeds agrees with equal Lamé parameters at Poisson ratio one quarter" {
+    let r = elastic_speeds(2.5e9, 0.25, 1000.0)?
+    assert newtonic.testing.close(r.transverse, 1000.0, 1e-12)
+    assert newtonic.testing.close(r.longitudinal / r.transverse, std.f64.sqrt(3.0), 1e-12)
+    assert (try elastic_speeds(1.0, -1.0, 1.0)).is_err()
+}
+
+test "elastic_speeds rejects invalid inputs" {
+    assert (try elastic_speeds(1.0, 0.5, 1.0)).is_err()
+}
+
+test "elastic_inversion agrees with a two-to-one speed ratio" {
+    let r = elastic_inversion(1000.0, 2000.0, 1000.0)?
+    assert newtonic.testing.close(r.poisson, 1.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.shear, 1e9, 1e-7)
+    assert newtonic.testing.close(r.bulk, 8e9 / 3.0, 1e-7)
+}
+
+test "elastic_inversion rejects invalid inputs" {
+    assert (try elastic_inversion(1.0, 1.0, 1.0)).is_err()
+}

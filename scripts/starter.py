@@ -15,7 +15,10 @@ def run(*args, data=None):
 
 version = run("--version").strip().split()[1]
 catalog = json.loads(run("catalog"))
+papers = json.loads((root / "docs/research/sources.json").read_text())
 for tool in catalog:
+    if json.loads(run("cite", tool["name"])) != papers[tool["name"]]["paper"]:
+        raise ValueError("Citation mismatch for " + tool["name"])
     result = json.loads(run("call", tool["name"], data=json.dumps(tool["example"])))
     if set(result) != set(tool["output_schema"]["properties"]):
         raise ValueError(tool["name"])
@@ -30,7 +33,9 @@ target = root / "dist" / f"newtonic-{version}-starter.zip"
 target.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as bundle:
     bundle.writestr("catalog.json", json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
-    for path in plans + [root / "LICENSE", root / "docs/AGENTS_GUIDE.md", root / "examples/README.md"]:
+    for path in plans + [root / "LICENSE", root / "docs/AGENTS_GUIDE.md",
+                         root / "docs/research/README.md", root / "docs/research/sources.json",
+                         root / "docs/VALIDATION.md", root / "examples/README.md"]:
         bundle.write(path, path.relative_to(root))
     bundle.writestr("START.md", f"""# Newtonic {version}
 
@@ -39,6 +44,7 @@ With newtonic on PATH, run these commands from the extracted directory.
 
 ```sh
 newtonic --version
+newtonic cite rabi_motion
 newtonic call carnot '{{"hot":500,"cold":300}}'
 newtonic plan examples/plans/rabi_cycle.json
 ```

@@ -1,0 +1,66 @@
+namespace newtonic.charged
+
+const B: Fields = Fields { magnetic: math.DVec3 { x: 0.0, y: 0.0, z: 2.0 } }
+
+test "gyration has the radius m v / (q B) and never changes the speed" {
+    // q/m = 3 and B = 2: w = 6 and the radius is 1.5 / 6 = 0.25. A positive charge moving along
+    // +x in B along +z turns towards -y, about the centre (0, -0.25, 0).
+    let p = Particle { charge_to_mass: 3.0, pos: math.DVec3.ZERO, vel: math.DVec3.new(1.5, 0.0, 0.4) }
+    let speed = p.vel.length()
+    for _ in 0..1000u64 {
+        run(mut p, 0.0, 1e-3, 1) { _, _ => B }?
+        let from_axis = std.f64.hypot(p.pos.x, p.pos.y + 0.25)
+        assert newtonic.testing.close(from_axis, 0.25, 1e-5)
+    }
+    assert newtonic.testing.close(p.vel.length(), speed, 1e-13)
+    // The motion along the field is free.
+    assert newtonic.testing.close(p.pos.z, 0.4, 1e-12)
+    // Even a step of many radians keeps the speed.
+    run(mut p, 0.0, 10.0, 1000) { _, _ => B }?
+    assert newtonic.testing.close(p.vel.length(), speed, 1e-12)
+}
+
+priv fn exact_error(steps: u64) -> f64 fails { newtonic.Error } {
+    // Crossed fields: from rest the path is a cycloid drifting at E x B / B^2 = (0.5, 0, 0).
+    let p = Particle { charge_to_mass: 1.0, pos: math.DVec3.ZERO, vel: math.DVec3.ZERO }
+    run(mut p, 0.0, 3.0 / steps.to_f64(), steps) { _, _ => Fields { electric: math.DVec3.Y, ..B } }?
+    let x = 0.5 * (3.0 - std.f64.sin(6.0) / 2.0)
+    let y = 0.25 * (1.0 - std.f64.cos(6.0))
+    p.pos.distance(math.DVec3.new(x, y, 0.0))
+}
+
+test "crossed fields give the exact cycloid at second order" {
+    let fine = exact_error(2000)?
+    let order = newtonic.testing.observed_order(exact_error(1000)?, fine)
+    assert order > 1.95 && order < 2.05
+    assert fine < 1e-5
+}
+
+test "fields that vary in space and time match an independent solver" {
+    let p = Particle { charge_to_mass: 1.0, pos: math.DVec3.X, vel: math.DVec3.new(0.0, 0.5, 0.1) }
+    run(mut p, 0.5, 1e-4, 20_000) { r, t => Fields {
+        electric: math.DVec3.new(-r.x, 0.2 * std.f64.cos(t), 0.0),
+        magnetic: math.DVec3.new(0.0, 0.0, 1.0 + 0.3 * r.x),
+    } }?
+    let y: Vec<f64> = [1.0, 0.0, 0.0, 0.5]
+    let _ = newtonic.ode.dopri5(mut y, 0.5, 2.5, newtonic.ode.Options { rtol: 1e-12, atol: 1e-14 }) { t, y, dy =>
+        let bz = 1.0 + 0.3 * y[0]
+        dy[0] = y[2]
+        dy[1] = y[3]
+        dy[2] = -y[0] + y[3] * bz
+        dy[3] = 0.2 * std.f64.cos(t) - y[2] * bz
+    }?
+    assert (p.pos.x - y[0]).abs() < 1e-7
+    assert (p.pos.y - y[1]).abs() < 1e-7
+    assert newtonic.testing.close(p.pos.z, 0.2, 1e-11)
+}
+
+test "cyclotron agrees with centripetal force balance" {
+    let r = cyclotron(2.0, 3.0, 4.0, 12.0)?
+    assert newtonic.testing.close(r.radius, 2.0, 1e-7)
+    assert newtonic.testing.close(r.angular * r.period, std.f64.TAU, 1e-7)
+}
+
+test "cyclotron rejects invalid inputs" {
+    assert (try cyclotron(-1.0, 3.0, 4.0, 12.0)).is_err()
+}

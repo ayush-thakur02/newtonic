@@ -1,0 +1,72 @@
+namespace newtonic.spectroscopy
+
+test "bond_vibration agrees with a spring with angular frequency 2e14 radians per second" {
+    let r = bond_vibration(1e-26, 400.0)?
+    assert newtonic.testing.close(r.frequency * std.f64.TAU, 2e14, 1e-7)
+    assert newtonic.testing.close(r.wavenumber * newtonic.constants.C, r.frequency, 1e-7)
+}
+
+test "bond_vibration rejects invalid inputs" {
+    assert (try bond_vibration(-1.0, 400.0)).is_err()
+}
+
+test "rotor_line agrees with the J equals two angular momentum eigenvalue" {
+    let r = rotor_line(1e-26, 1e-10, 2.0)?
+    assert newtonic.testing.close(r.energy, 3.0 * newtonic.constants.HBAR * newtonic.constants.HBAR / 1e-46, 1e-7)
+    assert newtonic.testing.close(r.frequency, 6.0 * r.constant, 1e-7)
+}
+
+test "rotor_line rejects invalid inputs" {
+    assert (try rotor_line(1e-26, 1e-10, 0.5)).is_err()
+}
+
+test "morse_line agrees with a well ten harmonic quanta deep" {
+    let r = morse_line(10000000000000.0, 6.62607015e-20, 1.0)?
+    assert newtonic.testing.close(r.anharmonicity, 0.025, 1e-7)
+    assert newtonic.testing.close(r.frequency, 9e12, 1e-7)
+    assert newtonic.testing.close(r.energy, 1.44375 * 6.62607015e-21, 1e-7)
+}
+
+test "morse_line rejects invalid inputs" {
+    assert (try morse_line(1e13, 6.62607015e-20, 19.0)).is_err()
+}
+
+test "raman_pair agrees with symmetric frequency shifts and a Boltzmann factor of one half" {
+    let r = raman_pair(1e-6, 1.49896229e14, newtonic.constants.H * 1.49896229e14 / newtonic.constants.K_B / std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.stokes, 2e-6, 1e-7)
+    assert newtonic.testing.close(r.anti_stokes, 2e-6 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.ratio, 40.5, 1e-7)
+}
+
+test "raman_pair rejects invalid inputs" {
+    assert (try raman_pair(-1.0, 10000000000000.0, 300.0)).is_err()
+}
+
+test "doppler_profile agrees with half height at one half-width for unit frequency variance" {
+    let r = doppler_profile(newtonic.constants.C, std.f64.sqrt(2.0 * std.f64.ln(2.0)), newtonic.constants.K_B * 300.0, 300.0)?
+    assert newtonic.testing.close(r.relative, 0.5, 1e-7)
+    assert newtonic.testing.close(r.width, 2.0 * std.f64.sqrt(2.0 * std.f64.ln(2.0)), 1e-7)
+}
+
+test "doppler_profile rejects invalid inputs" {
+    assert (try doppler_profile(-1.0, 100000000.0, 5e-26, 300.0)).is_err()
+}
+
+test "Raman intensity corrected for frequency agrees with thermal occupation" {
+    let mode = bond_vibration(1e-26, 400.0)?
+    let thermal = newtonic.ensembles.vibrational_ensemble(mode.frequency, 300.0)?
+    let lines = raman_pair(5.32e-7, mode.frequency, 300.0)?
+    let corrected = lines.ratio * std.f64.pow(lines.anti_stokes / lines.stokes, 4.0)
+    assert newtonic.testing.close(corrected, thermal.occupation / (1.0 + thermal.occupation), 1e-12)
+}
+
+test "morse_fit agrees with a ten-quantum well" {
+    let r = morse_fit(9500000000000.0, 9000000000000.0)?
+    assert newtonic.testing.close(r.frequency, 1e13, 1e-7)
+    assert newtonic.testing.close(r.depth, 6.62607015e-20, 1e-7)
+    assert newtonic.testing.close(r.anharmonicity, 0.025, 1e-7)
+}
+
+test "morse_fit rejects invalid inputs" {
+    assert (try morse_fit(1.0, 1.0)).is_err()
+}

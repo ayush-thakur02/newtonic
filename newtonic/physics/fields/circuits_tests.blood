@@ -1,0 +1,68 @@
+namespace newtonic.circuits
+
+test "rc_step agrees with the half-charge time and the initial slope" {
+    let r = rc_step(2.0, 0.5, 8.0, 0.0, std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.capacitor_voltage, 4.0, 1e-12)
+    assert newtonic.testing.close(r.current, 2.0, 1e-12)
+    assert newtonic.testing.close(r.energy, 4.0, 1e-12)
+    assert newtonic.testing.close(rc_step(1.0, 1.0, 1.0, 0.0, 1e-18)?.capacitor_voltage, 1e-18, 1e-12)
+}
+
+test "rc_step rejects invalid inputs" {
+    assert (try rc_step(0.0, 1.0, 1.0, 0.0, 0.0)).is_err()
+}
+
+test "rl_step agrees with Kirchhoff voltage balance and quarter energy at half current" {
+    let r = rl_step(2.0, 2.0, 0.0, 4.0, std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.energy, 4.0, 1e-12)
+    assert (r.inductor_voltage + 2.0 * r.current).abs() < 1e-12
+    assert rl_step(1.0, 1.0, 5.0, 2.0, 0.0)?.current == 2.0
+}
+
+test "rl_step rejects invalid inputs" {
+    assert (try rl_step(1.0, 0.0, 2.0, 1.0, 0.0)).is_err()
+}
+
+test "series_resonance agrees with the half-power reactance condition at both band edges" {
+    let r = series_resonance(2.0, 1.0, 0.25)?
+    for f in [r.lower, r.upper] {
+        let w = std.f64.TAU * f
+        assert newtonic.testing.close((w - 4.0 / w).abs(), 2.0, 1e-12)
+    }
+    assert newtonic.testing.close(r.upper - r.lower, r.bandwidth, 1e-12)
+}
+
+test "series_resonance rejects invalid inputs" {
+    assert (try series_resonance(1.0, 1.0, -1.0)).is_err()
+}
+
+test "series_impedance agrees with a purely resistive load at resonance" {
+    let r = series_impedance(4.0, 1.0, 1.0, 1.0 / std.f64.TAU, 8.0)?
+    assert newtonic.testing.close(r.power, 16.0, 1e-12)
+    assert r.phase.abs() < 1e-12
+    assert series_impedance(4.0, 1.0, 1.0, 0.01, 1.0)?.phase < 0.0
+}
+
+test "series_impedance rejects invalid inputs" {
+    assert (try series_impedance(1.0, 1.0, 1.0, 0.0, 1.0)).is_err()
+}
+
+test "loaded_divider agrees with power conservation for three equal resistors" {
+    let r = loaded_divider(12.0, 1000.0, 1000.0, 1000.0)?
+    assert newtonic.testing.close(r.output_voltage, 4.0, 1e-12)
+    assert newtonic.testing.close(r.load_power + r.loss, 12.0 * r.supply_current, 1e-12)
+}
+
+test "loaded_divider rejects invalid inputs" {
+    assert (try loaded_divider(12.0, 0.0, 1.0, 1.0)).is_err()
+}
+
+test "resonance_design agrees with resonant reactance cancellation" {
+    let r = resonance_design(100.0, 5.0, 10.0)?
+    assert newtonic.testing.close(r.inductance * r.capacitance, 1.0 / (40000.0 * std.f64.PI * std.f64.PI), 1e-7)
+    assert newtonic.testing.close(r.bandwidth, 20.0, 1e-7)
+}
+
+test "resonance_design rejects invalid inputs" {
+    assert (try resonance_design(-1.0, 5.0, 10.0)).is_err()
+}

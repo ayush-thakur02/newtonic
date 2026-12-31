@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- Added one tool per category, bringing the scientific catalog from 113 to 138.
+- The MCP server now accepts `cite` with a single tool name. The CLI and MCP return the
+  same bibliographic record. Existing simulation responses retain their original schemas.
+
+- Added offline `cite` lookup, a DOI bibliography and nested source directories.
+
 ## 0.2.0 — 2026-12-31
 
 First public GitHub release. Newtonic includes 113 physics and chemistry tools, an MCP

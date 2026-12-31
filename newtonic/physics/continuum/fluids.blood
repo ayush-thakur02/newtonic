@@ -1,0 +1,376 @@
+/// Compressible gas flow in one dimension, normal shocks and flow through pipes.
+namespace newtonic.fluids
+
+/// State of a gas.
+@derive(Copy)
+pub struct Gas {
+    /// kg/m^3.
+    pub density: f64
+    /// m/s.
+    pub velocity: f64
+    /// Pa.
+    pub pressure: f64
+}
+
+priv fn Gas.check(g: Gas, at: str) fails { newtonic.Error } {
+    newtonic.require_positive("$at.density", g.density)?
+    newtonic.require_finite("$at.velocity", g.velocity)?
+    newtonic.require_positive("$at.pressure", g.pressure)?
+}
+
+priv fn check_gamma(gamma: f64) fails { newtonic.Error } {
+    if !(gamma > 1.0 && gamma <= 3.0) { fail newtonic.Error.invalid("gamma", "must be above 1 and at most 3") }
+}
+
+/// Speed of sound in an ideal gas with heat capacity ratio `gamma`.
+pub fn Gas.sound_speed(g: Gas, gamma: f64) -> f64 { std.f64.sqrt(gamma * g.pressure / g.density) }
+
+/// The exact solution that grows from a jump between two uniform gases: a wave to each side, and
+/// between them a region of one pressure and one velocity.
+pub struct Riemann {
+    pub left: Gas
+    pub right: Gas
+    pub gamma: f64
+    /// Pressure between the waves, Pa.
+    pub pressure: f64
+    /// Velocity between the waves, m/s.
+    pub velocity: f64
+}
+
+/// Velocity change across the wave that takes `g` to `pressure`, and its slope with pressure.
+priv fn wave(g: Gas, gamma: f64, pressure: f64) -> (f64, f64) {
+    if pressure > g.pressure {
+        let a = 2.0 / ((gamma + 1.0) * g.density)
+        let b = (gamma - 1.0) / (gamma + 1.0) * g.pressure
+        let root = std.f64.sqrt(a / (pressure + b))
+        return ((pressure - g.pressure) * root, root * (1.0 - 0.5 * (pressure - g.pressure) / (pressure + b)))
+    }
+    let c = g.sound_speed(gamma)
+    let ratio = pressure / g.pressure
+    let z = (gamma - 1.0) / (2.0 * gamma)
+    (2.0 * c / (gamma - 1.0) * std.f64.expm1(z * std.f64.ln(ratio)), std.f64.pow(ratio, z - 1.0) * c / (gamma * g.pressure))
+}
+
+/// Solves the jump between `left` and `right`. Fails when the gases part so fast that a vacuum
+/// opens between them.
+pub fn riemann(left: Gas, right: Gas, gamma: f64) -> Riemann fails { newtonic.Error } {
+    check_gamma(gamma)?
+    left.check("left")?
+    right.check("right")?
+    let jump = right.velocity - left.velocity
+    let cl = left.sound_speed(gamma)
+    let cr = right.sound_speed(gamma)
+    newtonic.require_finite("left", cl + cr + jump)?
+    if 2.0 * (cl + cr) / (gamma - 1.0) <= jump { fail newtonic.Error.invalid("velocity", "makes the gases part and leave a vacuum") }
+    // The pressure if both waves were fans. When it is below both pressures, both waves are.
+    let z = (gamma - 1.0) / (2.0 * gamma)
+    let top = cl + cr - 0.5 * (gamma - 1.0) * jump
+    let p = left.pressure * std.f64.exp(std.f64.ln(top / (cl + cr * std.f64.pow(left.pressure / right.pressure, z))) / z)
+    if p <= std.f64.min(left.pressure, right.pressure) {
+        if !(p > 0.0) { fail newtonic.Error.invalid("velocity", "makes the gases part and leave next to a vacuum") }
+        return between(left, right, gamma, p)
+    }
+    // Otherwise solve. The velocity mismatch rises with pressure and is concave, so Newton from
+    // below cannot overshoot, and from above it lands below.
+    let highest = std.f64.max(left.pressure, right.pressure)
+    if !(p < highest) { p = highest }
+    for _ in 0..200 {
+        let (fl, sl) = wave(left, gamma, p)
+        let (fr, sr) = wave(right, gamma, p)
+        let miss = fl + fr + jump
+        let next = std.f64.max(p - miss / (sl + sr), 0.1 * p)
+        newtonic.require_finite("velocity", next)?
+        // Newton can end by hopping between neighbouring numbers, so stop at the rounding error too.
+        let done = (next - p).abs() <= 1e-15 * p || miss.abs() <= 4.0 * std.f64.EPSILON * (fl.abs() + fr.abs() + jump.abs())
+        p = next
+        if done { return between(left, right, gamma, p) }
+    }
+    fail newtonic.Error { kind: .NotConverged, at: "pressure", message: "the pressure between the waves did not settle" }
+}
+
+priv fn between(left: Gas, right: Gas, gamma: f64, pressure: f64) -> Riemann {
+    let vl = left.velocity - wave(left, gamma, pressure).0
+    let vr = right.velocity + wave(right, gamma, pressure).0
+    Riemann { left, right, gamma, pressure, velocity: 0.5 * (vl + vr) }
+}
+
+/// The gas at position `x` after time `t`, over `t`: `speed = x / t`, m/s.
+pub fn Riemann.at(r: Riemann, speed: f64) -> Gas {
+    // Handle the left side only, and mirror the right one onto it.
+    let on_left = speed <= r.velocity
+    let side = if on_left { r.left } else { Gas { velocity: -r.right.velocity, ..r.right } }
+    let s = if on_left { speed } else { -speed }
+    let u = if on_left { r.velocity } else { -r.velocity }
+    let out = left_side(side, r.gamma, r.pressure, u, s)
+    if on_left { out } else { Gas { velocity: -out.velocity, ..out } }
+}
+
+priv fn left_side(g: Gas, gamma: f64, p: f64, u: f64, s: f64) -> Gas {
+    let c = g.sound_speed(gamma)
+    let ratio = p / g.pressure
+    if p > g.pressure {
+        let m = (gamma - 1.0) / (gamma + 1.0)
+        let shock = g.velocity - c * std.f64.sqrt((gamma + 1.0) / (2.0 * gamma) * ratio + (gamma - 1.0) / (2.0 * gamma))
+        if s <= shock { return g }
+        return Gas { density: g.density * (ratio + m) / (m * ratio + 1.0), velocity: u, pressure: p }
+    }
+    if s <= g.velocity - c { return g }
+    let behind = c * std.f64.pow(ratio, (gamma - 1.0) / (2.0 * gamma))
+    if s >= u - behind { return Gas { density: g.density * std.f64.pow(ratio, 1.0 / gamma), velocity: u, pressure: p } }
+    // Inside the fan every speed of sound is felt at its own place.
+    let here = (2.0 * c + (gamma - 1.0) * (g.velocity - s)) / (gamma + 1.0)
+    let q = here / c
+    Gas {
+        density: g.density * std.f64.pow(q, 2.0 / (gamma - 1.0)),
+        velocity: s + here,
+        pressure: g.pressure * std.f64.pow(q, 2.0 * gamma / (gamma - 1.0)),
+    }
+}
+
+/// What happens at the ends of a [[newtonic.fluids.Tube]].
+@derive(Copy, Eq)
+pub enum Ends {
+    /// Gas flows out freely.
+    Open
+    /// Solid walls.
+    Closed
+}
+
+/// Gas in a straight tube, as averages over equal cells.
+pub struct Tube {
+    pub cells: Vec<Gas>
+    /// Length of one cell, m.
+    pub dx: f64
+    pub gamma: f64
+    pub ends: Ends
+}
+
+/// Mass, momentum and energy per volume, or their fluxes.
+@derive(Copy)
+priv struct Flow {
+    mass: f64
+    momentum: f64
+    energy: f64
+}
+
+priv fn conserved(g: Gas, gamma: f64) -> Flow {
+    Flow { mass: g.density, momentum: g.density * g.velocity, energy: g.pressure / (gamma - 1.0) + 0.5 * g.density * g.velocity * g.velocity }
+}
+
+priv fn gas_of(f: Flow, gamma: f64) -> Gas {
+    let v = f.momentum / f.mass
+    Gas { density: f.mass, velocity: v, pressure: (gamma - 1.0) * (f.energy - 0.5 * f.momentum * v) }
+}
+
+priv fn flux(g: Gas, gamma: f64) -> Flow {
+    let u = conserved(g, gamma)
+    Flow { mass: u.momentum, momentum: u.momentum * g.velocity + g.pressure, energy: (u.energy + g.pressure) * g.velocity }
+}
+
+/// `f + s (a - b)`.
+priv fn along(f: Flow, s: f64, a: Flow, b: Flow) -> Flow {
+    Flow { mass: f.mass + s * (a.mass - b.mass), momentum: f.momentum + s * (a.momentum - b.momentum), energy: f.energy + s * (a.energy - b.energy) }
+}
+
+/// Flux between two states by the HLLC approximation, which keeps contacts sharp.
+priv fn hllc(l: Gas, r: Gas, gamma: f64) -> Flow {
+    let cl = l.sound_speed(gamma)
+    let cr = r.sound_speed(gamma)
+    let sl = std.f64.min(l.velocity - cl, r.velocity - cr)
+    let sr = std.f64.max(l.velocity + cl, r.velocity + cr)
+    if sl >= 0.0 { return flux(l, gamma) }
+    if sr <= 0.0 { return flux(r, gamma) }
+    let ml = l.density * (sl - l.velocity)
+    let mr = r.density * (sr - r.velocity)
+    let middle = (r.pressure - l.pressure + ml * l.velocity - mr * r.velocity) / (ml - mr)
+    let (g, s, m) = if middle >= 0.0 { (l, sl, ml) } else { (r, sr, mr) }
+    let u = conserved(g, gamma)
+    let density = m / (s - middle)
+    let star = Flow {
+        mass: density,
+        momentum: density * middle,
+        energy: density * (u.energy / g.density + (middle - g.velocity) * (middle + g.pressure / m)),
+    }
+    along(flux(g, gamma), s, star, u)
+}
+
+/// The smaller of two slopes, or zero at a peak, so that jumps do not ring.
+priv fn limit(a: f64, b: f64) -> f64 {
+    if a * b <= 0.0 { 0.0 } else if (2.0 * a).abs() < (2.0 * b).abs() && (2.0 * a).abs() < (0.5 * (a + b)).abs() { 2.0 * a } else if (2.0 * b).abs() < (0.5 * (a + b)).abs() { 2.0 * b } else { 0.5 * (a + b) }
+}
+
+/// The cell beyond an end.
+priv fn Tube.ghost(t: Tube, near: u64) -> Gas {
+    let g = t.cells[near]
+    if t.ends == .Closed { Gas { velocity: -g.velocity, ..g } } else { g }
+}
+
+/// Advances the gas by `time` and returns the number of steps, which it chooses itself. The
+/// MUSCL-Hancock scheme is second order where the flow is smooth and keeps shocks within a few
+/// cells. Mass and energy are conserved to rounding between closed ends. On failure the tube holds the
+/// last step that worked.
+pub fn Tube.run(mut t: Tube, time: f64, max_steps: u64) -> u64 fails { newtonic.Error } {
+    check_gamma(t.gamma)?
+    newtonic.require_nonnegative("time", time)?
+    newtonic.require_positive("dx", t.dx)?
+    let n = t.cells.len()
+    if n < 4 { fail newtonic.Error.invalid("cells", "needs at least 4 cells") }
+    for i in 0..n { t.cells[i].check("cells[$i]")? }
+    let gamma = t.gamma
+    let left = time
+    let steps: u64 = 0
+    while left > 0.0 {
+        if steps == max_steps { fail newtonic.Error { kind: .NotConverged, at: "max_steps", message: "step budget spent with $left s to go" } }
+        steps += 1
+        let fastest: f64 = 0.0
+        for g in t.cells { fastest = std.f64.max(fastest, g.velocity.abs() + g.sound_speed(gamma)) }
+        let dt = std.f64.min(left, 0.45 * t.dx / fastest)
+        newtonic.require_positive("time", dt)?
+        // States at the two faces of every cell, half a step ahead.
+        let faces: Vec<(Gas, Gas)> = []
+        for i in 0..n {
+            let g = t.cells[i]
+            let before = if i > 0 { t.cells[i - 1] } else { t.ghost(0) }
+            let after = if i + 1 < n { t.cells[i + 1] } else { t.ghost(n - 1) }
+            let dr = 0.5 * limit(g.density - before.density, after.density - g.density)
+            let dv = 0.5 * limit(g.velocity - before.velocity, after.velocity - g.velocity)
+            let dp = 0.5 * limit(g.pressure - before.pressure, after.pressure - g.pressure)
+            let a = Gas { density: g.density - dr, velocity: g.velocity - dv, pressure: g.pressure - dp }
+            let b = Gas { density: g.density + dr, velocity: g.velocity + dv, pressure: g.pressure + dp }
+            let (fa, fb) = (flux(a, gamma), flux(b, gamma))
+            let share = 0.5 * dt / t.dx
+            let ahead = (gas_of(along(conserved(a, gamma), share, fa, fb), gamma), gas_of(along(conserved(b, gamma), share, fa, fb), gamma))
+            // Close to a vacuum the prediction can go below zero; the cell average is always safe.
+            let sound = ahead.0.density > 0.0 && ahead.0.pressure > 0.0 && ahead.1.density > 0.0 && ahead.1.pressure > 0.0
+            faces.push(if sound { ahead } else { (g, g) })
+        }
+        let through: Vec<Flow> = []
+        for i in 0..n + 1 {
+            let l = if i > 0 { faces[i - 1].1 } else { mirror(faces[0].0, t.ends) }
+            let r = if i < n { faces[i].0 } else { mirror(faces[n - 1].1, t.ends) }
+            through.push(hllc(l, r, gamma))
+        }
+        let next: Vec<Gas> = []
+        for i in 0..n {
+            let g = gas_of(along(conserved(t.cells[i], gamma), dt / t.dx, through[i], through[i + 1]), gamma)
+            if !(g.density > 0.0 && g.pressure > 0.0 && std.f64.is_finite(g.density + g.pressure + g.velocity.abs())) {
+                fail newtonic.Error { kind: .NonFinite, at: "cells[$i]", message: "the gas reached a vacuum or stopped being finite" }
+            }
+            next.push(g)
+        }
+        t.cells = move next
+        left = if dt >= left { 0.0 } else { left - dt }
+    }
+    steps
+}
+
+priv fn mirror(g: Gas, ends: Ends) -> Gas { if ends == .Closed { Gas { velocity: -g.velocity, ..g } } else { g } }
+
+/// What a steady normal shock does to a flow.
+@derive(Copy)
+pub struct Shock {
+    /// Mach number behind the shock.
+    pub mach: f64
+    /// Pressure behind over pressure ahead.
+    pub pressure: f64
+    pub density: f64
+    pub temperature: f64
+    /// Total pressure behind over total pressure ahead: what the shock leaves of it.
+    pub total_pressure: f64
+}
+
+/// The Rankine-Hugoniot jump for a flow that arrives at `mach`, at least 1.
+pub fn normal_shock(mach: f64, gamma: f64) -> Shock fails { newtonic.Error } {
+    check_gamma(gamma)?
+    newtonic.require_finite("mach", mach)?
+    if mach < 1.0 { fail newtonic.Error.invalid("mach", "must be at least 1: a slower flow has no shock") }
+    let m2 = mach * mach
+    let pressure = 1.0 + 2.0 * gamma / (gamma + 1.0) * (m2 - 1.0)
+    let density = (gamma + 1.0) * m2 / ((gamma - 1.0) * m2 + 2.0)
+    let s = Shock {
+        mach: std.f64.sqrt(((gamma - 1.0) * m2 + 2.0) / (2.0 * gamma * m2 - (gamma - 1.0))),
+        pressure,
+        density,
+        temperature: pressure / density,
+        // One exponent, because for gamma near 1 each power alone overflows.
+        total_pressure: std.f64.exp((gamma * std.f64.ln(density) - std.f64.ln(pressure)) / (gamma - 1.0)),
+    }
+    newtonic.require_finite("mach", s.pressure + s.total_pressure)?
+    s
+}
+
+/// Steady flow through a pipe.
+@derive(Copy)
+pub struct PipeFlow {
+    /// Mean velocity, m/s.
+    pub velocity: f64
+    pub reynolds: f64
+    /// Darcy friction factor.
+    pub friction: f64
+    /// Pressure lost along the pipe, Pa.
+    pub pressure_drop: f64
+}
+
+/// Darcy friction factor: `64 / Re` for laminar flow, and Colebrook's equation from Re = 4000.
+/// Between 2300 and 4000 the flow switches back and forth, so it fails there.
+pub fn friction_factor(reynolds: f64, relative_roughness: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("reynolds", reynolds)?
+    if !(relative_roughness >= 0.0 && relative_roughness <= 0.05) { fail newtonic.Error.invalid("roughness", "must be from 0 to 0.05 of the diameter") }
+    if reynolds <= 2300.0 { return 64.0 / reynolds }
+    if reynolds < 4000.0 { fail newtonic.Error.invalid("reynolds", "gives a Reynolds number between 2300 and 4000, where the flow is neither laminar nor turbulent") }
+    // Newton on x = 1 / sqrt(f): x + 2 log10(a + b x) = 0, which is increasing and concave.
+    let a = relative_roughness / 3.7
+    let b = 2.51 / reynolds
+    let k = 2.0 / std.f64.ln(10.0)
+    let x: f64 = 6.0
+    for _ in 0..50 {
+        let inner = a + b * x
+        let step = (x + k * std.f64.ln(inner)) / (1.0 + k * b / inner)
+        x -= step
+        if step.abs() <= 1e-14 * x { break }
+    }
+    1.0 / (x * x)
+}
+
+/// Flow of `rate` m^3/s of a liquid through a full round pipe, by the Darcy-Weisbach equation.
+/// `viscosity` is dynamic, Pa s, and `roughness` is a height, m.
+pub fn pipe_flow(rate: f64, diameter: f64, length: f64, density: f64, viscosity: f64, roughness: f64) -> PipeFlow fails { newtonic.Error } {
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_positive("diameter", diameter)?
+    newtonic.require_nonnegative("length", length)?
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("viscosity", viscosity)?
+    let velocity = rate / (0.25 * std.f64.PI * diameter * diameter)
+    let reynolds = density * velocity * diameter / viscosity
+    let friction = friction_factor(reynolds, roughness / diameter)?
+    let pressure_drop = friction * length / diameter * 0.5 * density * velocity * velocity
+    newtonic.require_finite("rate", pressure_drop)?
+    PipeFlow { velocity, reynolds, friction, pressure_drop }
+}
+
+/// Normal shock inversion.
+@derive(Copy)
+pub struct ShockInversionResult {
+    /// Upstream Mach number. (dimensionless)
+    pub upstream: f64
+    /// Downstream Mach number. (dimensionless)
+    pub downstream: f64
+    /// Density ratio. (dimensionless)
+    pub density: f64
+}
+
+/// Recover upstream and downstream Mach numbers from the static pressure jump.
+/// Inputs in order are ratio (dimensionless), gamma (dimensionless).
+pub fn shock_inversion(ratio: f64, gamma: f64) -> ShockInversionResult fails { newtonic.Error } {
+    newtonic.require_positive("ratio", ratio)?
+    newtonic.require_positive("gamma", gamma)?
+    if ratio < 1.0 { fail newtonic.Error.invalid("ratio", "must be at least one") }
+    if gamma <= 1.0 { fail newtonic.Error.invalid("gamma", "must exceed one") }
+    let m = std.f64.sqrt(1.0 + (ratio - 1.0) * (0.5 + 0.5 / gamma))
+    let jump = normal_shock(m, gamma)?
+    ShockInversionResult {
+        upstream: newtonic.finite_result("upstream", m)?,
+        downstream: newtonic.finite_result("downstream", jump.mach)?,
+        density: newtonic.finite_result("density", jump.density)?,
+    }
+}

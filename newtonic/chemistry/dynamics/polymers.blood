@@ -1,0 +1,209 @@
+/// Polymer dynamics in SI units.
+namespace newtonic.polymers
+
+/// Stoichiometrically imbalanced step growth.
+@derive(Copy)
+pub struct StepGrowthResult {
+    /// Unreacted A groups. (mol/m^3)
+    pub first: f64
+    /// Unreacted B groups. (mol/m^3)
+    pub second: f64
+    /// Number-average degree of polymerization. (dimensionless)
+    pub degree: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow bifunctional AA and BB condensation without cycles using the two functional group concentrations.
+/// Inputs in order are first (mol/m^3), second (mol/m^3), rate (m^3/(mol s)), time (s).
+pub fn step_growth(first: f64, second: f64, rate: f64, time: f64) -> StepGrowthResult fails { newtonic.Error } {
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [first, second]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0] * y[1]
+        d[1] = -rate * y[0] * y[1]
+    }?
+    StepGrowthResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        degree: newtonic.finite_result("degree", (first + second) / (state[0] + state[1]))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Living polymer chain statistics.
+@derive(Copy)
+pub struct LivingGrowthResult {
+    /// Free monomer. (mol/m^3)
+    pub remaining: f64
+    /// Number-average chain length. (dimensionless)
+    pub degree: f64
+    /// Weight-average over number-average length. (dimensionless)
+    pub dispersity: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Track monomer depletion and the chain length distribution for identical active chains starting with one repeat unit each.
+/// Inputs in order are monomer (mol/m^3), chains (mol/m^3), propagation (m^3/(mol s)), time (s).
+pub fn living_growth(monomer: f64, chains: f64, propagation: f64, time: f64) -> LivingGrowthResult fails { newtonic.Error } {
+    newtonic.require_positive("monomer", monomer)?
+    newtonic.require_positive("chains", chains)?
+    newtonic.require_positive("propagation", propagation)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [monomer, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -propagation * chains * y[0]
+        d[1] = propagation * y[0]
+    }?
+    let mean = 1.0 + state[1]
+    LivingGrowthResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        degree: newtonic.finite_result("degree", mean)?,
+        dispersity: newtonic.finite_result("dispersity", 1.0 + state[1] / mean / mean)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Random backbone scission.
+@derive(Copy)
+pub struct ChainScissionResult {
+    /// Unbroken bonds. (mol/m^3)
+    pub bonds: f64
+    /// All chains including monomers. (mol/m^3)
+    pub fragments: f64
+    /// Final number-average length. (dimensionless)
+    pub degree: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow surviving bonds and fragment counts in linear chains whose bonds break independently.
+/// Inputs in order are initial (mol/m^3), degree (dimensionless), rate (1/s), time (s).
+pub fn chain_scission(initial: f64, degree: f64, rate: f64, time: f64) -> ChainScissionResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("degree", degree)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    if degree < 1.0 { fail newtonic.Error.invalid("degree", "must be at least one") }
+    let state: Vec<f64> = [initial * (degree - 1.0), initial]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0]
+        d[1] = rate * y[0]
+    }?
+    ChainScissionResult {
+        bonds: newtonic.finite_result("bonds", state[0])?,
+        fragments: newtonic.finite_result("fragments", state[1])?,
+        degree: newtonic.finite_result("degree", 1.0 + state[0] / state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Terminal-model incorporation probability. Scale out the total before forming products.
+priv fn incorporation(a: f64, b: f64, ra: f64, rb: f64) -> f64 {
+    let x = a / (a + b)
+    let y = b / (a + b)
+    let first = x * (ra * x + y)
+    first / (first + y * (rb * y + x))
+}
+
+/// Batch copolymer composition drift.
+@derive(Copy)
+pub struct CopolymerDriftResult {
+    /// Remaining first monomer. (mol/m^3)
+    pub first: f64
+    /// Remaining second monomer. (mol/m^3)
+    pub second: f64
+    /// First fraction in newly formed polymer. (dimensionless)
+    pub fraction: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate the terminal-model Mayo–Lewis composition law at a prescribed first-order total monomer depletion rate.
+/// Inputs in order are first (mol/m^3), second (mol/m^3), ratio_a (dimensionless), ratio_b (dimensionless), rate (1/s), time (s).
+pub fn copolymer_drift(first: f64, second: f64, ratio_a: f64, ratio_b: f64, rate: f64, time: f64) -> CopolymerDriftResult fails { newtonic.Error } {
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("ratio_a", ratio_a)?
+    newtonic.require_positive("ratio_b", ratio_b)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [first, second]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * (y[0] + y[1]) * incorporation(y[0], y[1], ratio_a, ratio_b)
+        d[1] = -rate * (y[0] + y[1]) * incorporation(y[1], y[0], ratio_b, ratio_a)
+    }?
+    CopolymerDriftResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        fraction: newtonic.finite_result("fraction", incorporation(state[0], state[1], ratio_a, ratio_b))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Two-mode viscoelastic stress relaxation.
+@derive(Copy)
+pub struct PolymerRelaxationResult {
+    /// Total remaining stress. (Pa)
+    pub stress: f64
+    /// Recoverable elastic energy density. (J/m^3)
+    pub energy: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Relax a generalized Maxwell material following a small strain step with two transient modes and an equilibrium spring.
+/// Inputs in order are strain (dimensionless), plateau (Pa), fast (Pa), slow (Pa), short (s), long (s), time (s).
+pub fn polymer_relaxation(strain: f64, plateau: f64, fast: f64, slow: f64, short: f64, long: f64, time: f64) -> PolymerRelaxationResult fails { newtonic.Error } {
+    newtonic.require_finite("strain", strain)?
+    newtonic.require_nonnegative("plateau", plateau)?
+    newtonic.require_positive("fast", fast)?
+    newtonic.require_positive("slow", slow)?
+    newtonic.require_positive("short", short)?
+    newtonic.require_positive("long", long)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [strain * fast, strain * slow]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -y[0] / short
+        d[1] = -y[1] / long
+    }?
+    PolymerRelaxationResult {
+        stress: newtonic.finite_result("stress", plateau * strain + state[0] + state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * (plateau * strain * strain + state[0] * state[0] / fast + state[1] * state[1] / slow))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Constant-composition copolymer feed.
+@derive(Copy)
+pub struct CopolymerAzeotropeResult {
+    /// First monomer mole fraction. (dimensionless)
+    pub first: f64
+    /// Second monomer mole fraction. (dimensionless)
+    pub second: f64
+}
+
+/// Find the interior feed fraction that gives the same instantaneous copolymer composition.
+/// Inputs in order are ratio_a (dimensionless), ratio_b (dimensionless).
+pub fn copolymer_azeotrope(ratio_a: f64, ratio_b: f64) -> CopolymerAzeotropeResult fails { newtonic.Error } {
+    newtonic.require_positive("ratio_a", ratio_a)?
+    newtonic.require_positive("ratio_b", ratio_b)?
+    if !((ratio_a < 1.0 && ratio_b < 1.0) || (ratio_a > 1.0 && ratio_b > 1.0)) {
+        fail newtonic.Error.invalid("ratio_b", "ratios must both lie strictly on the same side of one")
+    }
+    let a = (1.0 - ratio_b).abs()
+    let b = (1.0 - ratio_a).abs()
+    CopolymerAzeotropeResult {
+        first: newtonic.finite_result("first", a / (a + b))?,
+        second: newtonic.finite_result("second", b / (a + b))?,
+    }
+}

@@ -1,0 +1,268 @@
+/// Thermodynamics: equations of state, heat engines, thermal radiation, kinetic theory and
+/// one-dimensional heat conduction. SI units and absolute temperatures throughout.
+namespace newtonic.thermo
+
+/// Pressure of `n` moles of ideal gas, Pa.
+pub fn ideal_gas_pressure(n: f64, temperature: f64, volume: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_nonnegative("n", n)?
+    newtonic.require_nonnegative("temperature", temperature)?
+    newtonic.require_positive("volume", volume)?
+    if n == 0.0 || temperature == 0.0 { return 0.0 }
+    let numerator = n * newtonic.constants.R * temperature
+    if std.f64.is_finite(numerator) && numerator >= 2.2250738585072014e-308 {
+        return newtonic.finite_result("pressure", numerator / volume)?
+    }
+    // A very large or subnormal nRT can still give an ordinary pressure after division.
+    let log_pressure = std.f64.ln(n) - std.f64.ln(volume) + std.f64.ln(temperature) + std.f64.ln(newtonic.constants.R)
+    newtonic.finite_result("pressure", std.f64.exp(log_pressure))?
+}
+
+/// Entropy change of `n` moles of ideal gas with molar heat capacity `cv` (J/(mol K)) going from
+/// `(t1, v1)` to `(t2, v2)`, J/K.
+pub fn ideal_gas_entropy_change(n: f64, cv: f64, t1: f64, v1: f64, t2: f64, v2: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_nonnegative("n", n)?
+    newtonic.require_positive("cv", cv)?
+    newtonic.require_positive("t1", t1)?
+    newtonic.require_positive("v1", v1)?
+    newtonic.require_positive("t2", t2)?
+    newtonic.require_positive("v2", v2)?
+    if n == 0.0 { return 0.0 }
+    let change = cv * log_ratio(t2, t1) + newtonic.constants.R * log_ratio(v2, v1)
+    newtonic.finite_result("entropy_change", n * change)?
+}
+
+// Nearby states have an accurate difference, while distant ones can overflow a direct ratio.
+priv fn log_ratio(after: f64, before: f64) -> f64 {
+    let delta = after - before
+    if delta.abs() <= 0.5 * before { return std.f64.log1p(delta / before) }
+    std.f64.ln(after) - std.f64.ln(before)
+}
+
+/// Van der Waals coefficients: `a` in Pa m^6/mol^2 and `b` in m^3/mol.
+@derive(Copy)
+pub struct VanDerWaals {
+    pub a: f64
+    pub b: f64
+}
+
+/// The state at which liquid and vapour become one phase.
+@derive(Copy)
+pub struct CriticalPoint {
+    pub temperature: f64
+    pub pressure: f64
+    pub molar_volume: f64
+}
+
+/// Pressure of `n` moles of a van der Waals gas, Pa. Inside the coexistence region this is the
+/// unphysical loop of the raw equation, which can even be negative: no Maxwell construction is
+/// applied.
+pub fn VanDerWaals.pressure(gas: VanDerWaals, n: f64, temperature: f64, volume: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_nonnegative("a", gas.a)?
+    newtonic.require_nonnegative("b", gas.b)?
+    newtonic.require_positive("n", n)?
+    newtonic.require_nonnegative("temperature", temperature)?
+    newtonic.require_positive("volume", volume)?
+    let v = volume / n
+    if v <= gas.b { fail newtonic.Error.invalid("volume", "must exceed the excluded volume n * b") }
+    newtonic.constants.R * temperature / (v - gas.b) - gas.a / (v * v)
+}
+
+/// The critical point the coefficients imply.
+pub fn VanDerWaals.critical_point(gas: VanDerWaals) -> CriticalPoint fails { newtonic.Error } {
+    newtonic.require_positive("a", gas.a)?
+    newtonic.require_positive("b", gas.b)?
+    CriticalPoint {
+        temperature: 8.0 * gas.a / (27.0 * newtonic.constants.R * gas.b),
+        pressure: gas.a / (27.0 * gas.b * gas.b),
+        molar_volume: 3.0 * gas.b,
+    }
+}
+
+/// The largest share of heat any engine between two reservoirs can turn into work.
+pub fn carnot_efficiency(hot: f64, cold: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("hot", hot)?
+    newtonic.require_nonnegative("cold", cold)?
+    if cold > hot { fail newtonic.Error.invalid("cold", "must not be above the hot reservoir") }
+    (hot - cold) / hot
+}
+
+/// Power radiated per unit area by a grey body, W/m^2.
+pub fn radiant_exitance(temperature: f64, emissivity: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_nonnegative("temperature", temperature)?
+    if !(emissivity >= 0.0 && emissivity <= 1.0) { fail newtonic.Error.invalid("emissivity", "must be between 0 and 1") }
+    let t2 = temperature * temperature
+    emissivity * newtonic.constants.SIGMA * t2 * t2
+}
+
+/// Wavelength at which a black body's spectral radiance per wavelength peaks, m.
+pub fn wien_peak(temperature: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.constants.WIEN_B / temperature
+}
+
+/// Planck spectral radiance per unit wavelength, W/(m^3 sr).
+pub fn planck_radiance(wavelength: f64, temperature: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_positive("temperature", temperature)?
+    let c = newtonic.constants.C
+    let x = (newtonic.constants.H * c / newtonic.constants.K_B) / (wavelength * temperature)
+    let numerator = 2.0 * newtonic.constants.H * c * c
+    if x >= 1e-16 && x <= 700.0 && wavelength >= 1e-55 && wavelength <= 1e55 {
+        let l2 = wavelength * wavelength
+        let radiance = numerator / (l2 * l2 * wavelength) / std.f64.expm1(x)
+        return newtonic.finite_result("radiance", radiance)?
+    }
+    // The wavelength factor can rescue an underflowing Wien tail. For x > 700,
+    // log(expm1(x)) rounds to x. Below 1e-16 use the Rayleigh-Jeans limit
+    // (relative correction x/2), which also handles an underflowed x.
+    let log_wave = std.f64.ln(wavelength)
+    let log_radiance = if x < 1e-16 {
+        std.f64.ln(2.0 * c * newtonic.constants.K_B) + std.f64.ln(temperature) - 4.0 * log_wave
+    } else {
+        let log_denominator = if x > 700.0 { x } else { std.f64.ln(std.f64.expm1(x)) }
+        std.f64.ln(numerator) - 5.0 * log_wave - log_denominator
+    }
+    newtonic.finite_result("radiance", std.f64.exp(log_radiance))?
+}
+
+/// Characteristic molecular speeds, m/s.
+@derive(Copy)
+pub struct Speeds {
+    pub most_probable: f64
+    pub mean: f64
+    pub rms: f64
+}
+
+/// Maxwell-Boltzmann speeds for molecules of `mass` kg.
+pub fn maxwell_speeds(mass: f64, temperature: f64) -> Speeds fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_nonnegative("temperature", temperature)?
+    // kT/m may overflow or underflow even when the thermal speed is representable.
+    let thermal = std.f64.sqrt(newtonic.constants.K_B) * std.f64.sqrt(temperature) / std.f64.sqrt(mass)
+    Speeds {
+        most_probable: std.f64.sqrt(2.0) * thermal,
+        mean: std.f64.sqrt(8.0 / std.f64.PI) * thermal,
+        rms: std.f64.sqrt(3.0) * thermal,
+    }
+}
+
+/// Maxwell-Boltzmann probability density of `speed`, s/m.
+pub fn maxwell_density(mass: f64, temperature: f64, speed: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_nonnegative("speed", speed)?
+    let vp = (maxwell_speeds(mass, temperature)?).most_probable
+    let x = speed / vp
+    // For x >= 40 even division by the smallest positive f64 cannot lift the tail
+    // into range. Stop before squaring a potentially infinite ratio.
+    if x == 0.0 || x >= 40.0 { return 0.0 }
+    let scale = 4.0 / std.f64.sqrt(std.f64.PI)
+    if x > 26.0 || x < 1e-150 {
+        let log_density = std.f64.ln(scale) + 2.0 * std.f64.ln(x) - x * x - std.f64.ln(vp)
+        return newtonic.finite_result("density", std.f64.exp(log_density))?
+    }
+    newtonic.finite_result("density", scale * x * x * std.f64.exp(-x * x) / vp)?
+}
+
+/// What happens at one end of a rod.
+@derive(Copy)
+pub enum End {
+    /// Held at the end's current temperature.
+    Fixed
+    /// No heat flows through.
+    Insulated
+}
+
+/// Temperatures at evenly spaced points along a uniform rod, ends included.
+pub struct Rod {
+    pub temperature: Vec<f64>
+    /// Rod length, m.
+    pub length: f64
+    /// Thermal diffusivity `k / (rho c)`, m^2/s.
+    pub diffusivity: f64
+    pub left: End
+    pub right: End
+}
+
+/// Advances the rod by `steps` steps of `dt` with the Crank-Nicolson scheme: second order in
+/// space and time and stable for any `dt`. Steps far above `dx^2 / diffusivity` stay bounded but
+/// make sharp jumps ring.
+pub fn Rod.run(mut rod: Rod, dt: f64, steps: u64) fails { newtonic.Error } {
+    let n = rod.temperature.len()
+    if n < 3 { fail newtonic.Error.invalid("temperature", "needs at least 3 points") }
+    newtonic.require_positive("length", rod.length)?
+    newtonic.require_nonnegative("diffusivity", rod.diffusivity)?
+    newtonic.require_positive("dt", dt)?
+    for t in rod.temperature { newtonic.require_finite("temperature", t)? }
+    let dx = rod.length / (n - 1).to_f64()
+    let r = 0.5 * rod.diffusivity * dt / (dx * dx)
+    newtonic.require_finite("dt", r)?
+    // Tridiagonal system (1 + 2r) on the diagonal and -r beside it. An insulated end mirrors its
+    // neighbour, which doubles that coefficient; a fixed end is the identity.
+    let upper = Vec.filled<f64>(n, -r)
+    let pivot = Vec.filled<f64>(n, 1.0 + 2.0 * r)
+    let lower_last = if rod.right is .Insulated { -2.0 * r } else { 0.0 }
+    if rod.left is .Insulated { upper[0] = -2.0 * r } else {
+        upper[0] = 0.0
+        pivot[0] = 1.0
+    }
+    if rod.right is .Fixed { pivot[n - 1] = 1.0 }
+    // The matrix never changes, so eliminate once. Diagonal dominance makes pivoting unnecessary.
+    let factor = Vec.filled<f64>(n, 0.0)
+    for i in 1..n {
+        let lower = if i == n - 1 { lower_last } else { -r }
+        factor[i] = lower / pivot[i - 1]
+        pivot[i] -= factor[i] * upper[i - 1]
+    }
+    let rhs = Vec.filled<f64>(n, 0.0)
+    for _ in 0..steps {
+        for i in 0..n {
+            let here = rod.temperature[i]
+            let left = if i > 0 { rod.temperature[i - 1] } else if rod.left is .Insulated { rod.temperature[1] } else { here }
+            let right = if i + 1 < n { rod.temperature[i + 1] } else if rod.right is .Insulated { rod.temperature[n - 2] } else { here }
+            let held = (i == 0 && rod.left is .Fixed) || (i == n - 1 && rod.right is .Fixed)
+            rhs[i] = if held { here } else { here + r * (left - 2.0 * here + right) }
+        }
+        for i in 1..n { rhs[i] -= factor[i] * rhs[i - 1] }
+        rod.temperature[n - 1] = rhs[n - 1] / pivot[n - 1]
+        for k in 1..n {
+            let i = n - 1 - k
+            rod.temperature[i] = (rhs[i] - upper[i] * rod.temperature[i + 1]) / pivot[i]
+        }
+    }
+    for t in rod.temperature {
+        if !std.f64.is_finite(t) { fail newtonic.Error { kind: .NonFinite, at: "temperature", message: "the rod overflowed" } }
+    }
+}
+
+/// Mean temperature by the trapezoidal rule, which an insulated rod conserves.
+pub fn Rod.mean(rod: Rod) -> f64 {
+    let n = rod.temperature.len()
+    if n == 0 { return 0.0 }
+    if n == 1 { return rod.temperature[0] }
+    let sum: f64 = 0.5 * (rod.temperature[0] + rod.temperature[n - 1])
+    for i in 1..n - 1 { sum += rod.temperature[i] }
+    sum / (n - 1).to_f64()
+}
+
+/// Blackbody peak and integrated emission.
+@derive(Copy)
+pub struct BlackbodyPeakResult {
+    /// Wien peak. (m)
+    pub wavelength: f64
+    /// Peak radiance. (W/(m^3 sr))
+    pub radiance: f64
+    /// Total emitted flux. (W/m^2)
+    pub exitance: f64
+}
+
+/// Locate the wavelength-domain Planck peak and evaluate its radiance and total exitance.
+/// Inputs in order are temperature (K).
+pub fn blackbody_peak(temperature: f64) -> BlackbodyPeakResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    let peak = wien_peak(temperature)?
+    BlackbodyPeakResult {
+        wavelength: newtonic.finite_result("wavelength", peak)?,
+        radiance: newtonic.finite_result("radiance", planck_radiance(peak, temperature)?)?,
+        exitance: newtonic.finite_result("exitance", radiant_exitance(temperature, 1.0)?)?,
+    }
+}

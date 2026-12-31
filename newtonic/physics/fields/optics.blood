@@ -1,0 +1,243 @@
+/// Light at flat interfaces, in thin-film stacks and through paraxial systems.
+///
+/// Angles are measured from the normal. Polarisation `s` has the electric field across the plane of
+/// incidence, and `p` has it within that plane.
+namespace newtonic.optics
+
+/// Shares of the power reflected by an interface or a stack, for each polarisation.
+@derive(Copy)
+pub struct Reflection {
+    pub s: f64
+    pub p: f64
+}
+
+priv fn check_side(n1: f64, n2: f64, angle: f64) fails { newtonic.Error } {
+    newtonic.require_positive("n1", n1)?
+    newtonic.require_positive("n2", n2)?
+    if !(angle >= 0.0 && angle < 0.5 * std.f64.PI) { fail newtonic.Error.invalid("angle", "must be from 0 up to, but not including, pi/2") }
+}
+
+/// Square of `n` times the cosine of the ray's angle in a medium of index `n`, or below zero when the
+/// light cannot travel there. Written with cosines, it stays accurate at grazing angles.
+priv fn along_normal_sq(n1: f64, n: f64, angle: f64) -> f64 {
+    let c = n1 * std.f64.cos(angle)
+    (n - n1) * (n + n1) + c * c
+}
+
+/// Snell's law: the angle of the ray that goes on from index `n1` into `n2`, or `.None` when all of
+/// the light is reflected.
+pub fn refraction_angle(n1: f64, n2: f64, angle: f64) -> Option<f64> fails { newtonic.Error } {
+    check_side(n1, n2, angle)?
+    if angle == 0.0 { return .Some(0.0) }
+    if n1 == n2 { return .Some(angle) }
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
+    if q < 0.0 { .None } else { .Some(std.f64.atan2(a * std.f64.sin(angle), std.f64.sqrt(q))) }
+}
+
+/// The angle beyond which light in `n1` cannot leave into `n2`. Fails unless `n1` is the larger.
+pub fn critical_angle(n1: f64, n2: f64) -> f64 fails { newtonic.Error } {
+    check_side(n1, n2, 0.0)?
+    if n1 <= n2 { fail newtonic.Error.invalid("n1", "must be above n2 for total reflection") }
+    std.f64.asin(n2 / n1)
+}
+
+/// The angle at which `p` light is not reflected at all.
+pub fn brewster_angle(n1: f64, n2: f64) -> f64 fails { newtonic.Error } {
+    check_side(n1, n2, 0.0)?
+    std.f64.atan2(n2, n1)
+}
+
+/// Fresnel's equations for light going from `n1` into `n2`, neither of which absorbs.
+pub fn fresnel(n1: f64, n2: f64, angle: f64) -> Reflection fails { newtonic.Error } {
+    check_side(n1, n2, angle)?
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
+    if q <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
+    let c1 = std.f64.cos(angle)
+    let c2 = std.f64.sqrt(q) / b
+    let s = (a * c1 - b * c2) / (a * c1 + b * c2)
+    let p = (b * c1 - a * c2) / (b * c1 + a * c2)
+    Reflection { s: s * s, p: p * p }
+}
+
+/// One film of a stack.
+@derive(Copy)
+pub struct Film {
+    /// Refractive index. Films do not absorb.
+    pub index: f64
+    /// Thickness, m.
+    pub thickness: f64
+}
+
+/// Share of the power reflected by films between a medium of index `n1`, where the light comes from,
+/// and a substrate of index `n2`. The first film is the first that the light meets, and `wavelength`
+/// is in vacuum. Uses the characteristic matrix of each film, which includes every inner reflection.
+pub fn film_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64) -> Reflection fails { newtonic.Error } {
+    check_side(n1, n2, angle)?
+    newtonic.require_positive("wavelength", wavelength)?
+    if films.len() == 0 { return fresnel(n1, n2, angle)? }
+    for i in 0..films.len() {
+        newtonic.require_positive("films[$i].index", films[i].index)?
+        newtonic.require_nonnegative("films[$i].thickness", films[i].thickness)?
+        if along_normal_sq(n1, films[i].index, angle) <= 0.0 { fail newtonic.Error.invalid("films[$i].index", "reflects all the light at this angle, which this model does not cover") }
+    }
+    if along_normal_sq(n1, n2, angle) <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
+    let r = Reflection {
+        s: stack_reflection(n1, films, n2, wavelength, angle, false),
+        p: stack_reflection(n1, films, n2, wavelength, angle, true),
+    }
+    newtonic.require_finite("films", r.s + r.p)?
+    r
+}
+
+/// Admittance of a medium in which `n` times the cosine of the ray's angle is `c`.
+priv fn admittance(n: f64, c: f64, p: bool) -> f64 { if p { n * n / c } else { c } }
+
+priv fn stack_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64, p: bool) -> f64 {
+    // Electric and magnetic field at the substrate, carried back through each film to the front.
+    let e = newtonic.Complex { re: 1.0, im: 0.0 }
+    let h = newtonic.Complex { re: admittance(n2, std.f64.sqrt(along_normal_sq(n1, n2, angle)), p), im: 0.0 }
+    for k in 0..films.len() {
+        let f = films[films.len() - 1 - k]
+        let inner = std.f64.sqrt(along_normal_sq(n1, f.index, angle))
+        let y = admittance(f.index, inner, p)
+        let phase = std.f64.TAU * f.thickness / wavelength * inner
+        let c = newtonic.Complex { re: std.f64.cos(phase), im: 0.0 }
+        let s = std.f64.sin(phase)
+        let front = c.mul(e).add(newtonic.Complex { re: 0.0, im: s / y }.mul(h))
+        h = newtonic.Complex { re: 0.0, im: s * y }.mul(e).add(c.mul(h))
+        e = front
+    }
+    let y1 = admittance(n1, n1 * std.f64.cos(angle), p)
+    let forward = e.scale(y1)
+    forward.sub(h).power() / forward.add(h).power()
+}
+
+/// A paraxial system as a ray matrix: a ray at height `y` and slope `u` leaves at height
+/// `a y + b u` and slope `c y + d u`.
+@derive(Copy)
+pub struct Rays {
+    pub a: f64
+    pub b: f64
+    pub c: f64
+    pub d: f64
+}
+
+/// Free travel over `length`.
+pub fn Rays.space(length: f64) -> Rays { Rays { a: 1.0, b: length, c: 0.0, d: 1.0 } }
+
+/// A thin lens of the given focal length, negative when it spreads light.
+pub fn Rays.lens(focal_length: f64) -> Rays fails { newtonic.Error } {
+    if !(std.f64.is_finite(focal_length) && focal_length != 0.0) { fail newtonic.Error.invalid("focal_length", "must be finite and nonzero") }
+    Rays { a: 1.0, b: 0.0, c: newtonic.finite_result("lens power", -1.0 / focal_length)?, d: 1.0 }
+}
+
+/// A spherical surface from index `n1` into `n2`. `radius` is positive when the centre of the sphere
+/// lies beyond the surface.
+pub fn Rays.surface(n1: f64, n2: f64, radius: f64) -> Rays fails { newtonic.Error } {
+    check_side(n1, n2, 0.0)?
+    if !(std.f64.is_finite(radius) && radius != 0.0) { fail newtonic.Error.invalid("radius", "must be finite and nonzero") }
+    let d = newtonic.finite_result("index ratio", n1 / n2)?
+    let c = newtonic.finite_result("surface power", ((n1 - n2) / n2) / radius)?
+    Rays { a: 1.0, b: 0.0, c, d }
+}
+
+/// The system followed by `next`.
+pub fn Rays.then(first: Rays, next: Rays) -> Rays {
+    Rays {
+        a: next.a * first.a + next.b * first.c,
+        b: next.a * first.b + next.b * first.d,
+        c: next.c * first.a + next.d * first.c,
+        d: next.c * first.b + next.d * first.d,
+    }
+}
+
+/// Focal length in air. Infinite for a system that leaves parallel light parallel.
+pub fn Rays.focal_length(m: Rays) -> f64 { -1.0 / m.c }
+
+/// An image.
+@derive(Copy)
+pub struct Image {
+    /// Distance beyond the last element, negative for a virtual image.
+    pub distance: f64
+    /// Image height over object height, negative when upside down.
+    pub magnification: f64
+}
+
+/// The image of an object `distance` before the first element. Fails when it is at infinity.
+pub fn Rays.image(m: Rays, distance: f64) -> Image fails { newtonic.Error } {
+    newtonic.require_finite("distance", distance)?
+    let whole = Rays.space(distance).then(m)
+    let to = -whole.b / whole.d
+    // At a focus the two parts of d cancel, but for rounding.
+    if whole.d.abs() <= 8.0 * std.f64.EPSILON * ((m.c * distance).abs() + m.d.abs()) { to = std.f64.INFINITY }
+    if !std.f64.is_finite(to) { fail newtonic.Error.invalid("distance", "puts the image at infinity") }
+    Image { distance: to, magnification: whole.then(Rays.space(to)).a }
+}
+
+/// Focal length in air of a lens of index `n` with surface radii `r1` and `r2` and the given
+/// thickness. `r2` is negative for a lens that bulges on both sides.
+pub fn lens_focal_length(n: f64, r1: f64, r2: f64, thickness: f64) -> f64 fails { newtonic.Error } {
+    newtonic.require_nonnegative("thickness", thickness)?
+    let m = Rays.surface(1.0, n, r1)?.then(Rays.space(thickness)).then(Rays.surface(n, 1.0, r2)?)
+    let f = m.focal_length()
+    if !std.f64.is_finite(f) { fail newtonic.Error.invalid("r2", "gives a lens with no focus") }
+    f
+}
+
+/// Intensity behind `slits` slits of width `width` whose centres are `spacing` apart, seen from far
+/// away at `angle`, over the intensity straight ahead.
+pub fn grating_intensity(slits: u64, width: f64, spacing: f64, wavelength: f64, angle: f64) -> f64 fails { newtonic.Error } {
+    if slits == 0 { fail newtonic.Error.invalid("slits", "must be at least 1") }
+    newtonic.require_positive("width", width)?
+    newtonic.require_positive("spacing", spacing)?
+    if slits > 1 && spacing < width { fail newtonic.Error.invalid("spacing", "must be at least the width, or the slits overlap") }
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_finite("angle", angle)?
+    let sine = std.f64.sin(angle)
+    if sine == 0.0 { return 1.0 }
+    let beta = newtonic.finite_result("slit phase", std.f64.PI * ((width * sine) / wavelength))?
+    let one = if beta == 0.0 { 1.0 } else { std.f64.sin(beta) / beta }
+    // Measured from the nearest bright order, where the ratio of sines below would be 0 / 0.
+    if slits == 1 { return one * one }
+    let order = newtonic.finite_result("grating order", (spacing * sine) / wavelength)?
+    let gamma = std.f64.PI * (order - std.f64.round(order))
+    let n = slits.to_f64()
+    let many = if gamma.abs() < 1e-9 / n { 1.0 } else { std.f64.sin(n * gamma) / (n * std.f64.sin(gamma)) }
+    one * one * many * many
+}
+
+/// Single-layer antireflection design.
+@derive(Copy)
+pub struct QuarterWaveResult {
+    /// Film index. (dimensionless)
+    pub index: f64
+    /// Physical thickness. (m)
+    pub thickness: f64
+    /// Residual power fraction. (dimensionless)
+    pub reflectance: f64
+}
+
+/// Design a lossless quarter-wave layer at normal incidence and evaluate residual reflection.
+/// Inputs in order are incident (dimensionless), substrate (dimensionless), wavelength (m).
+pub fn quarter_wave(incident: f64, substrate: f64, wavelength: f64) -> QuarterWaveResult fails { newtonic.Error } {
+    newtonic.require_positive("incident", incident)?
+    newtonic.require_positive("substrate", substrate)?
+    newtonic.require_positive("wavelength", wavelength)?
+    let index = std.f64.sqrt(incident) * std.f64.sqrt(substrate)
+    let thickness = wavelength / (4.0 * index)
+    // At a quarter wave the input admittance is index² / substrate.
+    // Normalize by incident before squaring to avoid overflow at high contrast.
+    let relative = (index / std.f64.sqrt(substrate)) / std.f64.sqrt(incident)
+    let amplitude = (1.0 - relative * relative) / (1.0 + relative * relative)
+    QuarterWaveResult {
+        index: newtonic.finite_result("index", index)?,
+        thickness: newtonic.finite_result("thickness", thickness)?,
+        reflectance: newtonic.finite_result("reflectance", amplitude * amplitude)?,
+    }
+}

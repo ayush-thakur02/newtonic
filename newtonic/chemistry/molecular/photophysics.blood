@@ -1,0 +1,202 @@
+/// Excited-state dynamics in SI units.
+namespace newtonic.photophysics
+
+/// Dynamic fluorescence quenching.
+@derive(Copy)
+pub struct FluorescenceQuenchResult {
+    /// Remaining excited fraction. (dimensionless)
+    pub excited: f64
+    /// Photons per initial excitation. (dimensionless)
+    pub emitted: f64
+    /// Mean lifetime. (s)
+    pub lifetime: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow an excited population after a pulse and integrate radiative emission in the presence of a constant quencher concentration.
+/// Inputs in order are radiative (1/s), dark (1/s), quenching (m^3/(mol s)), concentration (mol/m^3), time (s).
+pub fn fluorescence_quench(radiative: f64, dark: f64, quenching: f64, concentration: f64, time: f64) -> FluorescenceQuenchResult fails { newtonic.Error } {
+    newtonic.require_positive("radiative", radiative)?
+    newtonic.require_nonnegative("dark", dark)?
+    newtonic.require_nonnegative("quenching", quenching)?
+    newtonic.require_nonnegative("concentration", concentration)?
+    newtonic.require_nonnegative("time", time)?
+    let loss = radiative + dark + quenching * concentration
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -loss * y[0]
+        d[1] = radiative * y[0]
+    }?
+    FluorescenceQuenchResult {
+        excited: newtonic.finite_result("excited", state[0])?,
+        emitted: newtonic.finite_result("emitted", state[1])?,
+        lifetime: newtonic.finite_result("lifetime", 1.0 / loss)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Distance-dependent excitation transfer.
+@derive(Copy)
+pub struct ResonanceTransferResult {
+    /// Excited donor fraction. (dimensionless)
+    pub donor: f64
+    /// Excited acceptor fraction. (dimensionless)
+    pub acceptor: f64
+    /// Cumulative transfer probability. (dimensionless)
+    pub transferred: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Simulate donor decay and acceptor excitation after an impulsive donor excitation using the sixth-power Förster law.
+/// Inputs in order are lifetime (s), radius (m), distance (m), acceptor (1/s), time (s).
+pub fn resonance_transfer(lifetime: f64, radius: f64, distance: f64, acceptor: f64, time: f64) -> ResonanceTransferResult fails { newtonic.Error } {
+    newtonic.require_positive("lifetime", lifetime)?
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_positive("distance", distance)?
+    newtonic.require_positive("acceptor", acceptor)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = 1.0 / lifetime
+    let transfer = rate * std.f64.pow(radius / distance, 6.0)
+    let state: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -(rate + transfer) * y[0]
+        d[1] = transfer * y[0] - acceptor * y[1]
+        d[2] = transfer * y[0]
+    }?
+    ResonanceTransferResult {
+        donor: newtonic.finite_result("donor", state[0])?,
+        acceptor: newtonic.finite_result("acceptor", state[1])?,
+        transferred: newtonic.finite_result("transferred", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Reversible singlet and triplet exchange.
+@derive(Copy)
+pub struct IntersystemCrossingResult {
+    /// Singlet fraction. (dimensionless)
+    pub singlet: f64
+    /// Triplet fraction. (dimensionless)
+    pub triplet: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Resolve singlet and triplet populations after singlet excitation with independent losses and reverse crossing.
+/// Inputs in order are forward (1/s), back (1/s), singlet_loss (1/s), triplet_loss (1/s), time (s).
+pub fn intersystem_crossing(forward: f64, back: f64, singlet_loss: f64, triplet_loss: f64, time: f64) -> IntersystemCrossingResult fails { newtonic.Error } {
+    newtonic.require_positive("forward", forward)?
+    newtonic.require_nonnegative("back", back)?
+    newtonic.require_nonnegative("singlet_loss", singlet_loss)?
+    newtonic.require_nonnegative("triplet_loss", triplet_loss)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -(forward + singlet_loss) * y[0] + back * y[1]
+        d[1] = forward * y[0] - (back + triplet_loss) * y[1]
+    }?
+    IntersystemCrossingResult {
+        singlet: newtonic.finite_result("singlet", state[0])?,
+        triplet: newtonic.finite_result("triplet", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Bimolecular exciton annihilation.
+@derive(Copy)
+pub struct ExcitonAnnihilationResult {
+    /// Exciton concentration. (mol/m^3)
+    pub remaining: f64
+    /// Integrated pair events. (mol/m^3)
+    pub events: f64
+    /// Integrated linear losses. (mol/m^3)
+    pub linear: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate linear decay and pair annihilation after an excitation pulse, counting each event as removal of two excitations.
+/// Inputs in order are decay (1/s), pair (m^3/(mol s)), initial (mol/m^3), time (s).
+pub fn exciton_annihilation(decay: f64, pair: f64, initial: f64, time: f64) -> ExcitonAnnihilationResult fails { newtonic.Error } {
+    newtonic.require_positive("decay", decay)?
+    newtonic.require_positive("pair", pair)?
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -decay * y[0] - 2.0 * pair * y[0] * y[0]
+        d[1] = pair * y[0] * y[0]
+        d[2] = decay * y[0]
+    }?
+    ExcitonAnnihilationResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        events: newtonic.finite_result("events", state[1])?,
+        linear: newtonic.finite_result("linear", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Saturable excitation with dark-state shelving.
+@derive(Copy)
+pub struct OpticalShelvingResult {
+    /// Ground fraction. (dimensionless)
+    pub ground: f64
+    /// Bright fraction. (dimensionless)
+    pub excited: f64
+    /// Shelved fraction. (dimensionless)
+    pub dark: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Illuminate an initially unexcited ensemble with constant incoherent pumping and reversible dark-state trapping.
+/// Inputs in order are pump (1/s), decay (1/s), trap (1/s), recovery (1/s), time (s).
+pub fn optical_shelving(pump: f64, decay: f64, trap: f64, recovery: f64, time: f64) -> OpticalShelvingResult fails { newtonic.Error } {
+    newtonic.require_positive("pump", pump)?
+    newtonic.require_positive("decay", decay)?
+    newtonic.require_nonnegative("trap", trap)?
+    newtonic.require_nonnegative("recovery", recovery)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -pump * y[0] + decay * y[1] + recovery * y[2]
+        d[1] = pump * y[0] - (decay + trap) * y[1]
+        d[2] = trap * y[1] - recovery * y[2]
+    }?
+    OpticalShelvingResult {
+        ground: newtonic.finite_result("ground", state[0])?,
+        excited: newtonic.finite_result("excited", state[1])?,
+        dark: newtonic.finite_result("dark", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
+
+/// Donor separation from lifetime quenching.
+@derive(Copy)
+pub struct TransferDistanceResult {
+    /// Transfer probability. (dimensionless)
+    pub efficiency: f64
+    /// Donor to acceptor distance. (m)
+    pub distance: f64
+}
+
+/// Infer pair separation and transfer efficiency from donor lifetimes with and without an acceptor.
+/// Inputs in order are radius (m), lifetime (s), quenched (s).
+pub fn transfer_distance(radius: f64, lifetime: f64, quenched: f64) -> TransferDistanceResult fails { newtonic.Error } {
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_positive("lifetime", lifetime)?
+    newtonic.require_positive("quenched", quenched)?
+    if quenched >= lifetime { fail newtonic.Error.invalid("quenched", "must be shorter than the unquenched lifetime") }
+    let gap = lifetime - quenched
+    TransferDistanceResult {
+        efficiency: newtonic.finite_result("efficiency", gap / lifetime)?,
+        distance: newtonic.finite_result("distance", radius * std.f64.exp((std.f64.ln(quenched) - std.f64.ln(gap)) / 6.0))?,
+    }
+}

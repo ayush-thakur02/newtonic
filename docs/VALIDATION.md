@@ -154,6 +154,39 @@ gives constant A/B², tested alongside total monomer decay to 1e-8 relative erro
 These are checks of idealized equations. Experimental line intensities can also depend
 on the instrument response. The chain models omit spatial correlations.
 
+## Additional tools by category
+
+See the [research index](research/README.md) for each tool's paper. The checks below use
+relative error for nonzero values and absolute error for zero targets.
+
+| Module | Compared with | Bound in the test |
+| --- | --- | --- |
+| `charged.cyclotron` | centripetal force balance | 1e-7 or exact |
+| `gravity.orbit_transfer` | transfer angular momentum and Kepler period | 1e-7 or exact |
+| `contact.normal_impact` | momentum and relative rebound speed | 1e-7 or exact |
+| `thermo.blackbody_peak` | Wien displacement and integrated flux at 1000 K | 1e-7 or exact |
+| `optics.quarter_wave` | destructive interference at the design wavelength | 1e-7 or exact |
+| `kinetics.intermediate_peak` | the difference of two exponentials | 1e-7 or exact |
+| `quantum.box_transition` | an electron in a one nanometre well | 1e-7 or exact |
+| `relativity.gravitational_redshift` | coincident static observers | 1e-7 or exact |
+| `fluids.shock_inversion` | the Mach two jump in air | 1e-7 or exact |
+| `circuits.resonance_design` | resonant reactance cancellation | 1e-7 or exact |
+| `elasticity.elastic_inversion` | a two-to-one speed ratio | 1e-7 or exact |
+| `acoustics.cavity_design` | a unit reduced wavelength | 1e-7 or exact |
+| `photonics.compton_edge` | energy sharing at half the electron rest energy | 1e-7 or exact |
+| `nonlinear.pendulum_shift` | the quarter-turn elliptic integral | 1e-7 or exact |
+| `coherence.landau_zener` | a fifty percent crossing | 1e-7 or exact |
+| `astrodynamics.hill_closure` | the shear of a neighboring circular orbit | 1e-7 or exact |
+| `transport.velocity_memory` | exponential memory at the correlation half-life | 1e-7 or exact |
+| `equilibria.diprotic_buffer` | symmetric midpoint proton variance | 1e-7 or exact |
+| `thermochemistry.van_t_hoff` | a unit log change over a doubling of temperature | 1e-7 or exact |
+| `reaction_dynamics.dimer_relaxation` | balanced unit forward and reverse fluxes | 1e-7 or exact |
+| `interfaces.langmuir_loading` | half saturation at reciprocal affinity | 1e-7 or exact |
+| `spectroscopy.morse_fit` | a ten-quantum well | 1e-7 or exact |
+| `ensembles.mode_entropy` | the entropy of a geometric distribution with mean one | 1e-7 or exact |
+| `photophysics.transfer_distance` | the half-efficiency distance | 1e-7 or exact |
+| `polymers.copolymer_azeotrope` | the instantaneous Mayo–Lewis composition | 1e-7 or exact |
+
 ## Adaptive simulations
 
 The physics, reaction and surface time-domain models listed above use the existing Dormand–Prince integrator with local relative tolerance

@@ -1,0 +1,164 @@
+/// Acoustics in SI units.
+namespace newtonic.acoustics
+
+/// Plane wave intensity and particle velocity.
+@derive(Copy)
+pub struct PlaneSoundResult {
+    /// Characteristic impedance. (Pa s/m)
+    pub impedance: f64
+    /// Root mean square particle velocity. (m/s)
+    pub velocity: f64
+    /// Mean energy flux. (W/m^2)
+    pub intensity: f64
+    /// Sound pressure level. (dB)
+    pub level: f64
+}
+
+/// Convert RMS acoustic pressure to velocity, mean intensity and pressure level relative to a reference.
+/// Inputs in order are density (kg/m^3), speed (m/s), pressure (Pa), reference (Pa).
+pub fn plane_sound(density: f64, speed: f64, pressure: f64, reference: f64) -> PlaneSoundResult fails { newtonic.Error } {
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("pressure", pressure)?
+    newtonic.require_positive("reference", reference)?
+    let z = density * speed
+    let v = pressure / z
+    let level = 20.0 * (std.f64.ln(pressure) - std.f64.ln(reference)) / std.f64.ln(10.0)
+    PlaneSoundResult {
+        impedance: newtonic.finite_result("impedance", z)?,
+        velocity: newtonic.finite_result("velocity", v)?,
+        intensity: newtonic.finite_result("intensity", pressure * v)?,
+        level: newtonic.finite_result("level", level)?,
+    }
+}
+
+/// Sound transmission across an interface.
+@derive(Copy)
+pub struct SoundInterfaceResult {
+    /// Reflected pressure over incident pressure. (dimensionless)
+    pub reflection: f64
+    /// Transmitted pressure over incident pressure. (dimensionless)
+    pub transmission: f64
+    /// Reflected power fraction. (dimensionless)
+    pub reflectance: f64
+    /// Transmitted power fraction. (dimensionless)
+    pub transmittance: f64
+}
+
+/// Resolve pressure amplitudes and power fractions at normal incidence between two lossless media.
+/// Inputs in order are incident (Pa s/m), other (Pa s/m).
+pub fn sound_interface(incident: f64, other: f64) -> SoundInterfaceResult fails { newtonic.Error } {
+    newtonic.require_positive("incident", incident)?
+    newtonic.require_positive("other", other)?
+    let scale = std.f64.max(incident, other)
+    let a = incident / scale
+    let b = other / scale
+    let sum = a + b
+    // Subtract before scaling so nearby impedances retain their difference.
+    let r = ((other - incident) / scale) / sum
+    SoundInterfaceResult {
+        reflection: newtonic.finite_result("reflection", r)?,
+        transmission: newtonic.finite_result("transmission", 2.0 * b / sum)?,
+        reflectance: newtonic.finite_result("reflectance", r * r)?,
+        transmittance: newtonic.finite_result("transmittance", 4.0 * a * b / (sum * sum))?,
+    }
+}
+
+/// Moving source and receiver Doppler shifts.
+@derive(Copy)
+pub struct SoundDopplerResult {
+    /// Forward wavelength in the medium. (m)
+    pub wavelength: f64
+    /// Received frequency. (Hz)
+    pub observed: f64
+    /// Received over emitted frequency. (dimensionless)
+    pub ratio: f64
+}
+
+/// Compute wavelength and received frequency along a line. Both velocities are positive from source toward receiver.
+/// Inputs in order are speed (m/s), frequency (Hz), source (m/s), receiver (m/s).
+pub fn sound_doppler(speed: f64, frequency: f64, source: f64, receiver: f64) -> SoundDopplerResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("source", source)?
+    newtonic.require_finite("receiver", receiver)?
+    if source.abs() >= speed { fail newtonic.Error.invalid("source", "must be subsonic") }
+    if receiver.abs() >= speed { fail newtonic.Error.invalid("receiver", "must be subsonic") }
+    let forward = speed - source
+    let ratio = (speed - receiver) / forward
+    SoundDopplerResult {
+        wavelength: newtonic.finite_result("wavelength", forward / frequency)?,
+        observed: newtonic.finite_result("observed", frequency * ratio)?,
+        ratio: newtonic.finite_result("ratio", ratio)?,
+    }
+}
+
+/// Helmholtz cavity resonance.
+@derive(Copy)
+pub struct HelmholtzResonatorResult {
+    /// Resonance frequency. (Hz)
+    pub frequency: f64
+    /// Acoustic wavelength at resonance. (m)
+    pub wavelength: f64
+}
+
+/// Estimate the resonance of a compact cavity with one neck. Include end corrections in the neck length.
+/// Inputs in order are speed (m/s), area (m^2), volume (m^3), length (m).
+pub fn helmholtz_resonator(speed: f64, area: f64, volume: f64, length: f64) -> HelmholtzResonatorResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("volume", volume)?
+    newtonic.require_positive("length", length)?
+    let wavelength = std.f64.TAU * std.f64.sqrt(volume) * std.f64.sqrt(length) / std.f64.sqrt(area)
+    HelmholtzResonatorResult {
+        frequency: newtonic.finite_result("frequency", speed / wavelength)?,
+        wavelength: newtonic.finite_result("wavelength", wavelength)?,
+    }
+}
+
+/// Free-field spherical spreading.
+@derive(Copy)
+pub struct SphericalSoundResult {
+    /// Mean outward flux. (W/m^2)
+    pub intensity: f64
+    /// Far-field RMS pressure. (Pa)
+    pub pressure: f64
+}
+
+/// Predict mean intensity and far-field RMS pressure from the total acoustic power of an isotropic source.
+/// Inputs in order are density (kg/m^3), speed (m/s), power (W), radius (m).
+pub fn spherical_sound(density: f64, speed: f64, power: f64, radius: f64) -> SphericalSoundResult fails { newtonic.Error } {
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_positive("radius", radius)?
+    let amplitude = std.f64.sqrt(power) / (2.0 * std.f64.sqrt(std.f64.PI)) / radius
+    let intensity = amplitude * amplitude
+    SphericalSoundResult {
+        intensity: newtonic.finite_result("intensity", intensity)?,
+        pressure: newtonic.finite_result("pressure", std.f64.sqrt(density) * std.f64.sqrt(speed) * amplitude)?,
+    }
+}
+
+/// Helmholtz cavity volume sizing.
+@derive(Copy)
+pub struct CavityDesignResult {
+    /// Required volume. (m^3)
+    pub volume: f64
+    /// Wavelength. (m)
+    pub wavelength: f64
+}
+
+/// Find the volume needed for a specified acoustic resonance.
+/// Inputs in order are speed (m/s), area (m^2), length (m), frequency (Hz).
+pub fn cavity_design(speed: f64, area: f64, length: f64, frequency: f64) -> CavityDesignResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_positive("frequency", frequency)?
+    let scale = speed / (std.f64.TAU * frequency)
+    CavityDesignResult {
+        volume: newtonic.finite_result("volume", area / length * scale * scale)?,
+        wavelength: newtonic.finite_result("wavelength", speed / frequency)?,
+    }
+}

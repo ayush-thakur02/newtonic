@@ -1,0 +1,76 @@
+/// Non-relativistic charged particles in electric and magnetic fields.
+namespace newtonic.charged
+
+/// A point charge.
+@derive(Copy)
+pub struct Particle {
+    /// Charge over mass, C/kg. Negative for electrons.
+    pub charge_to_mass: f64
+    pub pos: math.DVec3
+    pub vel: math.DVec3
+}
+
+/// The fields at one place and time.
+@derive(Copy)
+pub struct Fields {
+    /// Electric field, V/m.
+    pub electric: math.DVec3 = math.DVec3.ZERO
+    /// Magnetic field, T.
+    pub magnetic: math.DVec3 = math.DVec3.ZERO
+}
+
+/// Advances `p` from time `t0` by `steps` steps of `dt` with the Boris method, reading the fields
+/// at the middle of each step from `field(pos, t)`.
+///
+/// Second order and time-reversible. A magnetic field alone never changes the speed, whatever `dt`
+/// is; the gyration angle per step comes out as `2 atan(w dt / 2)` instead of `w dt`, so keep
+/// `w dt` well below one to follow the phase. Speeds near that of light need a relativistic method.
+/// After a failure the particle may hold a state that is not finite.
+pub fn run(mut p: Particle, t0: f64, dt: f64, steps: u64, field: (math.DVec3, f64) -> Fields) fails { newtonic.Error } {
+    newtonic.require_finite("charge_to_mass", p.charge_to_mass)?
+    newtonic.require_finite_vec("pos", p.pos)?
+    newtonic.require_finite_vec("vel", p.vel)?
+    newtonic.require_finite("t0", t0)?
+    newtonic.require_finite("dt", dt)?
+    let half = 0.5 * dt
+    for i in 0..steps {
+        p.pos = p.pos.add(p.vel.scale(half))
+        let f = field(p.pos, t0 + (i.to_f64() + 0.5) * dt)
+        let kick = f.electric.scale(p.charge_to_mass * half)
+        let t = f.magnetic.scale(p.charge_to_mass * half)
+        let before = p.vel.add(kick)
+        let turned = before.add(before.cross(t))
+        let after = before.add(turned.cross(t.scale(2.0 / (1.0 + t.length_sq()))))
+        p.vel = after.add(kick)
+        p.pos = p.pos.add(p.vel.scale(half))
+    }
+    if !(p.pos.is_finite() && p.vel.is_finite()) {
+        fail newtonic.Error { kind: .NonFinite, at: "particle", message: "the state stopped being finite" }
+    }
+}
+
+/// Cyclotron scale prediction.
+@derive(Copy)
+pub struct CyclotronResult {
+    /// Angular frequency. (rad/s)
+    pub angular: f64
+    /// Orbit radius. (m)
+    pub radius: f64
+    /// Gyroperiod. (s)
+    pub period: f64
+}
+
+/// Compute the gyrofrequency and Larmor radius in a uniform magnetic field.
+/// Inputs in order are mass (kg), charge (C), field (T), speed (m/s).
+pub fn cyclotron(mass: f64, charge: f64, field: f64, speed: f64) -> CyclotronResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("charge", charge)?
+    newtonic.require_positive("field", field)?
+    newtonic.require_nonnegative("speed", speed)?
+    let w = charge / mass * field
+    CyclotronResult {
+        angular: newtonic.finite_result("angular", w)?,
+        radius: newtonic.finite_result("radius", speed / w)?,
+        period: newtonic.finite_result("period", std.f64.TAU / w)?,
+    }
+}
