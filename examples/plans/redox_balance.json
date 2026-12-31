@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {
+      "id": "standard", "tool": "redox_potential",
+      "args": {"temperature": 298.15, "standard": 0.2, "electrons": 2, "log_quotient": 0}
+    },
+    {
+      "id": "balanced", "tool": "redox_potential",
+      "args": {"temperature": 298.15, "standard": 0.2, "electrons": 2,
+               "log_quotient": {"$ref": "standard.log_equilibrium"}}
+    }
+  ]
+}

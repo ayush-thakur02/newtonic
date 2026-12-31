@@ -90,10 +90,42 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.thermal_wave` | the critically damped repeated root | 1e-7 or exact |
 | `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
 | `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
+| `equilibria.acid_balance` | charge balance and the mass action quotient | 1e-7 or exact |
+| `equilibria.diprotic_speciation` | equal endpoint populations at the midpoint of the two pKa values | 1e-7 or exact |
+| `equilibria.pair_association` | a unit concentration of complex at the specified totals | 1e-7 or exact |
+| `equilibria.salt_precipitation` | saturation and unchanged ion excess | 1e-7 or exact |
+| `equilibria.binary_flash` | the symmetric lever rule and vapor normalization | 1e-7 or exact |
+| `thermochemistry.reaction_free_energy` | zero free energy at the enthalpy to entropy crossover | 1e-7 or exact |
+| `thermochemistry.transition_rate` | the thermal frequency at zero activation free energy | 1e-7 or exact |
+| `thermochemistry.regular_solution` | the equimolar critical point | 1e-7 or exact |
+| `thermochemistry.vapor_curve` | a pressure doubling over a prescribed reciprocal temperature interval | 1e-7 or exact |
+| `thermochemistry.redox_potential` | the one-electron potential shift per decade at 298.15 K | 1e-7 or exact |
+| `reaction_dynamics.reversible_dimer` | the irreversible second-order limit and monomer balance | 1e-7 or exact |
+| `reaction_dynamics.reaction_cascade` | the repeated rate constant limit and branch selectivity | 1e-7 or exact |
+| `reaction_dynamics.temperature_ramp` | the isothermal first-order limit | 1e-7 or exact |
+| `reaction_dynamics.mixed_reactor` | the dilution balance and irreversible startup curve | 1e-7 or exact |
+| `reaction_dynamics.photoisomerization` | symmetric two-state relaxation | 1e-7 or exact |
+| `interfaces.competitive_adsorption` | equal-loss Langmuir relaxation and arrival selectivity | 1e-7 or exact |
+| `interfaces.dissociative_uptake` | the irreversible pair-vacancy law | 1e-7 or exact |
+| `interfaces.surface_turnover` | integrated transient site occupancy | 1e-7 or exact |
+| `interfaces.film_transfer` | the matched transport and reaction timescale solution | 1e-7 or exact |
+| `interfaces.electrode_step` | the blocking electrode charging curve | 1e-7 or exact |
+
+## Physical chemistry checks
+
+The equilibrium tests check charge balance, ion products, phase compositions and material
+balances. The acid calculation brackets the hydrogen concentration between neutral water
+and complete dissociation plus neutral water, then bisects its logarithm 64 times.
+A dilution test checks convergence to pH 7 for the specified water ion product.
+
+The trace tests check 1e-20 mol/m³ free solute and a 1e-25 (mol/m³)² solubility product
+to 1e-12 relative error. Direct subtraction from the original totals loses these residues.
+The kinetic tests include exactly solvable limits. These checks do not establish accuracy
+for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 
 ## Adaptive simulations
 
-The last twenty rows use the existing Dormand–Prince integrator with local relative tolerance
+The physics, reaction and surface time-domain models listed above use the existing Dormand–Prince integrator with local relative tolerance
 1e-10 and absolute tolerance 1e-13. The tests use relative error for nonzero targets and absolute
 error at zero. Local tolerances do not guarantee global accuracy. Energy and norm checks can
 detect drift but cannot establish phase accuracy. Long chaotic trajectories may diverge even

@@ -193,3 +193,61 @@ limits and shorten the time interval before retrying.
 | `thermal_wave` | `{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}` | One spatial mode in a homogeneous material |
 | `tracer_mode` | `{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}` | Periodic domain, signed perturbation about a mean |
 | `brownian_spread` | `{"diffusivity":0.5,"relaxation":1.0,"time":1.0}` | Ensemble moments in one dimension without confinement |
+
+## Chemistry conventions
+
+- Enter concentrations in mol/m³ and molar energies in J/mol. The acid solver expects
+  concentration-based constants in those units. For example, a water ion product of
+  1e-14 (mol/L)² becomes 1e-8 (mol/m³)².
+- pH and pKa use decimal logarithms. The redox and free-energy tools use natural logarithms
+  of dimensionless activity ratios. In the [redox plan](../examples/plans/redox_balance.json),
+  setting log Q equal to log K gives zero cell potential.
+- The [decay plan](../examples/plans/chemical_decay.json) uses an Eyring rate at 300 K.
+  The ramp approximates its temperature dependence with a constant Arrhenius activation
+  energy of 75,000 + R × 300 ≈ 77,494.34 J/mol. The two laws agree in slope at the starting
+  temperature. The approximation becomes less accurate over larger temperature ranges.
+- Reaction and surface dynamics return the final state and count up to 20,000 adaptive
+  step attempts per solve. The explicit solver is intended for non-stiff systems. For
+  stiff mass-action networks use `reaction_kinetics` with its implicit solver.
+- Surface coverages are fractions. Electrode resistance and capacitance are normalized
+  by area in Ω m² and F/m² respectively. The current output is a density.
+
+## Chemical equilibria
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `acid_balance` | `{"total":1.0,"ka":0.01,"kw":1e-08}` | Ideal dilute solution, no background salt |
+| `diprotic_speciation` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Fixed pH, ideal activities |
+| `pair_association` | `{"left":2.0,"right":3.0,"kd":2.0}` | One-to-one association with ideal activities |
+| `salt_precipitation` | `{"cation":3.0,"anion":2.0,"product":2.0}` | Fixed volume, ideal solution, no complexation |
+| `binary_flash` | `{"feed":0.5,"light":2.0,"heavy":0.5}` | Two phases with prescribed constant partition ratios |
+
+## Chemical thermodynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `reaction_free_energy` | `{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}` | Constant heat capacity and fixed standard states |
+| `transition_rate` | `{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}` | Single transition state with first-order decay |
+| `regular_solution` | `{"temperature":400.0,"fraction":0.5,"interaction":8000.0}` | Symmetric mean-field mixture with pure-component references |
+| `vapor_curve` | `{"temperature":400.0,"reference":300.0,"pressure":3500.0,"latent":40000.0}` | Constant vaporization enthalpy, ideal vapor and negligible liquid volume |
+| `redox_potential` | `{"temperature":400.0,"standard":0.4,"electrons":2.0,"log_quotient":1.0}` | Reversible cell, no polarization losses |
+
+## Reaction dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `reversible_dimer` | `{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}` | Well mixed, no higher aggregates |
+| `reaction_cascade` | `{"initial":1.0,"first":1.0,"second":0.75,"side":0.25,"time":1.0}` | First-order irreversible network |
+| `temperature_ramp` | `{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}` | Prescribed heating without reaction heat feedback |
+| `mixed_reactor` | `{"feed":2.0,"residence":1.0,"forward":1.0,"reverse":0.5,"time":1.0}` | Ideal mixing and equal inlet and outlet flow |
+| `photoisomerization` | `{"initial":1.0,"forward":1.0,"reverse":0.5,"thermal":0.5,"time":1.0}` | Uniform illumination, effective first-order rates |
+
+## Surface and electrochemical dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `competitive_adsorption` | `{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}` | Single layer, no lateral interactions |
+| `dissociative_uptake` | `{"uptake":1.0,"release":0.5,"time":1.0}` | Mean-field pair probabilities, rates per site |
+| `surface_turnover` | `{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}` | Constant feed, no product readsorption |
+| `film_transfer` | `{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}` | Lumped film with uniform concentration |
+| `electrode_step` | `{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}` | Fixed activities, symmetric transfer, no diffusion limitation |

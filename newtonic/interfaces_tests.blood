@@ -1,0 +1,52 @@
+namespace newtonic.interfaces
+
+test "competitive_adsorption agrees with equal-loss Langmuir relaxation and arrival selectivity" {
+    let r = competitive_adsorption(1.0, 2.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.second, 2.0 * r.first, 1e-7)
+    assert newtonic.testing.close(r.vacant, 0.25 + 0.75 * std.f64.exp(-4.0), 1e-7)
+}
+
+test "competitive_adsorption rejects invalid inputs" {
+    assert (try competitive_adsorption(1.0, 2.0, 1.0, 1.0, -1.0)).is_err()
+}
+
+test "dissociative_uptake agrees with the irreversible pair-vacancy law" {
+    let r = dissociative_uptake(1.0, 0.0, 1.0)?
+    assert newtonic.testing.close(r.coverage, 2.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.equilibrium, 1.0, 1e-7)
+}
+
+test "dissociative_uptake rejects invalid inputs" {
+    assert (try dissociative_uptake(1.0, 0.5, -1.0)).is_err()
+}
+
+test "surface_turnover agrees with integrated transient site occupancy" {
+    let r = surface_turnover(1.0, 0.5, 0.5, 1.0)?
+    assert newtonic.testing.close(r.coverage, 0.5 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.turnovers, 0.125 * (1.0 + std.f64.exp(-2.0)), 1e-7)
+}
+
+test "surface_turnover rejects invalid inputs" {
+    assert (try surface_turnover(1.0, 0.5, 0.5, -1.0)).is_err()
+}
+
+test "film_transfer agrees with the matched transport and reaction timescale solution" {
+    let r = film_transfer(2.0, 0.001, 0.001, 1.0, 1.0)?
+    assert newtonic.testing.close(r.film, 1.0 + std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.consumed, 0.001 * (1.5 - 0.5 * std.f64.exp(-2.0)), 1e-7)
+}
+
+test "film_transfer rejects invalid inputs" {
+    assert (try film_transfer(2.0, 0.001, 0.001, 1.0, -1.0)).is_err()
+}
+
+test "electrode_step agrees with the blocking electrode charging curve" {
+    let r = electrode_step(298.15, 0.05, 1.0, 0.5, 0.0, 1.0)?
+    assert newtonic.testing.close(r.overpotential, 0.05 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.faradaic_charge, 0.0, 1e-7)
+    assert newtonic.testing.close(r.stored_charge, 0.5 * r.overpotential, 1e-7)
+}
+
+test "electrode_step rejects invalid inputs" {
+    assert (try electrode_step(298.15, 0.05, 1.0, 0.5, 0.01, -1.0)).is_err()
+}

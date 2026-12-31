@@ -1,0 +1,169 @@
+/// Chemical equilibria in SI units.
+namespace newtonic.equilibria
+
+/// Weak acid charge balance with water ionization.
+@derive(Copy)
+pub struct AcidBalanceResult {
+    /// Negative decimal log of hydrogen concentration relative to 1 mol/L. (dimensionless)
+    pub ph: f64
+    /// Hydrogen ion concentration. (mol/m^3)
+    pub hydrogen: f64
+    /// Conjugate base concentration. (mol/m^3)
+    pub anion: f64
+    /// Hydroxide concentration. (mol/m^3)
+    pub hydroxide: f64
+}
+
+/// Solve electroneutrality for a monoprotic acid in pure water, including self-ionization.
+/// Inputs in order are total (mol/m^3), ka (mol/m^3), kw (mol^2/m^6).
+pub fn acid_balance(total: f64, ka: f64, kw: f64) -> AcidBalanceResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_positive("ka", ka)?
+    newtonic.require_positive("kw", kw)?
+    // h lies between neutral water and complete dissociation plus neutral water.
+    // Bisect log h to keep the bracket useful across many orders of magnitude.
+    let low = 0.5 * std.f64.ln(kw)
+    let high = std.f64.ln(std.f64.sqrt(kw) + total)
+    for _ in 0..64 {
+        let mid = 0.5 * (low + high)
+        let trial = std.f64.exp(mid)
+        if trial > kw / trial + total / (1.0 + trial / ka) { high = mid } else { low = mid }
+    }
+    let h = std.f64.exp(0.5 * (low + high))
+    AcidBalanceResult {
+        ph: newtonic.finite_result("ph", (std.f64.ln(1000.0) - std.f64.ln(h)) / std.f64.ln(10.0))?,
+        hydrogen: newtonic.finite_result("hydrogen", h)?,
+        anion: newtonic.finite_result("anion", total / (1.0 + h / ka))?,
+        hydroxide: newtonic.finite_result("hydroxide", kw / h)?,
+    }
+}
+
+/// Diprotic acid speciation at fixed pH.
+@derive(Copy)
+pub struct DiproticSpeciationResult {
+    /// Neutral acid. (mol/m^3)
+    pub neutral: f64
+    /// Monoanion. (mol/m^3)
+    pub single: f64
+    /// Dianion. (mol/m^3)
+    pub double_anion: f64
+}
+
+/// Partition a diprotic acid between neutral, singly charged and doubly charged species at imposed pH.
+/// Inputs in order are total (mol/m^3), ph (dimensionless), first (dimensionless), second (dimensionless).
+pub fn diprotic_speciation(total: f64, ph: f64, first: f64, second: f64) -> DiproticSpeciationResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_finite("ph", ph)?
+    newtonic.require_finite("first", first)?
+    newtonic.require_finite("second", second)?
+    // Normalize logarithmic weights before exponentiating.
+    let x = ph - first
+    let y = x + (ph - second)
+    let top = std.f64.max(0.0, std.f64.max(x, y))
+    let a = std.f64.pow(10.0, -top)
+    let b = std.f64.pow(10.0, x - top)
+    let c = std.f64.pow(10.0, y - top)
+    let sum = a + b + c
+    DiproticSpeciationResult {
+        neutral: newtonic.finite_result("neutral", total * a / sum)?,
+        single: newtonic.finite_result("single", total * b / sum)?,
+        double_anion: newtonic.finite_result("double_anion", total * c / sum)?,
+    }
+}
+
+/// Finite-pool association equilibrium.
+@derive(Copy)
+pub struct PairAssociationResult {
+    /// Bound pairs. (mol/m^3)
+    pub complexed: f64
+    /// Unbound A. (mol/m^3)
+    pub free_left: f64
+    /// Unbound B. (mol/m^3)
+    pub free_right: f64
+}
+
+/// Find the complex concentration for A plus B in reversible equilibrium with AB.
+/// Inputs in order are left (mol/m^3), right (mol/m^3), kd (mol/m^3).
+pub fn pair_association(left: f64, right: f64, kd: f64) -> PairAssociationResult fails { newtonic.Error } {
+    newtonic.require_positive("left", left)?
+    newtonic.require_positive("right", right)?
+    newtonic.require_positive("kd", kd)?
+    // Rationalized smaller quadratic root, scaled to avoid squaring concentrations.
+    let scale = std.f64.max(kd, std.f64.max(left, right))
+    let a = left / scale
+    let b = right / scale
+    let k = kd / scale
+    let gap = (left - right).abs()
+    let scaled_gap = gap / scale
+    let root = std.f64.hypot(scaled_gap, std.f64.sqrt(k) * std.f64.sqrt(2.0 * (a + b) + k))
+    let bound = std.f64.min(left, right) * (2.0 * std.f64.max(a, b) / (a + b + k + root))
+    // For tight binding, subtracting bound from the smaller pool loses all free solute.
+    let smaller = std.f64.min(left, right)
+    let free = if bound < 0.5 * smaller { smaller - bound } else {
+        kd * (2.0 * (smaller / scale) / (k + scaled_gap + root))
+    }
+    PairAssociationResult {
+        complexed: newtonic.finite_result("complexed", bound)?,
+        free_left: newtonic.finite_result("free_left", if left <= right { free } else { free + gap })?,
+        free_right: newtonic.finite_result("free_right", if right <= left { free } else { free + gap })?,
+    }
+}
+
+/// Common-ion precipitation equilibrium.
+@derive(Copy)
+pub struct SaltPrecipitationResult {
+    /// Remaining cation. (mol/m^3)
+    pub cation: f64
+    /// Remaining anion. (mol/m^3)
+    pub anion: f64
+    /// Precipitate per solution volume. (mol/m^3)
+    pub solid: f64
+}
+
+/// Resolve precipitation of a one-to-one salt from its dissolved ion totals.
+/// Inputs in order are cation (mol/m^3), anion (mol/m^3), product (mol^2/m^6).
+pub fn salt_precipitation(cation: f64, anion: f64, product: f64) -> SaltPrecipitationResult fails { newtonic.Error } {
+    newtonic.require_positive("cation", cation)?
+    newtonic.require_positive("anion", anion)?
+    newtonic.require_positive("product", product)?
+    let gap = (cation - anion).abs()
+    let root = std.f64.sqrt(product)
+    let residual = root * (root / (std.f64.hypot(0.5 * gap, root) + 0.5 * gap))
+    let solid = std.f64.max(0.0, std.f64.min(cation, anion) - residual)
+    // The limiting ion remains at the smaller root even if solid rounds to its total.
+    let remaining = std.f64.min(std.f64.min(cation, anion), residual)
+    SaltPrecipitationResult {
+        cation: newtonic.finite_result("cation", if cation <= anion { remaining } else { remaining + gap })?,
+        anion: newtonic.finite_result("anion", if anion <= cation { remaining } else { remaining + gap })?,
+        solid: newtonic.finite_result("solid", solid)?,
+    }
+}
+
+/// Isothermal two-component flash separation.
+@derive(Copy)
+pub struct BinaryFlashResult {
+    /// Molar fraction vaporized. (dimensionless)
+    pub vapor_fraction: f64
+    /// Light fraction in liquid. (dimensionless)
+    pub liquid_light: f64
+    /// Light fraction in vapor. (dimensionless)
+    pub vapor_light: f64
+}
+
+/// Solve the binary Rachford–Rice balance for a feed strictly inside the two-phase region.
+/// Inputs in order are feed (dimensionless), light (dimensionless), heavy (dimensionless).
+pub fn binary_flash(feed: f64, light: f64, heavy: f64) -> BinaryFlashResult fails { newtonic.Error } {
+    newtonic.require_positive("feed", feed)?
+    newtonic.require_positive("light", light)?
+    newtonic.require_positive("heavy", heavy)?
+    if light <= 1.0 { fail newtonic.Error.invalid("light", "must exceed one") }
+    if heavy >= 1.0 { fail newtonic.Error.invalid("heavy", "must be below one") }
+    let x = (1.0 - heavy) / (light - heavy)
+    let y = light * x
+    if feed <= x || feed >= y { fail newtonic.Error.invalid("feed", "must lie strictly between the liquid and vapor compositions") }
+    BinaryFlashResult {
+        vapor_fraction: newtonic.finite_result("vapor_fraction", (feed - x) / (y - x))?,
+        liquid_light: newtonic.finite_result("liquid_light", x)?,
+        vapor_light: newtonic.finite_result("vapor_light", y)?,
+    }
+}

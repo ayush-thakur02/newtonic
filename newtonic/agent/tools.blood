@@ -1328,6 +1328,369 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"diffusivity":0.5,"relaxation":1.0,"time":1.0}"#,
             run: { a => try run_brownian_spread(a) },
         },
+        Tool {
+            name: "acid_balance",
+            doc: "Solve electroneutrality for a monoprotic acid in pure water, including self-ionization.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ka", .Number, "mol/m^3", "Acid dissociation constant. Must be positive."),
+                param("kw", .Number, "mol^2/m^6", "Water ion product. Must be positive."),
+            ],
+            outputs: [
+                output("ph", .Number, "", "Negative decimal log of hydrogen concentration relative to 1 mol/L."),
+                output("hydrogen", .Number, "mol/m^3", "Hydrogen ion concentration."),
+                output("anion", .Number, "mol/m^3", "Conjugate base concentration."),
+                output("hydroxide", .Number, "mol/m^3", "Hydroxide concentration."),
+            ],
+            example: r#"{"total":1.0,"ka":0.01,"kw":1e-08}"#,
+            run: { a => try run_acid_balance(a) },
+        },
+        Tool {
+            name: "diprotic_speciation",
+            doc: "Partition a diprotic acid between neutral, singly charged and doubly charged species at imposed pH.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ph", .Number, "", "Imposed pH."),
+                param("first", .Number, "", "First pKa."),
+                param("second", .Number, "", "Second pKa."),
+            ],
+            outputs: [
+                output("neutral", .Number, "mol/m^3", "Neutral acid."),
+                output("single", .Number, "mol/m^3", "Monoanion."),
+                output("double_anion", .Number, "mol/m^3", "Dianion."),
+            ],
+            example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
+            run: { a => try run_diprotic_speciation(a) },
+        },
+        Tool {
+            name: "pair_association",
+            doc: "Find the complex concentration for A plus B in reversible equilibrium with AB.",
+            params: [
+                param("left", .Number, "mol/m^3", "Total A. Must be positive."),
+                param("right", .Number, "mol/m^3", "Total B. Must be positive."),
+                param("kd", .Number, "mol/m^3", "Dissociation constant. Must be positive."),
+            ],
+            outputs: [
+                output("complexed", .Number, "mol/m^3", "Bound pairs."),
+                output("free_left", .Number, "mol/m^3", "Unbound A."),
+                output("free_right", .Number, "mol/m^3", "Unbound B."),
+            ],
+            example: r#"{"left":2.0,"right":3.0,"kd":2.0}"#,
+            run: { a => try run_pair_association(a) },
+        },
+        Tool {
+            name: "salt_precipitation",
+            doc: "Resolve precipitation of a one-to-one salt from its dissolved ion totals.",
+            params: [
+                param("cation", .Number, "mol/m^3", "Initial cation. Must be positive."),
+                param("anion", .Number, "mol/m^3", "Initial anion. Must be positive."),
+                param("product", .Number, "mol^2/m^6", "Solubility product. Must be positive."),
+            ],
+            outputs: [
+                output("cation", .Number, "mol/m^3", "Remaining cation."),
+                output("anion", .Number, "mol/m^3", "Remaining anion."),
+                output("solid", .Number, "mol/m^3", "Precipitate per solution volume."),
+            ],
+            example: r#"{"cation":3.0,"anion":2.0,"product":2.0}"#,
+            run: { a => try run_salt_precipitation(a) },
+        },
+        Tool {
+            name: "binary_flash",
+            doc: "Solve the binary Rachford–Rice balance for a feed strictly inside the two-phase region.",
+            params: [
+                param("feed", .Number, "", "Feed mole fraction of the more volatile component. Must be positive."),
+                param("light", .Number, "", "Light vapor to liquid ratio above one. Must be positive."),
+                param("heavy", .Number, "", "Heavy vapor to liquid ratio below one. Must be positive."),
+            ],
+            outputs: [
+                output("vapor_fraction", .Number, "", "Molar fraction vaporized."),
+                output("liquid_light", .Number, "", "Light fraction in liquid."),
+                output("vapor_light", .Number, "", "Light fraction in vapor."),
+            ],
+            example: r#"{"feed":0.5,"light":2.0,"heavy":0.5}"#,
+            run: { a => try run_binary_flash(a) },
+        },
+        Tool {
+            name: "reaction_free_energy",
+            doc: "Integrate a constant reaction heat capacity and compute standard Gibbs energy and the natural logarithm of the equilibrium constant.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("reference", .Number, "K", "Reference temperature. Must be positive."),
+                param("enthalpy", .Number, "J/mol", "Reference reaction enthalpy."),
+                param("entropy", .Number, "J/(mol K)", "Reference reaction entropy."),
+                param("capacity", .Number, "J/(mol K)", "Change in heat capacity."),
+            ],
+            outputs: [
+                output("enthalpy", .Number, "J/mol", "Corrected enthalpy."),
+                output("entropy", .Number, "J/(mol K)", "Corrected entropy."),
+                output("gibbs", .Number, "J/mol", "Standard Gibbs energy."),
+                output("log_equilibrium", .Number, "", "Natural logarithm of the equilibrium constant."),
+            ],
+            example: r#"{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}"#,
+            run: { a => try run_reaction_free_energy(a) },
+        },
+        Tool {
+            name: "transition_rate",
+            doc: "Estimate a unimolecular rate and half-life from activation enthalpy and entropy using the Eyring equation.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("barrier", .Number, "J/mol", "Activation enthalpy."),
+                param("activation_entropy", .Number, "J/(mol K)", "Activation entropy."),
+                param("transmission", .Number, "", "Transmission coefficient up to one. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "1/s", "First order rate constant."),
+                output("half_life", .Number, "s", "Time for half the population to react."),
+            ],
+            example: r#"{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}"#,
+            run: { a => try run_transition_rate(a) },
+        },
+        Tool {
+            name: "regular_solution",
+            doc: "Evaluate binary mixing free energy and its composition curvature. Negative curvature indicates spinodal instability.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("fraction", .Number, "", "First component mole fraction below one. Must be positive."),
+                param("interaction", .Number, "J/mol", "Symmetric interaction energy."),
+            ],
+            outputs: [
+                output("mixing", .Number, "J/mol", "Gibbs energy of mixing."),
+                output("curvature", .Number, "J/mol", "Second composition derivative."),
+                output("activity", .Number, "", "First component activity."),
+            ],
+            example: r#"{"temperature":400.0,"fraction":0.5,"interaction":8000.0}"#,
+            run: { a => try run_regular_solution(a) },
+        },
+        Tool {
+            name: "vapor_curve",
+            doc: "Integrate the Clausius–Clapeyron equation and evaluate the local vapor pressure slope.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("reference", .Number, "K", "Reference temperature. Must be positive."),
+                param("pressure", .Number, "Pa", "Reference saturation pressure. Must be positive."),
+                param("latent", .Number, "J/mol", "Molar vaporization enthalpy. Must be positive."),
+            ],
+            outputs: [
+                output("pressure", .Number, "Pa", "Saturation pressure."),
+                output("slope", .Number, "Pa/K", "Temperature derivative."),
+            ],
+            example: r#"{"temperature":400.0,"reference":300.0,"pressure":3500.0,"latent":40000.0}"#,
+            run: { a => try run_vapor_curve(a) },
+        },
+        Tool {
+            name: "redox_potential",
+            doc: "Compute a reversible cell potential and Gibbs change from the natural log of the reaction quotient.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("standard", .Number, "V", "Standard cell potential."),
+                param("electrons", .Number, "", "Whole electrons transferred per reaction. Must be positive."),
+                param("log_quotient", .Number, "", "Natural log of dimensionless activity quotient."),
+            ],
+            outputs: [
+                output("potential", .Number, "V", "Reversible potential."),
+                output("gibbs", .Number, "J/mol", "Reaction Gibbs energy."),
+                output("log_equilibrium", .Number, "", "Natural logarithm of the equilibrium constant."),
+            ],
+            example: r#"{"temperature":400.0,"standard":0.4,"electrons":2.0,"log_quotient":1.0}"#,
+            run: { a => try run_redox_potential(a) },
+        },
+        Tool {
+            name: "reversible_dimer",
+            doc: "Integrate two monomers forming one dimer with first-order dissociation from an initially monomeric solution.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("association", .Number, "m^3/(mol s)", "Dimer formation rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("monomer", .Number, "mol/m^3", "Unpaired monomer."),
+                output("dimer", .Number, "mol/m^3", "Dimer concentration."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}"#,
+            run: { a => try run_reversible_dimer(a) },
+        },
+        Tool {
+            name: "reaction_cascade",
+            doc: "Follow A to B to C with an independent loss channel from B to D.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("first", .Number, "1/s", "Rate from A to B. Must be positive."),
+                param("second", .Number, "1/s", "Rate from B to C. Must be positive."),
+                param("side", .Number, "1/s", "Rate from B to D. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("reactant", .Number, "mol/m^3", "Remaining A."),
+                output("intermediate", .Number, "mol/m^3", "Intermediate B."),
+                output("product", .Number, "mol/m^3", "Final C."),
+                output("byproduct", .Number, "mol/m^3", "Final D."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"first":1.0,"second":0.75,"side":0.25,"time":1.0}"#,
+            run: { a => try run_reaction_cascade(a) },
+        },
+        Tool {
+            name: "temperature_ramp",
+            doc: "Integrate first-order decay under a linear heating ramp using an Arrhenius rate relative to the starting temperature.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("temperature", .Number, "K", "Initial temperature. Must be positive."),
+                param("ramp", .Number, "K/s", "Heating rate. Must be nonnegative."),
+                param("activation", .Number, "J/mol", "Activation energy. Must be nonnegative."),
+                param("rate", .Number, "1/s", "Initial rate constant. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Remaining reactant."),
+                output("temperature", .Number, "K", "Final temperature."),
+                output("converted", .Number, "mol/m^3", "Converted material."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"temperature":300.0,"ramp":10.0,"activation":40000.0,"rate":0.5,"time":1.0}"#,
+            run: { a => try run_temperature_ramp(a) },
+        },
+        Tool {
+            name: "mixed_reactor",
+            doc: "Simulate an initially solvent-filled constant-volume vessel with feed A and reversible conversion to B.",
+            params: [
+                param("feed", .Number, "mol/m^3", "Inlet A concentration. Must be positive."),
+                param("residence", .Number, "s", "Mean residence time. Must be positive."),
+                param("forward", .Number, "1/s", "Forward rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("reactant", .Number, "mol/m^3", "Outlet A."),
+                output("product", .Number, "mol/m^3", "Outlet B."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"feed":2.0,"residence":1.0,"forward":1.0,"reverse":0.5,"time":1.0}"#,
+            run: { a => try run_mixed_reactor(a) },
+        },
+        Tool {
+            name: "photoisomerization",
+            doc: "Switch between two isomers under constant illumination with competing thermal return.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("forward", .Number, "1/s", "Forward rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("thermal", .Number, "1/s", "Dark return rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("original", .Number, "mol/m^3", "Initial isomer remaining."),
+                output("switched", .Number, "mol/m^3", "Second isomer."),
+                output("stationary", .Number, "mol/m^3", "Long-time second isomer."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"forward":1.0,"reverse":0.5,"thermal":0.5,"time":1.0}"#,
+            run: { a => try run_photoisomerization(a) },
+        },
+        Tool {
+            name: "competitive_adsorption",
+            doc: "Fill a clean surface from two fixed reservoirs whose adsorbates compete for identical sites.",
+            params: [
+                param("first", .Number, "1/s", "Arrival rate of A. Must be positive."),
+                param("second", .Number, "1/s", "Arrival rate of B. Must be positive."),
+                param("loss_a", .Number, "1/s", "Desorption rate of A. Must be nonnegative."),
+                param("loss_b", .Number, "1/s", "Desorption rate of B. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "", "Fraction occupied by A."),
+                output("second", .Number, "", "Fraction occupied by B."),
+                output("vacant", .Number, "", "Fraction of free sites."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}"#,
+            run: { a => try run_competitive_adsorption(a) },
+        },
+        Tool {
+            name: "dissociative_uptake",
+            doc: "Evolve atomic coverage when each incoming molecule occupies two vacant sites and neighboring atoms recombine.",
+            params: [
+                param("uptake", .Number, "1/s", "Arrival rate per vacant site. Must be positive."),
+                param("release", .Number, "1/s", "Desorption rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Occupied site fraction."),
+                output("equilibrium", .Number, "", "Asymptotic occupied fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"uptake":1.0,"release":0.5,"time":1.0}"#,
+            run: { a => try run_dissociative_uptake(a) },
+        },
+        Tool {
+            name: "surface_turnover",
+            doc: "Track adsorption, reversible release and irreversible conversion of a surface intermediate to desorbed product.",
+            params: [
+                param("uptake", .Number, "1/s", "Arrival rate per vacant site. Must be positive."),
+                param("release", .Number, "1/s", "Desorption rate. Must be nonnegative."),
+                param("reaction", .Number, "1/s", "Conversion rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Surface intermediate fraction."),
+                output("turnovers", .Number, "", "Cumulative products per site."),
+                output("rate", .Number, "1/s", "Instantaneous turnover frequency."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}"#,
+            run: { a => try run_surface_turnover(a) },
+        },
+        Tool {
+            name: "film_transfer",
+            doc: "Follow the mean concentration of a mixed surface film fed by an external reservoir and depleted by a first-order sink.",
+            params: [
+                param("bulk", .Number, "mol/m^3", "Fixed bulk concentration. Must be positive."),
+                param("transfer", .Number, "m/s", "Mass transfer coefficient. Must be positive."),
+                param("thickness", .Number, "m", "Film thickness. Must be positive."),
+                param("reaction", .Number, "1/s", "Film consumption rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("film", .Number, "mol/m^3", "Mean film concentration."),
+                output("flux", .Number, "mol/(m^2 s)", "Inward molar flux."),
+                output("consumed", .Number, "mol/m^2", "Cumulative consumption per area."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}"#,
+            run: { a => try run_film_transfer(a) },
+        },
+        Tool {
+            name: "electrode_step",
+            doc: "Resolve a potential step across a series resistance and a capacitive electrode with symmetric one-electron charge transfer.",
+            params: [
+                param("temperature", .Number, "K", "Electrode temperature. Must be positive."),
+                param("voltage", .Number, "V", "Applied step relative to equilibrium."),
+                param("resistance", .Number, "ohm m^2", "Area-specific resistance. Must be positive."),
+                param("capacitance", .Number, "F/m^2", "Double-layer capacitance per area. Must be positive."),
+                param("exchange", .Number, "A/m^2", "Exchange current density. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("overpotential", .Number, "V", "Interfacial overpotential."),
+                output("current", .Number, "A/m^2", "Total current density."),
+                output("faradaic_charge", .Number, "C/m^2", "Integrated reaction charge."),
+                output("stored_charge", .Number, "C/m^2", "Double-layer charge."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}"#,
+            run: { a => try run_electrode_step(a) },
+        },
     ]
 }
 
@@ -2401,5 +2764,288 @@ priv fn run_brownian_spread(a: Args) -> std.json.Value fails { newtonic.Error } 
     simulation_record(result.steps, [
         ("variance", result.variance),
         ("covariance", result.covariance),
+    ])
+}
+
+priv fn run_acid_balance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.acid_balance(
+        a.number("total")?,
+        a.number("ka")?,
+        a.number("kw")?,
+    )?
+    record([
+        ("ph", result.ph),
+        ("hydrogen", result.hydrogen),
+        ("anion", result.anion),
+        ("hydroxide", result.hydroxide),
+    ])
+}
+
+priv fn run_diprotic_speciation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.diprotic_speciation(
+        a.number("total")?,
+        a.number("ph")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("neutral", result.neutral),
+        ("single", result.single),
+        ("double_anion", result.double_anion),
+    ])
+}
+
+priv fn run_pair_association(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.pair_association(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("kd")?,
+    )?
+    record([
+        ("complexed", result.complexed),
+        ("free_left", result.free_left),
+        ("free_right", result.free_right),
+    ])
+}
+
+priv fn run_salt_precipitation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.salt_precipitation(
+        a.number("cation")?,
+        a.number("anion")?,
+        a.number("product")?,
+    )?
+    record([
+        ("cation", result.cation),
+        ("anion", result.anion),
+        ("solid", result.solid),
+    ])
+}
+
+priv fn run_binary_flash(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.binary_flash(
+        a.number("feed")?,
+        a.number("light")?,
+        a.number("heavy")?,
+    )?
+    record([
+        ("vapor_fraction", result.vapor_fraction),
+        ("liquid_light", result.liquid_light),
+        ("vapor_light", result.vapor_light),
+    ])
+}
+
+priv fn run_reaction_free_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.reaction_free_energy(
+        a.number("temperature")?,
+        a.number("reference")?,
+        a.number("enthalpy")?,
+        a.number("entropy")?,
+        a.number("capacity")?,
+    )?
+    record([
+        ("enthalpy", result.enthalpy),
+        ("entropy", result.entropy),
+        ("gibbs", result.gibbs),
+        ("log_equilibrium", result.log_equilibrium),
+    ])
+}
+
+priv fn run_transition_rate(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.transition_rate(
+        a.number("temperature")?,
+        a.number("barrier")?,
+        a.number("activation_entropy")?,
+        a.number("transmission")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("half_life", result.half_life),
+    ])
+}
+
+priv fn run_regular_solution(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.regular_solution(
+        a.number("temperature")?,
+        a.number("fraction")?,
+        a.number("interaction")?,
+    )?
+    record([
+        ("mixing", result.mixing),
+        ("curvature", result.curvature),
+        ("activity", result.activity),
+    ])
+}
+
+priv fn run_vapor_curve(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.vapor_curve(
+        a.number("temperature")?,
+        a.number("reference")?,
+        a.number("pressure")?,
+        a.number("latent")?,
+    )?
+    record([
+        ("pressure", result.pressure),
+        ("slope", result.slope),
+    ])
+}
+
+priv fn run_redox_potential(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.redox_potential(
+        a.number("temperature")?,
+        a.number("standard")?,
+        a.number("electrons")?,
+        a.number("log_quotient")?,
+    )?
+    record([
+        ("potential", result.potential),
+        ("gibbs", result.gibbs),
+        ("log_equilibrium", result.log_equilibrium),
+    ])
+}
+
+priv fn run_reversible_dimer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.reversible_dimer(
+        a.number("initial")?,
+        a.number("association")?,
+        a.number("reverse")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("monomer", result.monomer),
+        ("dimer", result.dimer),
+    ])
+}
+
+priv fn run_reaction_cascade(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.reaction_cascade(
+        a.number("initial")?,
+        a.number("first")?,
+        a.number("second")?,
+        a.number("side")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("reactant", result.reactant),
+        ("intermediate", result.intermediate),
+        ("product", result.product),
+        ("byproduct", result.byproduct),
+    ])
+}
+
+priv fn run_temperature_ramp(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.temperature_ramp(
+        a.number("initial")?,
+        a.number("temperature")?,
+        a.number("ramp")?,
+        a.number("activation")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("temperature", result.temperature),
+        ("converted", result.converted),
+    ])
+}
+
+priv fn run_mixed_reactor(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.mixed_reactor(
+        a.number("feed")?,
+        a.number("residence")?,
+        a.number("forward")?,
+        a.number("reverse")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("reactant", result.reactant),
+        ("product", result.product),
+    ])
+}
+
+priv fn run_photoisomerization(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.photoisomerization(
+        a.number("initial")?,
+        a.number("forward")?,
+        a.number("reverse")?,
+        a.number("thermal")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("original", result.original),
+        ("switched", result.switched),
+        ("stationary", result.stationary),
+    ])
+}
+
+priv fn run_competitive_adsorption(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.competitive_adsorption(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("loss_a")?,
+        a.number("loss_b")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("vacant", result.vacant),
+    ])
+}
+
+priv fn run_dissociative_uptake(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.dissociative_uptake(
+        a.number("uptake")?,
+        a.number("release")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("coverage", result.coverage),
+        ("equilibrium", result.equilibrium),
+    ])
+}
+
+priv fn run_surface_turnover(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.surface_turnover(
+        a.number("uptake")?,
+        a.number("release")?,
+        a.number("reaction")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("coverage", result.coverage),
+        ("turnovers", result.turnovers),
+        ("rate", result.rate),
+    ])
+}
+
+priv fn run_film_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.film_transfer(
+        a.number("bulk")?,
+        a.number("transfer")?,
+        a.number("thickness")?,
+        a.number("reaction")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("film", result.film),
+        ("flux", result.flux),
+        ("consumed", result.consumed),
+    ])
+}
+
+priv fn run_electrode_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.electrode_step(
+        a.number("temperature")?,
+        a.number("voltage")?,
+        a.number("resistance")?,
+        a.number("capacitance")?,
+        a.number("exchange")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("overpotential", result.overpotential),
+        ("current", result.current),
+        ("faradaic_charge", result.faradaic_charge),
+        ("stored_charge", result.stored_charge),
     ])
 }

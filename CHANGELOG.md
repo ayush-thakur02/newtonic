@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.interfaces` adds Blood functions and agent tools for surface and electrochemical dynamics.
+
+- `newtonic.reaction_dynamics` adds Blood functions and agent tools for reaction dynamics.
+
+- `newtonic.thermochemistry` adds Blood functions and agent tools for chemical thermodynamics.
+
+- `newtonic.equilibria` adds Blood functions and agent tools for chemical equilibria.
+
 - The 20 new time-domain tools report adaptive step counts and share the plan work limit.
   Added example plans for a Rabi cycle and a restarted thermal simulation.
 
