@@ -59,8 +59,11 @@ priv fn Grid.on_edge(g: Grid, i: u64, j: u64) -> bool {
 
 priv fn Grid.check(g: Grid) fails { newtonic.Error } {
     if g.nx < 3 || g.ny == 0 || g.ny == 2 { fail newtonic.Error.invalid("grid", "needs at least 3 points each way, or ny = 1") }
-    let n = g.nx * g.ny
-    if g.u.len() != n || g.velocity.len() != n { fail newtonic.Error.invalid("grid", "needs nx * ny displacements and velocities") }
+    // The dimensions are public. Check the row count without multiplying untrusted sizes.
+    let n = g.u.len()
+    if n % g.nx != 0 || n / g.nx != g.ny || g.velocity.len() != n {
+        fail newtonic.Error.invalid("grid", "needs nx * ny displacements and velocities")
+    }
     newtonic.require_positive("dx", g.dx)?
     if g.ny > 1 { newtonic.require_positive("dy", g.dy)? }
     newtonic.require_positive("speed", g.speed)?
@@ -104,6 +107,7 @@ priv fn Grid.rate(g: Grid) -> f64 {
 /// `time` is a whole number of `dx / speed`, those steps are free of discretisation error.
 pub fn Grid.steps_for(g: Grid, time: f64) -> u64 fails { newtonic.Error } {
     newtonic.require_positive("time", time)?
+    g.check()?
     let steps = std.f64.ceil(time * g.rate() * (1.0 - SLACK))
     if !(steps < 1e15) { fail newtonic.Error.invalid("time", "needs too many steps") }
     std.num.max<u64>(steps.to_u64(), 1)

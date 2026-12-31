@@ -110,3 +110,15 @@ test "unstable steps and malformed grids are refused" {
     assert (try Grid.string([0.0, 0.0, 0.0], 0.0, 1.0)).is_err()
     assert (try Grid.membrane(Vec.filled<f64>(10, 0.0), 3, 1.0, 1.0, 1.0)).is_err()
 }
+
+test "step planning and integration both reject edited grid dimensions without overflowing" {
+    let g = Grid.string([0.0, 1.0, 0.0], 2.0, 1.0)?
+    g.nx = std.u64.MAX
+    g.ny = 3
+    assert (try g.steps_for(1.0)).is_err()
+    assert (try g.run(0.1, 1)).is_err()
+    g.nx = 3
+    g.ny = 1
+    g.speed = 0.0
+    assert (try g.steps_for(1.0)).is_err()
+}
