@@ -105,11 +105,24 @@ pub fn planck_radiance(wavelength: f64, temperature: f64) -> f64 fails { newtoni
     newtonic.require_positive("wavelength", wavelength)?
     newtonic.require_positive("temperature", temperature)?
     let c = newtonic.constants.C
-    let x = newtonic.constants.H * c / (wavelength * newtonic.constants.K_B * temperature)
-    // Past this the exponential overflows, and the radiance is below the smallest f64 anyway.
-    if x > 700.0 { return 0.0 }
-    let l2 = wavelength * wavelength
-    2.0 * newtonic.constants.H * c * c / (l2 * l2 * wavelength) / std.f64.expm1(x)
+    let x = (newtonic.constants.H * c / newtonic.constants.K_B) / (wavelength * temperature)
+    let numerator = 2.0 * newtonic.constants.H * c * c
+    if x >= 1e-16 && x <= 700.0 && wavelength >= 1e-55 && wavelength <= 1e55 {
+        let l2 = wavelength * wavelength
+        let radiance = numerator / (l2 * l2 * wavelength) / std.f64.expm1(x)
+        return newtonic.finite_result("radiance", radiance)?
+    }
+    // The wavelength factor can rescue an underflowing Wien tail. For x > 700,
+    // log(expm1(x)) rounds to x. Below 1e-16 use the Rayleigh-Jeans limit
+    // (relative correction x/2), which also handles an underflowed x.
+    let log_wave = std.f64.ln(wavelength)
+    let log_radiance = if x < 1e-16 {
+        std.f64.ln(2.0 * c * newtonic.constants.K_B) + std.f64.ln(temperature) - 4.0 * log_wave
+    } else {
+        let log_denominator = if x > 700.0 { x } else { std.f64.ln(std.f64.expm1(x)) }
+        std.f64.ln(numerator) - 5.0 * log_wave - log_denominator
+    }
+    newtonic.finite_result("radiance", std.f64.exp(log_radiance))?
 }
 
 /// Characteristic molecular speeds, m/s.
