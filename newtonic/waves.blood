@@ -100,7 +100,7 @@ priv fn Grid.rate(g: Grid) -> f64 {
     if g.ny == 1 { return g.speed / g.dx }
     let x = g.speed / g.dx
     let y = g.speed / g.dy
-    std.f64.sqrt(x * x + y * y)
+    std.f64.hypot(x, y)
 }
 
 /// Fewest equal steps that cover `time` stably. At least 1. For a string released from rest, when

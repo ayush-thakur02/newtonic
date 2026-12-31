@@ -122,3 +122,12 @@ test "step planning and integration both reject edited grid dimensions without o
     g.speed = 0.0
     assert (try g.steps_for(1.0)).is_err()
 }
+
+test "membrane stability depends on distance travelled even at extreme speeds" {
+    // On unit cells a wave travelling two metres needs ceil(2 sqrt(2)) = 3 steps.
+    let fast = Grid.membrane(Vec.filled<f64>(9, 0.0), 3, 2.0, 2.0, 1e200)?
+    let slow = Grid.membrane(Vec.filled<f64>(9, 0.0), 3, 2.0, 2.0, 1e-200)?
+    assert fast.steps_for(2e-200)? == 3
+    assert slow.steps_for(2e200)? == 3
+    assert (try slow.run(1e200, 1)).is_err()
+}
