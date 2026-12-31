@@ -1494,6 +1494,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":400.0,"standard":0.4,"electrons":2.0,"log_quotient":1.0}"#,
             run: { a => try run_redox_potential(a) },
         },
+        Tool {
+            name: "reversible_dimer",
+            doc: "Integrate two monomers forming one dimer with first-order dissociation from an initially monomeric solution.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("association", .Number, "m^3/(mol s)", "Dimer formation rate constant. Must be positive."),
+                param("reverse", .Number, "1/s", "Reverse rate constant. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("monomer", .Number, "mol/m^3", "Unpaired monomer."),
+                output("dimer", .Number, "mol/m^3", "Dimer concentration."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}"#,
+            run: { a => try run_reversible_dimer(a) },
+        },
     ]
 }
 
@@ -2703,5 +2721,18 @@ priv fn run_redox_potential(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("potential", result.potential),
         ("gibbs", result.gibbs),
         ("log_equilibrium", result.log_equilibrium),
+    ])
+}
+
+priv fn run_reversible_dimer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.reversible_dimer(
+        a.number("initial")?,
+        a.number("association")?,
+        a.number("reverse")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("monomer", result.monomer),
+        ("dimer", result.dimer),
     ])
 }

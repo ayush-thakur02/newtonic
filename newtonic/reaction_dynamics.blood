@@ -1,0 +1,33 @@
+/// Reaction dynamics in SI units.
+namespace newtonic.reaction_dynamics
+
+/// Reversible dimer formation.
+@derive(Copy)
+pub struct ReversibleDimerResult {
+    /// Unpaired monomer. (mol/m^3)
+    pub monomer: f64
+    /// Dimer concentration. (mol/m^3)
+    pub dimer: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate two monomers forming one dimer with first-order dissociation from an initially monomeric solution.
+/// Inputs in order are initial (mol/m^3), association (m^3/(mol s)), reverse (1/s), time (s).
+pub fn reversible_dimer(initial: f64, association: f64, reverse: f64, time: f64) -> ReversibleDimerResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("association", association)?
+    newtonic.require_nonnegative("reverse", reverse)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -2.0 * (association * y[0] * y[0] - reverse * y[1])
+        d[1] = association * y[0] * y[0] - reverse * y[1]
+    }?
+    ReversibleDimerResult {
+        monomer: newtonic.finite_result("monomer", state[0])?,
+        dimer: newtonic.finite_result("dimer", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

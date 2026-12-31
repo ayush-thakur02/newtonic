@@ -213,3 +213,9 @@ limits and shorten the time interval before retrying.
 | `regular_solution` | `{"temperature":400.0,"fraction":0.5,"interaction":8000.0}` | Symmetric mean-field mixture with pure-component references |
 | `vapor_curve` | `{"temperature":400.0,"reference":300.0,"pressure":3500.0,"latent":40000.0}` | Constant vaporization enthalpy, ideal vapor and negligible liquid volume |
 | `redox_potential` | `{"temperature":400.0,"standard":0.4,"electrons":2.0,"log_quotient":1.0}` | Reversible cell, no polarization losses |
+
+## Reaction dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `reversible_dimer` | `{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}` | Well mixed, no higher aggregates |
