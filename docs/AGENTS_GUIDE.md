@@ -113,3 +113,9 @@ access without JSON, call the physics modules directly.
 | `sound_doppler` | `{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}` | Collinear subsonic motion, stationary medium |
 | `helmholtz_resonator` | `{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}` | Compact cavity, single neck, negligible damping |
 | `spherical_sound` | `{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}` | Far field, no absorption or reflections |
+
+## Photon physics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `photon_beam` | `{"wavelength":5e-07,"power":0.01}` | Monochromatic light in vacuum |

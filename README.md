@@ -5,11 +5,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-48_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-49_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 48 tools](#the-48-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 49 tools](#the-49-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -21,7 +21,7 @@ relativity, gas flow and more.
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 48 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 49 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -114,7 +114,7 @@ sequenceDiagram
 Try one with `dist/newtonic plan examples/plans/orbit_period.json`. The
 [agent guide](docs/AGENTS_GUIDE.md) covers errors, limits, exit codes and plans.
 
-## The 48 tools
+## The 49 tools
 
 | Area | Tools |
 | --- | --- |
@@ -130,6 +130,7 @@ Try one with `dist/newtonic plan examples/plans/orbit_period.json`. The
 | Linear circuits | `rc_step` `rl_step` `series_resonance` `series_impedance` `loaded_divider` |
 | Linear elasticity | `axial_bar` `cantilever_tip` `column_buckling` `shaft_twist` `elastic_speeds` |
 | Acoustics | `plane_sound` `sound_interface` `sound_doppler` `helmholtz_resonator` `spherical_sound` |
+| Photon physics | `photon_beam` |
 
 ## As a library
 

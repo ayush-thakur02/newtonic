@@ -1,0 +1,30 @@
+/// Photon physics in SI units.
+namespace newtonic.photonics
+
+/// photon energy, momentum and flux.
+@derive(Copy)
+pub struct PhotonBeamResult {
+    /// Optical frequency. (Hz)
+    pub frequency: f64
+    /// Energy per photon. (J)
+    pub energy: f64
+    /// Momentum magnitude. (kg m/s)
+    pub momentum: f64
+    /// Mean photons per second. (1/s)
+    pub rate: f64
+}
+
+/// Convert wavelength and monochromatic optical power to photon properties and mean arrival rate.
+/// Inputs in order are wavelength (m), power (W).
+pub fn photon_beam(wavelength: f64, power: f64) -> PhotonBeamResult fails { newtonic.Error } {
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_nonnegative("power", power)?
+    let frequency = newtonic.constants.C / wavelength
+    let energy = newtonic.constants.H * frequency
+    PhotonBeamResult {
+        frequency: newtonic.finite_result("frequency", frequency)?,
+        energy: newtonic.finite_result("energy", energy)?,
+        momentum: newtonic.finite_result("momentum", newtonic.constants.H / wavelength)?,
+        rate: newtonic.finite_result("rate", power / energy)?,
+    }
+}

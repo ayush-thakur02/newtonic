@@ -1,0 +1,11 @@
+namespace newtonic.photonics
+
+test "photon_beam agrees with one electronvolt photons and the massless energy relation" {
+    let r = photon_beam(1.2398419843320026e-6, newtonic.constants.EV)?
+    assert newtonic.testing.close(r.rate, 1.0, 1e-12)
+    assert newtonic.testing.close(r.energy, r.momentum * newtonic.constants.C, 1e-12)
+}
+
+test "photon_beam rejects invalid inputs" {
+    assert (try photon_beam(0.0, 1.0)).is_err()
+}

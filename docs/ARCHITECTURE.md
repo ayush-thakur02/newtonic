@@ -26,6 +26,7 @@ math (Blood)           f64 vectors, matrices, quaternions
 | `newtonic/circuits.blood` | Linear circuits |
 | `newtonic/elasticity.blood` | Linear elasticity |
 | `newtonic/acoustics.blood` | Acoustics |
+| `newtonic/photonics.blood` | Photon physics |
 | `newtonic/fluids.blood` | Gas dynamics and pipe flow |
 | `newtonic/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 

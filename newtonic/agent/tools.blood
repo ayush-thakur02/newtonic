@@ -852,6 +852,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}"#,
             run: { a => try run_spherical_sound(a) },
         },
+        Tool {
+            name: "photon_beam",
+            doc: "Convert wavelength and monochromatic optical power to photon properties and mean arrival rate.",
+            params: [
+                param("wavelength", .Number, "m", "Vacuum wavelength. Must be positive."),
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Optical frequency."),
+                output("energy", .Number, "J", "Energy per photon."),
+                output("momentum", .Number, "kg m/s", "Momentum magnitude."),
+                output("rate", .Number, "1/s", "Mean photons per second."),
+            ],
+            example: r#"{"wavelength":5e-07,"power":0.01}"#,
+            run: { a => try run_photon_beam(a) },
+        },
     ]
 }
 
@@ -1557,5 +1573,18 @@ priv fn run_spherical_sound(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("intensity", result.intensity),
         ("pressure", result.pressure),
+    ])
+}
+
+priv fn run_photon_beam(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.photon_beam(
+        a.number("wavelength")?,
+        a.number("power")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("energy", result.energy),
+        ("momentum", result.momentum),
+        ("rate", result.rate),
     ])
 }
