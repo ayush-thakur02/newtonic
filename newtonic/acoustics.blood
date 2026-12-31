@@ -115,3 +115,27 @@ pub fn helmholtz_resonator(speed: f64, area: f64, volume: f64, length: f64) -> H
         wavelength: newtonic.finite_result("wavelength", wavelength)?,
     }
 }
+
+/// free-field spherical spreading.
+@derive(Copy)
+pub struct SphericalSoundResult {
+    /// Mean outward flux. (W/m^2)
+    pub intensity: f64
+    /// Far-field RMS pressure. (Pa)
+    pub pressure: f64
+}
+
+/// Predict mean intensity and far-field RMS pressure from the total acoustic power of an isotropic source.
+/// Inputs in order are density (kg/m^3), speed (m/s), power (W), radius (m).
+pub fn spherical_sound(density: f64, speed: f64, power: f64, radius: f64) -> SphericalSoundResult fails { newtonic.Error } {
+    newtonic.require_positive("density", density)?
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_positive("radius", radius)?
+    let amplitude = std.f64.sqrt(power) / (2.0 * std.f64.sqrt(std.f64.PI)) / radius
+    let intensity = amplitude * amplitude
+    SphericalSoundResult {
+        intensity: newtonic.finite_result("intensity", intensity)?,
+        pressure: newtonic.finite_result("pressure", std.f64.sqrt(density) * std.f64.sqrt(speed) * amplitude)?,
+    }
+}

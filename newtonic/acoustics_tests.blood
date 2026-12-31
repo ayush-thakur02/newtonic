@@ -45,3 +45,15 @@ test "helmholtz_resonator agrees with the mass and spring limit and inverse squa
 test "helmholtz_resonator rejects invalid inputs" {
     assert (try helmholtz_resonator(343.0, 0.001, 0.0, 0.1)).is_err()
 }
+
+test "spherical_sound agrees with integrated source power and halved pressure at twice the radius" {
+    let a = spherical_sound(1.2, 343.0, 3.0, 2.0)?
+    let b = spherical_sound(1.2, 343.0, 3.0, 4.0)?
+    assert newtonic.testing.close(a.intensity * 16.0 * std.f64.PI, 3.0, 1e-12)
+    assert newtonic.testing.close(a.pressure, 2.0 * b.pressure, 1e-12)
+    assert spherical_sound(1.0, 1.0, 0.0, 1.0)?.pressure == 0.0
+}
+
+test "spherical_sound rejects invalid inputs" {
+    assert (try spherical_sound(1.0, 343.0, 1.0, 0.0)).is_err()
+}

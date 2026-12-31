@@ -112,3 +112,4 @@ access without JSON, call the physics modules directly.
 | `sound_interface` | `{"incident":412.0,"other":1480000.0}` | Normal incidence, real impedances, no mode conversion |
 | `sound_doppler` | `{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}` | Collinear subsonic motion, stationary medium |
 | `helmholtz_resonator` | `{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}` | Compact cavity, single neck, negligible damping |
+| `spherical_sound` | `{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}` | Far field, no absorption or reflections |

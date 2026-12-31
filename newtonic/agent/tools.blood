@@ -836,6 +836,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}"#,
             run: { a => try run_helmholtz_resonator(a) },
         },
+        Tool {
+            name: "spherical_sound",
+            doc: "Predict mean intensity and far-field RMS pressure from the total acoustic power of an isotropic source.",
+            params: [
+                param("density", .Number, "kg/m^3", "Ambient density. Must be positive."),
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("power", .Number, "W", "Radiated acoustic power. Must be nonnegative."),
+                param("radius", .Number, "m", "Distance from the source. Must be positive."),
+            ],
+            outputs: [
+                output("intensity", .Number, "W/m^2", "Mean outward flux."),
+                output("pressure", .Number, "Pa", "Far-field RMS pressure."),
+            ],
+            example: r#"{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}"#,
+            run: { a => try run_spherical_sound(a) },
+        },
     ]
 }
 
@@ -1528,5 +1544,18 @@ priv fn run_helmholtz_resonator(a: Args) -> std.json.Value fails { newtonic.Erro
     record([
         ("frequency", result.frequency),
         ("wavelength", result.wavelength),
+    ])
+}
+
+priv fn run_spherical_sound(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.spherical_sound(
+        a.number("density")?,
+        a.number("speed")?,
+        a.number("power")?,
+        a.number("radius")?,
+    )?
+    record([
+        ("intensity", result.intensity),
+        ("pressure", result.pressure),
     ])
 }
