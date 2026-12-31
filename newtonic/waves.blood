@@ -83,20 +83,26 @@ priv fn squared_rate(speed: f64, spacing: f64) -> f64 {
     rate * rate
 }
 
+/// Difference the two slopes so a large common offset cancels before any doubling.
+priv fn curvature(left: f64, centre: f64, right: f64) -> f64 {
+    (right - centre) - (centre - left)
+}
+
 /// `c^2` times the five-point Laplacian (three-point for a string); zero on the edges.
 priv fn Grid.acceleration(g: Grid, mut acc: Vec<f64>) {
     let nx = g.nx
     let kx = squared_rate(g.speed, g.dx)
     if g.ny == 1 {
-        for i in 1..nx - 1 { acc[i] = kx * (g.u[i - 1] - 2.0 * g.u[i] + g.u[i + 1]) }
+        for i in 1..nx - 1 { acc[i] = kx * curvature(g.u[i - 1], g.u[i], g.u[i + 1]) }
         return
     }
     let ky = squared_rate(g.speed, g.dy)
     for j in 1..g.ny - 1 {
         for i in 1..nx - 1 {
             let k = j * nx + i
-            let twice = 2.0 * g.u[k]
-            acc[k] = kx * (g.u[k - 1] - twice + g.u[k + 1]) + ky * (g.u[k - nx] - twice + g.u[k + nx])
+            let x = curvature(g.u[k - 1], g.u[k], g.u[k + 1])
+            let y = curvature(g.u[k - nx], g.u[k], g.u[k + nx])
+            acc[k] = kx * x + ky * y
         }
     }
 }
