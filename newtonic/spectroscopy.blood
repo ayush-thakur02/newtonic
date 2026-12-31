@@ -79,3 +79,32 @@ pub fn morse_line(frequency: f64, depth: f64, level: f64) -> MorseLineResult fai
         anharmonicity: newtonic.finite_result("anharmonicity", x)?,
     }
 }
+
+/// Raman sidebands and thermal intensity ratio.
+@derive(Copy)
+pub struct RamanPairResult {
+    /// Stokes wavelength. (m)
+    pub stokes: f64
+    /// Anti-Stokes wavelength. (m)
+    pub anti_stokes: f64
+    /// Anti-Stokes intensity over Stokes intensity. (dimensionless)
+    pub ratio: f64
+}
+
+/// Predict Stokes and anti-Stokes wavelengths and the anti-Stokes to Stokes radiant intensity ratio.
+/// Inputs in order are laser (m), frequency (Hz), temperature (K).
+pub fn raman_pair(laser: f64, frequency: f64, temperature: f64) -> RamanPairResult fails { newtonic.Error } {
+    newtonic.require_positive("laser", laser)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("temperature", temperature)?
+    let pump = newtonic.constants.C / laser
+    if frequency >= pump { fail newtonic.Error.invalid("frequency", "must be below laser frequency") }
+    let lower = pump - frequency
+    let upper = pump + frequency
+    let log_ratio = 4.0 * std.f64.ln(upper / lower) - newtonic.constants.H * frequency / newtonic.constants.K_B / temperature
+    RamanPairResult {
+        stokes: newtonic.finite_result("stokes", newtonic.constants.C / lower)?,
+        anti_stokes: newtonic.finite_result("anti_stokes", newtonic.constants.C / upper)?,
+        ratio: newtonic.finite_result("ratio", std.f64.exp(log_ratio))?,
+    }
+}

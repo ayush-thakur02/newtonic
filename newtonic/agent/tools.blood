@@ -1738,6 +1738,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}"#,
             run: { a => try run_morse_line(a) },
         },
+        Tool {
+            name: "raman_pair",
+            doc: "Predict Stokes and anti-Stokes wavelengths and the anti-Stokes to Stokes radiant intensity ratio.",
+            params: [
+                param("laser", .Number, "m", "Incident vacuum wavelength. Must be positive."),
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("stokes", .Number, "m", "Stokes wavelength."),
+                output("anti_stokes", .Number, "m", "Anti-Stokes wavelength."),
+                output("ratio", .Number, "", "Anti-Stokes intensity over Stokes intensity."),
+            ],
+            example: r#"{"laser":5e-07,"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_raman_pair(a) },
+        },
     ]
 }
 
@@ -3132,5 +3148,18 @@ priv fn run_morse_line(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("frequency", result.frequency),
         ("energy", result.energy),
         ("anharmonicity", result.anharmonicity),
+    ])
+}
+
+priv fn run_raman_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.raman_pair(
+        a.number("laser")?,
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("stokes", result.stokes),
+        ("anti_stokes", result.anti_stokes),
+        ("ratio", result.ratio),
     ])
 }

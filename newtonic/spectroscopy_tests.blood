@@ -30,3 +30,14 @@ test "morse_line agrees with a well ten harmonic quanta deep" {
 test "morse_line rejects invalid inputs" {
     assert (try morse_line(1e13, 6.62607015e-20, 19.0)).is_err()
 }
+
+test "raman_pair agrees with symmetric frequency shifts and a Boltzmann factor of one half" {
+    let r = raman_pair(1e-6, 1.49896229e14, newtonic.constants.H * 1.49896229e14 / newtonic.constants.K_B / std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.stokes, 2e-6, 1e-7)
+    assert newtonic.testing.close(r.anti_stokes, 2e-6 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.ratio, 40.5, 1e-7)
+}
+
+test "raman_pair rejects invalid inputs" {
+    assert (try raman_pair(-1.0, 10000000000000.0, 300.0)).is_err()
+}
