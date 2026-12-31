@@ -281,6 +281,11 @@ three ways and compares the answers.
 
 ## How it fits together
 
+Browse [physics](newtonic/physics), [chemistry](newtonic/chemistry),
+[numerical solvers](newtonic/numerics) and [shared code](newtonic/core).
+The [source map](docs/ARCHITECTURE.md) pairs each module with its subject.
+Tests live next to the implementations they check.
+
 ```mermaid
 flowchart TB
     subgraph apps["Applications: may use stdio and files"]
