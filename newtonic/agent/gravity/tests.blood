@@ -1,0 +1,130 @@
+/// Independent identities and invalid-domain checks for Gravity tools.
+namespace newtonic.agent
+
+test "point-mass force, field, potential and two-body parameter agree" {
+    let force = run("gravitational_force", r#"{"mass_a":3,"mass_b":4,"separation":2,"big_g":2}"#)?
+    assert number_at(force, "force") == 6.0
+
+    let field = run("gravitational_field", r#"{"source_mass":5,"position":[2,0,0],"big_g":2}"#)?
+    assert number_at(field, "magnitude") == 2.5
+    let .Some(vector) = field.get_view("acceleration") else { assert false; return }
+    let .Some(x) = vector.at_view(0) else { assert false; return }
+    assert (x.as_f64() ?? 0.0f64) == -2.5
+
+    let potential = run("gravitational_potential", r#"{"source_mass":5,"distance":4,"big_g":2}"#)?
+    assert number_at(potential, "potential") == -2.5
+    let energy = run("gravitational_potential_energy", r#"{"mass_a":3,"mass_b":4,"separation":2,"big_g":2}"#)?
+    assert number_at(energy, "energy") == -12.0
+    let parameter = run("gravitational_parameter", r#"{"primary_mass":3,"secondary_mass":1,"big_g":2}"#)?
+    assert number_at(parameter, "mu") == 8.0
+}
+
+test "bulk gravity conversions and homogeneous-sphere fields are consistent" {
+    let surface = run("surface_gravity", r#"{"mass":8,"radius":2,"big_g":2}"#)?
+    assert number_at(surface, "gravity") == 4.0
+    let mass = run("mass_from_surface_gravity", r#"{"gravity":4,"radius":2,"big_g":2}"#)?
+    assert number_at(mass, "mass") == 8.0
+    let radius = run("radius_from_surface_gravity", r#"{"mass":8,"gravity":4,"big_g":2}"#)?
+    assert number_at(radius, "radius") == 2.0
+
+    let density = run("mean_density", r#"{"mass":4,"radius":1}"#)?
+    assert newtonic.testing.close(number_at(density, "density"), 3.0 / std.f64.PI, 1e-12)
+    let sphere_mass = run("mass_from_density_radius", r#"{"density":3.0,"radius":1.0}"#)?
+    assert newtonic.testing.close(number_at(sphere_mass, "mass"), 4.0 * std.f64.PI, 1e-12)
+
+    let inside = run("uniform_sphere_field", r#"{"mass":8,"body_radius":2,"distance":1,"big_g":1}"#)?
+    assert number_at(inside, "acceleration") == 1.0
+    assert number_at(inside, "potential") == -5.5
+    let outside = run("uniform_sphere_field", r#"{"mass":8,"body_radius":2,"distance":4,"big_g":1}"#)?
+    assert number_at(outside, "acceleration") == 0.5
+    assert number_at(outside, "potential") == -2.0
+
+    let shell_inside = run("spherical_shell_field", r#"{"mass":10,"shell_radius":2,"distance":1,"big_g":1}"#)?
+    assert number_at(shell_inside, "acceleration") == 0.0
+    assert number_at(shell_inside, "potential") == -5.0
+    let shell_outside = run("spherical_shell_field", r#"{"mass":10,"shell_radius":2,"distance":4,"big_g":1}"#)?
+    assert number_at(shell_outside, "acceleration") == 0.625
+    assert number_at(shell_outside, "potential") == -2.5
+
+    let binding = run("uniform_sphere_binding_energy", r#"{"mass":2,"radius":4,"big_g":10}"#)?
+    assert number_at(binding, "energy") == 6.0
+    let pressure = run("uniform_sphere_central_pressure", r#"{"mass":2,"radius":4,"big_g":10}"#)?
+    assert newtonic.testing.close(number_at(pressure, "pressure"), 15.0 / (256.0 * std.f64.PI), 1e-12)
+}
+
+test "tidal differences, stability radii and Roche limits use their stated models" {
+    let tide = run("tidal_acceleration", r#"{"mu":10,"orbital_radius":2,"half_span":0.5}"#)?
+    assert newtonic.testing.close(number_at(tide, "differential_acceleration"), 128.0 / 45.0, 1e-12)
+    let force = run("tidal_force", r#"{"body_mass":3,"mu":10,"orbital_radius":2,"half_span":0.5}"#)?
+    assert newtonic.testing.close(number_at(force, "differential_force"), 128.0 / 15.0, 1e-12)
+
+    let hill = run("hill_radius", r#"{"primary_mass":9,"secondary_mass":1,"semimajor":6}"#)?
+    assert number_at(hill, "radius") == 2.0
+    let laplace = run("laplace_sphere_of_influence", r#"{"primary_mass":9,"secondary_mass":1,"semimajor":6}"#)?
+    assert newtonic.testing.close(number_at(laplace, "radius"), 6.0 * std.f64.pow(1.0 / 9.0, 0.4), 1e-12)
+    let roche = run("fluid_roche_limit", r#"{"primary_radius":10,"primary_density":8,"satellite_density":1}"#)?
+    assert newtonic.testing.close(number_at(roche, "distance"), 48.8, 1e-12)
+    let critical = run("roche_critical_density", r#"{"primary_mass":2,"orbital_distance":3,"shape_factor":4}"#)?
+    assert number_at(critical, "critical_density") == 1.0 / 18.0
+}
+
+test "collapse, Jeans and Kepler relations satisfy independent identities" {
+    let collapse = run("free_fall_collapse_time", r#"{"density":1,"big_g":1}"#)?
+    assert newtonic.testing.close(number_at(collapse, "time"), std.f64.sqrt(3.0 * std.f64.PI / 32.0), 1e-12)
+    let jeans_length = run("jeans_length", r#"{"sound_speed":2,"density":4,"big_g":1}"#)?
+    assert newtonic.testing.close(number_at(jeans_length, "length"), std.f64.sqrt(std.f64.PI), 1e-12)
+    let jeans_mass = run("jeans_mass", r#"{"sound_speed":2,"density":4,"big_g":1}"#)?
+    assert newtonic.testing.close(number_at(jeans_mass, "mass"), 2.0 * std.f64.pow(std.f64.PI, 2.5) / 3.0, 1e-12)
+
+    let period = run("kepler_period", r#"{"mu":1,"semimajor":4}"#)?
+    assert newtonic.testing.close(number_at(period, "period"), 16.0 * std.f64.PI, 1e-12)
+    assert number_at(period, "mean_motion") == 0.125
+    let semimajor = run("semimajor_axis_from_period", r#"{"mu":1,"period":50.26548245743669}"#)?
+    assert newtonic.testing.close(number_at(semimajor, "semimajor"), 4.0, 1e-12)
+
+    let apsides = run("orbit_apsides", r#"{"semimajor":5,"eccentricity":0.6}"#)?
+    assert number_at(apsides, "periapsis") == 2.0
+    assert number_at(apsides, "apoapsis") == 8.0
+    assert newtonic.testing.close(number_at(apsides, "semi_latus_rectum"), 3.2, 1e-12)
+    let elements = run("elements_from_apsides", r#"{"periapsis":2,"apoapsis":8}"#)?
+    assert number_at(elements, "semimajor") == 5.0
+    assert newtonic.testing.close(number_at(elements, "eccentricity"), 0.6, 1e-12)
+    assert newtonic.testing.close(number_at(elements, "semi_latus_rectum"), 3.2, 1e-12)
+
+    let solved = run("kepler_equation", r#"{"mean_anomaly":0.000001,"eccentricity":0.999}"#)?
+    assert number_at(solved, "residual").abs() < 1e-14
+    let eccentric = number_at(solved, "eccentric_anomaly")
+    assert eccentric > 0.0009 && eccentric < 0.0011
+    let anomaly = run("true_anomaly", r#"{"eccentric_anomaly":0.7,"eccentricity":0.4}"#)?
+    let expected_anomaly = std.f64.atan2(std.f64.sqrt(1.0 - 0.4 * 0.4) * std.f64.sin(0.7), std.f64.cos(0.7) - 0.4)
+    assert newtonic.testing.close(number_at(anomaly, "true_anomaly"), expected_anomaly, 1e-12)
+    let radius = run("orbital_radius", r#"{"semimajor":10,"eccentricity":0.4,"true_anomaly":0.7}"#)?
+    assert newtonic.testing.close(number_at(radius, "radius"), 10.0 * (1.0 - 0.4 * 0.4) / (1.0 + 0.4 * std.f64.cos(0.7)), 1e-12)
+}
+
+test "gravity tools reject singular and out-of-model inputs" {
+    assert refused_at("gravitational_force", r#"{"mass_a":1,"mass_b":1,"separation":0}"#)? == "separation"
+    assert refused_at("gravitational_field", r#"{"source_mass":1,"position":[0,0,0]}"#)? == "position"
+    assert refused_at("surface_gravity", r#"{"mass":1,"radius":0}"#)? == "radius"
+    assert refused_at("tidal_acceleration", r#"{"mu":1,"orbital_radius":2,"half_span":2}"#)? == "half_span"
+    assert refused_at("hill_radius", r#"{"primary_mass":1,"secondary_mass":1,"semimajor":1}"#)? == "secondary_mass"
+    assert refused_at("orbit_apsides", r#"{"semimajor":1,"eccentricity":1}"#)? == "eccentricity"
+    assert refused_at("elements_from_apsides", r#"{"periapsis":2,"apoapsis":1}"#)? == "apoapsis"
+    assert refused_at("kepler_equation", r#"{"mean_anomaly":1,"eccentricity":1}"#)? == "eccentricity"
+}
+
+test "all 30 Gravity tool examples repeat bit-for-bit" {
+    for name in [
+        "gravitational_force", "gravitational_field", "gravitational_potential", "gravitational_potential_energy", "gravitational_parameter",
+        "surface_gravity", "mass_from_surface_gravity", "radius_from_surface_gravity", "mean_density", "mass_from_density_radius",
+        "uniform_sphere_field", "spherical_shell_field", "uniform_sphere_binding_energy", "uniform_sphere_central_pressure",
+        "tidal_acceleration", "tidal_force", "hill_radius", "laplace_sphere_of_influence", "fluid_roche_limit", "roche_critical_density",
+        "free_fall_collapse_time", "jeans_length", "jeans_mass", "kepler_period", "semimajor_axis_from_period", "orbit_apsides",
+        "elements_from_apsides", "kepler_equation", "true_anomaly", "orbital_radius",
+    ] {
+        let tool = find(name)?
+        let first = run(name, tool.example)?
+        let second = run(name, tool.example)?
+        assert first.encode() == second.encode()
+    }
+}

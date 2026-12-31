@@ -14,6 +14,9 @@ motion_registry = (root / "newtonic/agent/motion/registry.blood").read_text()
 registry += motion_registry
 names = re.findall(r'Tool \{\s+name: "(\w+)"', registry)
 names += re.findall(r'motion_tool\("(\w+)"', motion_registry)
+gravity_registry = (root / "newtonic/agent/gravity/registry.blood").read_text()
+registry += gravity_registry
+names += re.findall(r'gravity_tool\("(\w+)"', gravity_registry)
 if set(names) != set(sources) or len(names) != len(sources):
     raise SystemExit(f"Registry mismatch: {set(names) ^ set(sources)}")
 

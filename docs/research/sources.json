@@ -10616,5 +10616,509 @@
       "doi": "10.1007/bf01227666",
       "url": "https://doi.org/10.1007/bf01227666"
     }
+  },
+  "gravitational_force": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "gravitational_field": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "gravitational_potential": {
+    "role": "model",
+    "paper": {
+      "title": "The Newtonian potential and the demagnetizing factors of the general ellipsoid",
+      "authors": [
+        "Giovanni Di Fratta"
+      ],
+      "year": 2016,
+      "journal": "Proceedings of the Royal Society A",
+      "volume": "472",
+      "issue": "2190",
+      "page": "20160197",
+      "doi": "10.1098/rspa.2016.0197",
+      "url": "https://doi.org/10.1098/rspa.2016.0197"
+    }
+  },
+  "gravitational_potential_energy": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "gravitational_parameter": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "surface_gravity": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "mass_from_surface_gravity": {
+    "role": "method",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "radius_from_surface_gravity": {
+    "role": "method",
+    "paper": {
+      "title": "Uniform and non-uniform gravitational fields",
+      "authors": [
+        "Stylianos-Vasileios Kontomaris",
+        "Anna Malamou"
+      ],
+      "year": 2019,
+      "journal": "Physics Education",
+      "volume": "54",
+      "issue": "1",
+      "page": "015016",
+      "doi": "10.1088/1361-6552/aaea80",
+      "url": "https://doi.org/10.1088/1361-6552/aaea80"
+    }
+  },
+  "mean_density": {
+    "role": "method",
+    "paper": {
+      "title": "The Newtonian potential and the demagnetizing factors of the general ellipsoid",
+      "authors": [
+        "Giovanni Di Fratta"
+      ],
+      "year": 2016,
+      "journal": "Proceedings of the Royal Society A",
+      "volume": "472",
+      "issue": "2190",
+      "page": "20160197",
+      "doi": "10.1098/rspa.2016.0197",
+      "url": "https://doi.org/10.1098/rspa.2016.0197"
+    }
+  },
+  "mass_from_density_radius": {
+    "role": "method",
+    "paper": {
+      "title": "The Newtonian potential and the demagnetizing factors of the general ellipsoid",
+      "authors": [
+        "Giovanni Di Fratta"
+      ],
+      "year": 2016,
+      "journal": "Proceedings of the Royal Society A",
+      "volume": "472",
+      "issue": "2190",
+      "page": "20160197",
+      "doi": "10.1098/rspa.2016.0197",
+      "url": "https://doi.org/10.1098/rspa.2016.0197"
+    }
+  },
+  "uniform_sphere_field": {
+    "role": "model",
+    "paper": {
+      "title": "The Newtonian potential and the demagnetizing factors of the general ellipsoid",
+      "authors": [
+        "Giovanni Di Fratta"
+      ],
+      "year": 2016,
+      "journal": "Proceedings of the Royal Society A",
+      "volume": "472",
+      "issue": "2190",
+      "page": "20160197",
+      "doi": "10.1098/rspa.2016.0197",
+      "url": "https://doi.org/10.1098/rspa.2016.0197"
+    }
+  },
+  "spherical_shell_field": {
+    "role": "model",
+    "paper": {
+      "title": "On Newton’s shell theorem",
+      "authors": [
+        "Riccardo Borghi"
+      ],
+      "year": 2014,
+      "journal": "European Journal of Physics",
+      "volume": "35",
+      "issue": "2",
+      "page": "028003",
+      "doi": "10.1088/0143-0807/35/2/028003",
+      "url": "https://doi.org/10.1088/0143-0807/35/2/028003"
+    }
+  },
+  "uniform_sphere_binding_energy": {
+    "role": "model",
+    "paper": {
+      "title": "Gravitational collapse and shape isotropization in self-gravitating systems: a pedagogical simulation",
+      "authors": [
+        "Boubaker Askri",
+        "Ines Dhifallah"
+      ],
+      "year": 2026,
+      "journal": "European Journal of Physics",
+      "volume": "47",
+      "issue": "4",
+      "page": "045009",
+      "doi": "10.1088/1361-6404/ae94bd",
+      "url": "https://doi.org/10.1088/1361-6404/ae94bd"
+    }
+  },
+  "uniform_sphere_central_pressure": {
+    "role": "model",
+    "paper": {
+      "title": "Uniform density static fluid sphere in Einstein-Gauss-Bonnet gravity and its universality",
+      "authors": [
+        "Naresh Dadhich",
+        "A. Molina",
+        "A. Khugaev"
+      ],
+      "year": 2010,
+      "journal": "Physical Review D",
+      "volume": "81",
+      "issue": "10",
+      "page": "104026",
+      "doi": "10.1103/PhysRevD.81.104026",
+      "url": "https://doi.org/10.1103/PhysRevD.81.104026"
+    }
+  },
+  "tidal_acceleration": {
+    "role": "model",
+    "paper": {
+      "title": "Torque on a satellite due to gravity gradient and centrifugal force",
+      "authors": [
+        "PHILIP S. CARROLL"
+      ],
+      "year": 1964,
+      "journal": "AIAA Journal",
+      "volume": "2",
+      "issue": "12",
+      "page": "2220-2222",
+      "doi": "10.2514/3.2774",
+      "url": "https://doi.org/10.2514/3.2774"
+    }
+  },
+  "tidal_force": {
+    "role": "model",
+    "paper": {
+      "title": "Torque on a satellite due to gravity gradient and centrifugal force",
+      "authors": [
+        "PHILIP S. CARROLL"
+      ],
+      "year": 1964,
+      "journal": "AIAA Journal",
+      "volume": "2",
+      "issue": "12",
+      "page": "2220-2222",
+      "doi": "10.2514/3.2774",
+      "url": "https://doi.org/10.2514/3.2774"
+    }
+  },
+  "hill_radius": {
+    "role": "model",
+    "paper": {
+      "title": "Sphere of influence and gravitational capture radius: a dynamical approach",
+      "authors": [
+        "R. A. N. Araujo",
+        "O. C. Winter",
+        "A. F. B. A. Prado",
+        "R. Vieira Martins"
+      ],
+      "year": 2008,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "volume": "391",
+      "issue": "2",
+      "page": "675-684",
+      "doi": "10.1111/j.1365-2966.2008.13833.x",
+      "url": "https://doi.org/10.1111/j.1365-2966.2008.13833.x"
+    }
+  },
+  "laplace_sphere_of_influence": {
+    "role": "model",
+    "paper": {
+      "title": "Sphere of influence and gravitational capture radius: a dynamical approach",
+      "authors": [
+        "R. A. N. Araujo",
+        "O. C. Winter",
+        "A. F. B. A. Prado",
+        "R. Vieira Martins"
+      ],
+      "year": 2008,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "volume": "391",
+      "issue": "2",
+      "page": "675-684",
+      "doi": "10.1111/j.1365-2966.2008.13833.x",
+      "url": "https://doi.org/10.1111/j.1365-2966.2008.13833.x"
+    }
+  },
+  "fluid_roche_limit": {
+    "role": "model",
+    "paper": {
+      "title": "The Roche limit for close-orbiting planets: Minimum density, composition constraints, and application to the 4.2 hr planet KOI 1843.03",
+      "authors": [
+        "Saul Rappaport",
+        "Roberto Sanchis-Ojeda",
+        "Leslie A. Rogers",
+        "Alan Levine",
+        "Joshua N. Winn"
+      ],
+      "year": 2013,
+      "journal": "The Astrophysical Journal Letters",
+      "volume": "773",
+      "issue": "1",
+      "page": "L15",
+      "doi": "10.1088/2041-8205/773/1/L15",
+      "url": "https://doi.org/10.1088/2041-8205/773/1/L15"
+    }
+  },
+  "roche_critical_density": {
+    "role": "model",
+    "paper": {
+      "title": "Compositions and origins of outer planet systems: Insights from the Roche critical density",
+      "authors": [
+        "Matthew S. Tiscareno",
+        "Matthew M. Hedman",
+        "Joseph A. Burns",
+        "Julie Castillo-Rogez"
+      ],
+      "year": 2013,
+      "journal": "The Astrophysical Journal Letters",
+      "volume": "765",
+      "issue": "2",
+      "page": "L28",
+      "doi": "10.1088/2041-8205/765/2/L28",
+      "url": "https://doi.org/10.1088/2041-8205/765/2/L28"
+    }
+  },
+  "free_fall_collapse_time": {
+    "role": "model",
+    "paper": {
+      "title": "A uniform spherical goat (problem): explicit solution for homologous collapse’s radial evolution in time",
+      "authors": [
+        "Zachary Slepian",
+        "Oliver H. E. Philcox"
+      ],
+      "year": 2023,
+      "journal": "Monthly Notices of the Royal Astronomical Society: Letters",
+      "volume": "522",
+      "issue": "1",
+      "page": "L42-L45",
+      "doi": "10.1093/mnrasl/slac153",
+      "url": "https://doi.org/10.1093/mnrasl/slac153"
+    }
+  },
+  "jeans_length": {
+    "role": "model",
+    "paper": {
+      "title": "Jeans’ Formula for Gravitational Instability",
+      "authors": [
+        "W. B. Bonnor"
+      ],
+      "year": 1957,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "volume": "117",
+      "issue": "1",
+      "page": "104-117",
+      "doi": "10.1093/mnras/117.1.104",
+      "url": "https://doi.org/10.1093/mnras/117.1.104"
+    }
+  },
+  "jeans_mass": {
+    "role": "model",
+    "paper": {
+      "title": "Jeans’ Formula for Gravitational Instability",
+      "authors": [
+        "W. B. Bonnor"
+      ],
+      "year": 1957,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "volume": "117",
+      "issue": "1",
+      "page": "104-117",
+      "doi": "10.1093/mnras/117.1.104",
+      "url": "https://doi.org/10.1093/mnras/117.1.104"
+    }
+  },
+  "kepler_period": {
+    "role": "model",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
+  },
+  "semimajor_axis_from_period": {
+    "role": "method",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
+  },
+  "orbit_apsides": {
+    "role": "model",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
+  },
+  "elements_from_apsides": {
+    "role": "method",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
+  },
+  "kepler_equation": {
+    "role": "method",
+    "paper": {
+      "title": "An improved cubic approximation for Kepler’s equation",
+      "authors": [
+        "Martin T. Brown"
+      ],
+      "year": 2023,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "volume": "525",
+      "issue": "1",
+      "page": "57-66",
+      "doi": "10.1093/mnras/stad2007",
+      "url": "https://doi.org/10.1093/mnras/stad2007"
+    }
+  },
+  "true_anomaly": {
+    "role": "model",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
+  },
+  "orbital_radius": {
+    "role": "model",
+    "paper": {
+      "title": "Universal Keplerian state transition matrix",
+      "authors": [
+        "Stanley W. Shepperd"
+      ],
+      "year": 1985,
+      "journal": "Celestial Mechanics",
+      "volume": "35",
+      "issue": "2",
+      "page": "129-144",
+      "doi": "10.1007/bf01227666",
+      "url": "https://doi.org/10.1007/bf01227666"
+    }
   }
 }

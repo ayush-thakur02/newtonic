@@ -1,0 +1,78 @@
+/// Elliptic Kepler relations and anomaly conversions.
+namespace newtonic.agent
+
+priv fn run_kepler_period(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = gravity_positive(a, "mu")?
+    let semimajor = gravity_positive(a, "semimajor")?
+    let mean_motion = std.f64.sqrt(mu / (semimajor * semimajor * semimajor))
+    gravity_record([("period", std.f64.TAU / mean_motion), ("mean_motion", mean_motion)])?
+}
+
+priv fn run_semimajor_axis_from_period(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = gravity_positive(a, "mu")?
+    let period = gravity_positive(a, "period")?
+    gravity_record([("semimajor", std.f64.cbrt(mu * period * period / (std.f64.TAU * std.f64.TAU)))])?
+}
+
+priv fn run_orbit_apsides(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let semimajor = gravity_positive(a, "semimajor")?
+    let eccentricity = gravity_nonnegative(a, "eccentricity")?
+    if !(eccentricity < 1.0) { fail newtonic.Error.invalid("eccentricity", "bound ellipse requires eccentricity < 1") }
+    gravity_record([("periapsis", semimajor * (1.0 - eccentricity)),
+                    ("apoapsis", semimajor * (1.0 + eccentricity)),
+                    ("semi_latus_rectum", semimajor * (1.0 - eccentricity * eccentricity))])?
+}
+
+priv fn run_elements_from_apsides(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let periapsis = gravity_positive(a, "periapsis")?
+    let apoapsis = gravity_positive(a, "apoapsis")?
+    if !(apoapsis >= periapsis) { fail newtonic.Error.invalid("apoapsis", "must be greater than or equal to periapsis") }
+    let semimajor = 0.5 * (periapsis + apoapsis)
+    let eccentricity = (apoapsis - periapsis) / (apoapsis + periapsis)
+    gravity_record([("semimajor", semimajor), ("eccentricity", eccentricity),
+                    ("semi_latus_rectum", 2.0 * periapsis * apoapsis / (periapsis + apoapsis))])?
+}
+
+priv fn run_kepler_equation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mean = a.number("mean_anomaly")?
+    let eccentricity = gravity_nonnegative(a, "eccentricity")?
+    if !(eccentricity < 1.0) { fail newtonic.Error.invalid("eccentricity", "elliptic Kepler equation requires eccentricity < 1") }
+    let mean = std.f64.atan2(std.f64.sin(mean), std.f64.cos(mean))
+    let low: f64 = -std.f64.PI
+    let high: f64 = std.f64.PI
+    let eccentric = mean
+    for _ in 0..128u64 {
+        let residual = eccentric - eccentricity * std.f64.sin(eccentric) - mean
+        if residual.abs() <= 4.0 * std.f64.EPSILON * (1.0 + mean.abs()) { break }
+        if residual > 0.0 { high = eccentric } else { low = eccentric }
+        let slope = 1.0 - eccentricity * std.f64.cos(eccentric)
+        let next = eccentric - residual / slope
+        if !(next > low && next < high) { next = 0.5 * (low + high) }
+        if next == eccentric { break }
+        eccentric = next
+    }
+    let residual = eccentric - eccentricity * std.f64.sin(eccentric) - mean
+    if residual.abs() > 32.0 * std.f64.EPSILON * (1.0 + mean.abs()) {
+        fail newtonic.Error { kind: .NotConverged, at: "mean_anomaly", message: "elliptic Kepler equation did not converge" }
+    }
+    gravity_record([("eccentric_anomaly", eccentric), ("residual", residual)])?
+}
+
+priv fn run_true_anomaly(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let eccentric_anomaly = a.number("eccentric_anomaly")?
+    let eccentricity = gravity_nonnegative(a, "eccentricity")?
+    if !(eccentricity < 1.0) { fail newtonic.Error.invalid("eccentricity", "bound ellipse requires eccentricity < 1") }
+    let y = std.f64.sqrt(1.0 - eccentricity * eccentricity) * std.f64.sin(eccentric_anomaly)
+    let x = std.f64.cos(eccentric_anomaly) - eccentricity
+    gravity_record([("true_anomaly", std.f64.atan2(y, x))])?
+}
+
+priv fn run_orbital_radius(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let semimajor = gravity_positive(a, "semimajor")?
+    let eccentricity = gravity_nonnegative(a, "eccentricity")?
+    if !(eccentricity < 1.0) { fail newtonic.Error.invalid("eccentricity", "bound ellipse requires eccentricity < 1") }
+    let anomaly = a.number("true_anomaly")?
+    let p = semimajor * (1.0 - eccentricity * eccentricity)
+    let radius = p / (1.0 + eccentricity * std.f64.cos(anomaly))
+    gravity_record([("radius", radius), ("semi_latus_rectum", p)])?
+}

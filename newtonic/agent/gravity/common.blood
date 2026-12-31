@@ -1,0 +1,34 @@
+/// Validation and finite JSON output helpers for gravity tools.
+namespace newtonic.agent
+
+priv fn gravity_positive(a: Args, name: str) -> f64 fails { newtonic.Error } {
+    let value = a.number(name)?
+    newtonic.require_positive(name, value)?
+    value
+}
+
+priv fn gravity_nonnegative(a: Args, name: str) -> f64 fails { newtonic.Error } {
+    let value = a.number(name)?
+    newtonic.require_nonnegative(name, value)?
+    value
+}
+
+priv fn gravity_g(a: Args) -> f64 fails { newtonic.Error } {
+    gravity_positive(a, "big_g")?
+}
+
+priv fn gravity_record(fields: [(str, f64)]) -> std.json.Value fails { newtonic.Error } {
+    let result = std.json.object()
+    for field in fields {
+        result.push(field.0, std.json.Value.from_f64(newtonic.finite_result(field.0, field.1)?))
+    }
+    result.finish()
+}
+
+priv fn gravity_vec(v: math.DVec3) -> std.json.Value fails { newtonic.Error } {
+    let out: Vec<std.json.Value> = []
+    out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.x)?))
+    out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.y)?))
+    out.push(std.json.Value.from_f64(newtonic.finite_result("acceleration", v.z)?))
+    list(move out)
+}

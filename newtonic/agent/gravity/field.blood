@@ -1,0 +1,73 @@
+/// Point-mass gravity and bulk-property relations.
+namespace newtonic.agent
+
+priv fn run_gravitational_force(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let first = gravity_positive(a, "mass_a")?
+    let second = gravity_positive(a, "mass_b")?
+    let separation = gravity_positive(a, "separation")?
+    let g = gravity_g(a)?
+    gravity_record([("force", g * first * second / (separation * separation))])?
+}
+
+priv fn run_gravitational_field(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "source_mass")?
+    let position = a.vec3("position")?
+    newtonic.require_finite_vec("position", position)?
+    let radius = position.length()
+    newtonic.require_positive("position", radius)?
+    let mu = gravity_g(a)? * mass
+    let accel = position.scale(-mu / (radius * radius * radius))
+    let out = std.json.object()
+    out.push("acceleration", gravity_vec(accel)?)
+    out.push("magnitude", std.json.Value.from_f64(newtonic.finite_result("magnitude", accel.length())?))
+    out.finish()
+}
+
+priv fn run_gravitational_potential(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "source_mass")?
+    let radius = gravity_positive(a, "distance")?
+    gravity_record([("potential", -gravity_g(a)? * mass / radius)])?
+}
+
+priv fn run_gravitational_potential_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let first = gravity_positive(a, "mass_a")?
+    let second = gravity_positive(a, "mass_b")?
+    let separation = gravity_positive(a, "separation")?
+    gravity_record([("energy", -gravity_g(a)? * first * second / separation)])?
+}
+
+priv fn run_gravitational_parameter(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let primary = gravity_positive(a, "primary_mass")?
+    let secondary = gravity_nonnegative(a, "secondary_mass")?
+    gravity_record([("mu", gravity_g(a)? * (primary + secondary))])?
+}
+
+priv fn run_surface_gravity(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("gravity", gravity_g(a)? * mass / (radius * radius))])?
+}
+
+priv fn run_mass_from_surface_gravity(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let surface = gravity_positive(a, "gravity")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("mass", surface * radius * radius / gravity_g(a)?)])?
+}
+
+priv fn run_radius_from_surface_gravity(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let surface = gravity_positive(a, "gravity")?
+    gravity_record([("radius", std.f64.sqrt(gravity_g(a)? * mass / surface))])?
+}
+
+priv fn run_mean_density(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("density", mass / ((4.0 / 3.0) * std.f64.PI * radius * radius * radius))])?
+}
+
+priv fn run_mass_from_density_radius(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let density = gravity_positive(a, "density")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("mass", (4.0 / 3.0) * std.f64.PI * density * radius * radius * radius)])?
+}
