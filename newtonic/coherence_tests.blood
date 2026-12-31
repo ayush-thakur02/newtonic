@@ -9,3 +9,13 @@ test "rabi_motion agrees with the detuned transition probability and unit Bloch 
 test "rabi_motion rejects invalid inputs" {
     assert (try rabi_motion(2.0, 1.0, -1.0)).is_err()
 }
+
+test "bloch_decay agrees with undriven exponential population loss" {
+    let r = bloch_decay(0.0, 1.0, 0.2, 1.0)?
+    assert newtonic.testing.close(r.z, 2.0 * std.f64.exp(-1.0) - 1.0, 1e-7)
+    assert newtonic.testing.close(r.y, 0.0, 1e-7)
+}
+
+test "bloch_decay rejects invalid inputs" {
+    assert (try bloch_decay(1.0, 1.0, 0.2, -1.0)).is_err()
+}

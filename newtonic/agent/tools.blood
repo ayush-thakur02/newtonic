@@ -1043,6 +1043,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"drive":2.0,"detuning":1.0,"time":1.0}"#,
             run: { a => try run_rabi_motion(a) },
         },
+        Tool {
+            name: "bloch_decay",
+            doc: "Start in the excited state and include spontaneous decay and pure dephasing.",
+            params: [
+                param("drive", .Number, "rad/s", "Rabi angular frequency. Must be nonnegative."),
+                param("decay", .Number, "1/s", "Population decay rate. Must be nonnegative."),
+                param("dephasing", .Number, "1/s", "Pure dephasing rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("x", .Number, "", "Bloch x component."),
+                output("y", .Number, "", "Bloch y component."),
+                output("z", .Number, "", "Excited minus ground population."),
+            ],
+            example: r#"{"drive":1.0,"decay":1.0,"dephasing":0.2,"time":1.0}"#,
+            run: { a => try run_bloch_decay(a) },
+        },
     ]
 }
 
@@ -1900,6 +1917,20 @@ priv fn run_rabi_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
     let result = newtonic.coherence.rabi_motion(
         a.number("drive")?,
         a.number("detuning")?,
+        a.number("time")?,
+    )?
+    record([
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_bloch_decay(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.bloch_decay(
+        a.number("drive")?,
+        a.number("decay")?,
+        a.number("dephasing")?,
         a.number("time")?,
     )?
     record([

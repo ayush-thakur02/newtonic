@@ -31,3 +31,36 @@ pub fn rabi_motion(drive: f64, detuning: f64, time: f64) -> RabiMotionResult fai
         z: newtonic.finite_result("z", state[2])?,
     }
 }
+
+/// Driven Bloch relaxation.
+@derive(Copy)
+pub struct BlochDecayResult {
+    /// Bloch x component. (dimensionless)
+    pub x: f64
+    /// Bloch y component. (dimensionless)
+    pub y: f64
+    /// Excited minus ground population. (dimensionless)
+    pub z: f64
+}
+
+/// Start in the excited state and include spontaneous decay and pure dephasing.
+/// Inputs in order are drive (rad/s), decay (1/s), dephasing (1/s), time (s).
+pub fn bloch_decay(drive: f64, decay: f64, dephasing: f64, time: f64) -> BlochDecayResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("drive", drive)?
+    newtonic.require_nonnegative("decay", decay)?
+    newtonic.require_nonnegative("dephasing", dephasing)?
+    newtonic.require_nonnegative("time", time)?
+    let loss = 0.5 * decay + dephasing
+    let state: Vec<f64> = [0.0, 0.0, 1.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -loss * y[0]
+        d[1] = -loss * y[1] - drive * y[2]
+        d[2] = drive * y[1] - decay * (y[2] + 1.0)
+    }?
+    BlochDecayResult {
+        x: newtonic.finite_result("x", state[0])?,
+        y: newtonic.finite_result("y", state[1])?,
+        z: newtonic.finite_result("z", state[2])?,
+    }
+}
