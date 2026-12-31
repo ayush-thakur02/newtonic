@@ -1273,6 +1273,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}"#,
             run: { a => try run_tracer_mode(a) },
         },
+        Tool {
+            name: "brownian_spread",
+            doc: "Evolve the ensemble displacement variance of a free one-dimensional Langevin particle initially at thermal equilibrium.",
+            params: [
+                param("diffusivity", .Number, "m^2/s", "Long-time diffusivity. Must be positive."),
+                param("relaxation", .Number, "s", "Velocity correlation time. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("variance", .Number, "m^2", "Mean squared displacement."),
+                output("covariance", .Number, "m^2/s", "Displacement and velocity covariance."),
+            ],
+            example: r#"{"diffusivity":0.5,"relaxation":1.0,"time":1.0}"#,
+            run: { a => try run_brownian_spread(a) },
+        },
     ]
 }
 
@@ -2327,5 +2342,17 @@ priv fn run_tracer_mode(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("cosine", result.cosine),
         ("sine", result.sine),
+    ])
+}
+
+priv fn run_brownian_spread(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.brownian_spread(
+        a.number("diffusivity")?,
+        a.number("relaxation")?,
+        a.number("time")?,
+    )?
+    record([
+        ("variance", result.variance),
+        ("covariance", result.covariance),
     ])
 }

@@ -89,6 +89,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.radiative_cooling` | the linear evolution of inverse cubed temperature in vacuum | 1e-7 or exact |
 | `transport.thermal_wave` | the critically damped repeated root | 1e-7 or exact |
 | `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
+| `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
 
 ## Closed-form checks
 

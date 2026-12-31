@@ -176,3 +176,4 @@ access without JSON, call the physics modules directly.
 | `radiative_cooling` | `{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}` | Unit view factor, fixed emissivity, no convection |
 | `thermal_wave` | `{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}` | One spatial mode in a homogeneous material |
 | `tracer_mode` | `{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}` | Periodic domain, signed perturbation about a mean |
+| `brownian_spread` | `{"diffusivity":0.5,"relaxation":1.0,"time":1.0}` | Ensemble moments in one dimension without confinement |

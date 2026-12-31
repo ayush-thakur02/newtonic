@@ -126,3 +126,30 @@ pub fn tracer_mode(wave_number: f64, diffusivity: f64, speed: f64, loss: f64, am
         sine: newtonic.finite_result("sine", state[1])?,
     }
 }
+
+/// Inertial Brownian spreading.
+@derive(Copy)
+pub struct BrownianSpreadResult {
+    /// Mean squared displacement. (m^2)
+    pub variance: f64
+    /// Displacement and velocity covariance. (m^2/s)
+    pub covariance: f64
+}
+
+/// Evolve the ensemble displacement variance of a free one-dimensional Langevin particle initially at thermal equilibrium.
+/// Inputs in order are diffusivity (m^2/s), relaxation (s), time (s).
+pub fn brownian_spread(diffusivity: f64, relaxation: f64, time: f64) -> BrownianSpreadResult fails { newtonic.Error } {
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = 2.0 * y[1]
+        d[1] = (diffusivity - y[1]) / relaxation
+    }?
+    BrownianSpreadResult {
+        variance: newtonic.finite_result("variance", state[0])?,
+        covariance: newtonic.finite_result("covariance", state[1])?,
+    }
+}
