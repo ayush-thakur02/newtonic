@@ -2436,6 +2436,7 @@ pub fn tools() -> Vec<Tool> {
         },
     ]
     append_analyses(mut all)
+    append_domains(mut all)
     all
 }
 

@@ -2294,6 +2294,251 @@
       "url": "https://doi.org/10.1021/ja01237a052"
     }
   },
+  "lorenz_convection": {
+    "role": "model",
+    "paper": {
+      "title": "Deterministic Nonperiodic Flow",
+      "authors": [
+        "Edward N. Lorenz"
+      ],
+      "year": 1963,
+      "journal": "Journal of the Atmospheric Sciences",
+      "volume": "20",
+      "issue": "2",
+      "page": "130-141",
+      "doi": "10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2",
+      "url": "https://doi.org/10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2"
+    }
+  },
+  "rossler_flow": {
+    "role": "model",
+    "paper": {
+      "title": "An equation for continuous chaos",
+      "authors": [
+        "O.E. Rössler"
+      ],
+      "year": 1976,
+      "journal": "Physics Letters A",
+      "volume": "57",
+      "issue": "5",
+      "page": "397-398",
+      "doi": "10.1016/0375-9601(76)90101-8",
+      "url": "https://doi.org/10.1016/0375-9601(76)90101-8"
+    }
+  },
+  "chua_scroll": {
+    "role": "model",
+    "paper": {
+      "title": "The double scroll family",
+      "authors": [
+        "L. Chua",
+        "M. Komuro",
+        "T. Matsumoto"
+      ],
+      "year": 1986,
+      "journal": "IEEE Transactions on Circuits and Systems",
+      "volume": "33",
+      "issue": "11",
+      "page": "1072-1118",
+      "doi": "10.1109/tcs.1986.1085869",
+      "url": "https://doi.org/10.1109/tcs.1986.1085869"
+    }
+  },
+  "phase_locking": {
+    "role": "model",
+    "paper": {
+      "title": "A Soluble Active Rotator Model Showing Phase Transitions via Mutual Entrainment",
+      "authors": [
+        "Hidetsugu Sakaguchi",
+        "Yoshiki Kuramoto"
+      ],
+      "year": 1986,
+      "journal": "Progress of Theoretical Physics",
+      "volume": "76",
+      "issue": "3",
+      "page": "576-581",
+      "doi": "10.1143/ptp.76.576",
+      "url": "https://doi.org/10.1143/ptp.76.576"
+    }
+  },
+  "toda_pair": {
+    "role": "model",
+    "paper": {
+      "title": "Vibration of a Chain with Nonlinear Interaction",
+      "authors": [
+        "Morikazu Toda"
+      ],
+      "year": 1967,
+      "journal": "Journal of the Physical Society of Japan",
+      "volume": "22",
+      "issue": "2",
+      "page": "431-436",
+      "doi": "10.1143/jpsj.22.431",
+      "url": "https://doi.org/10.1143/jpsj.22.431"
+    }
+  },
+  "josephson_phase": {
+    "role": "model",
+    "paper": {
+      "title": "CURRENT-VOLTAGE CHARACTERISTICS OF JOSEPHSON JUNCTIONS",
+      "authors": [
+        "W. C. Stewart"
+      ],
+      "year": 1968,
+      "journal": "Applied Physics Letters",
+      "volume": "12",
+      "issue": "8",
+      "page": "277-280",
+      "doi": "10.1063/1.1651991",
+      "url": "https://doi.org/10.1063/1.1651991"
+    }
+  },
+  "laser_transient": {
+    "role": "model",
+    "paper": {
+      "title": "Spectral Output and Spiking Behavior of Solid-State Lasers",
+      "authors": [
+        "C. L. Tang",
+        "H. Statz",
+        "G. deMars"
+      ],
+      "year": 1963,
+      "journal": "Journal of Applied Physics",
+      "volume": "34",
+      "issue": "8",
+      "page": "2289-2295",
+      "doi": "10.1063/1.1702732",
+      "url": "https://doi.org/10.1063/1.1702732"
+    }
+  },
+  "gilbert_precession": {
+    "role": "model",
+    "paper": {
+      "title": "Classics in Magnetics A Phenomenological Theory of Damping in Ferromagnetic Materials",
+      "authors": [
+        "T.L. Gilbert"
+      ],
+      "year": 2004,
+      "journal": "IEEE Transactions on Magnetics",
+      "volume": "40",
+      "issue": "6",
+      "page": "3443-3449",
+      "doi": "10.1109/tmag.2004.836740",
+      "url": "https://doi.org/10.1109/tmag.2004.836740"
+    }
+  },
+  "henon_map": {
+    "role": "model",
+    "paper": {
+      "title": "A two-dimensional mapping with a strange attractor",
+      "authors": [
+        "M. Hénon"
+      ],
+      "year": 1976,
+      "journal": "Communications in Mathematical Physics",
+      "volume": "50",
+      "issue": "1",
+      "page": "69-77",
+      "doi": "10.1007/bf01608556",
+      "url": "https://doi.org/10.1007/bf01608556"
+    }
+  },
+  "kicked_rotor": {
+    "role": "model",
+    "paper": {
+      "title": "A method for determining a stochastic transition",
+      "authors": [
+        "John M. Greene"
+      ],
+      "year": 1979,
+      "journal": "Journal of Mathematical Physics",
+      "volume": "20",
+      "issue": "6",
+      "page": "1183-1201",
+      "doi": "10.1063/1.524170",
+      "url": "https://doi.org/10.1063/1.524170"
+    }
+  },
+  "binary_inspiral": {
+    "role": "model",
+    "paper": {
+      "title": "Gravitational Radiation and the Motion of Two Point Masses",
+      "authors": [
+        "P. C. Peters"
+      ],
+      "year": 1964,
+      "journal": "Physical Review",
+      "volume": "136",
+      "issue": "4B",
+      "page": "B1224-B1232",
+      "doi": "10.1103/physrev.136.b1224",
+      "url": "https://doi.org/10.1103/physrev.136.b1224"
+    }
+  },
+  "dust_expansion": {
+    "role": "model",
+    "paper": {
+      "title": "On the Relation between the Expansion and the Mean Density of the Universe",
+      "authors": [
+        "A. Einstein",
+        "W. de Sitter"
+      ],
+      "year": 1932,
+      "journal": "Proceedings of the National Academy of Sciences",
+      "volume": "18",
+      "issue": "3",
+      "page": "213-214",
+      "doi": "10.1073/pnas.18.3.213",
+      "url": "https://doi.org/10.1073/pnas.18.3.213"
+    }
+  },
+  "avrami_growth": {
+    "role": "model",
+    "paper": {
+      "title": "Kinetics of Phase Change. II Transformation-Time Relations for Random Distribution of Nuclei",
+      "authors": [
+        "Melvin Avrami"
+      ],
+      "year": 1940,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "8",
+      "issue": "2",
+      "page": "212-224",
+      "doi": "10.1063/1.1750631",
+      "url": "https://doi.org/10.1063/1.1750631"
+    }
+  },
+  "maxwell_loading": {
+    "role": "model",
+    "paper": {
+      "title": "IV. On the dynamical theory of gases",
+      "authors": [
+        "James Clerk Maxwell"
+      ],
+      "year": 1867,
+      "journal": "Philosophical Transactions of the Royal Society of London",
+      "issue": "157",
+      "page": "49-88",
+      "doi": "10.1098/rstl.1867.0004",
+      "url": "https://doi.org/10.1098/rstl.1867.0004"
+    }
+  },
+  "horton_infiltration": {
+    "role": "model",
+    "paper": {
+      "title": "Analysis of runoff-plat experiments with varying infiltration-capacity",
+      "authors": [
+        "Robert E. Horton"
+      ],
+      "journal": "Transactions, American Geophysical Union",
+      "volume": "20",
+      "issue": "4",
+      "page": "693-711",
+      "year": 1939,
+      "doi": "10.1029/tr020i004p00693",
+      "url": "https://doi.org/10.1029/tr020i004p00693"
+    }
+  },
   "ringdown_sensitivity": {
     "role": "method",
     "paper": {

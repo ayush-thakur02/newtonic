@@ -1,0 +1,518 @@
+/// Additional simulation domains, in catalog order.
+namespace newtonic.agent
+
+priv fn append_domains(mut all: Vec<Tool>) {
+    all.push(Tool {
+        name: "lorenz_convection",
+        doc: "Follow the three-mode Lorenz convection truncation. The states describe circulation, horizontal temperature contrast and vertical temperature distortion. Time is scaled by thermal diffusion. This low-order system cannot forecast weather.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("sigma", .Number, "", "Sigma. Must be positive."),
+            param("rho", .Number, "", "Rho. Must be positive."),
+            param("beta", .Number, "", "Beta. Must be positive."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":1.0,"y":1.0,"z":1.0,"sigma":10.0,"rho":28.0,"beta":2.6666666666666665,"time":0.5}"#,
+        run: { a => try run_lorenz_convection(a) },
+    })
+    all.push(Tool {
+        name: "rossler_flow",
+        doc: "Advance the Rössler spiral flow in dimensionless time. The linear rotation couples to a nonlinear third coordinate through z(x − c). Long trajectories depend sensitively on initial conditions.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("a", .Number, "", "A."),
+            param("b", .Number, "", "B."),
+            param("c", .Number, "", "C."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":1.0,"y":1.0,"z":1.0,"a":0.2,"b":0.2,"c":5.7,"time":2.0}"#,
+        run: { a => try run_rossler_flow(a) },
+    })
+    all.push(Tool {
+        name: "chua_scroll",
+        doc: "Simulate a Chua circuit with a symmetric piecewise-linear resistor. Two capacitor voltages and an inductor current are normalized. The inner and outer conductance slopes change at x = ±1. The inductor is ideal.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("alpha", .Number, "", "Alpha. Must be positive."),
+            param("beta", .Number, "", "Beta. Must be positive."),
+            param("inner", .Number, "", "Inner slope."),
+            param("outer", .Number, "", "Outer slope."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":0.1,"y":0.0,"z":0.0,"alpha":15.6,"beta":28.0,"inner":-1.143,"outer":-0.714,"time":2.0}"#,
+        run: { a => try run_chua_scroll(a) },
+    })
+    all.push(Tool {
+        name: "phase_locking",
+        doc: "Evolve a pair of mutually coupled Sakaguchi–Kuramoto rotators. Coupling is per neighbour, without self-interaction. Phases are unwrapped. Coherence is the magnitude of the mean of the two unit phasors.",
+        params: [
+            param("first", .Number, "rad", "First initial phase."),
+            param("second", .Number, "rad", "Second initial phase."),
+            param("omega_a", .Number, "rad/s", "First natural frequency."),
+            param("omega_b", .Number, "rad/s", "Second natural frequency."),
+            param("coupling", .Number, "1/s", "Coupling."),
+            param("lag", .Number, "rad", "Phase lag."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("first", .Number, "rad", "Final first."),
+            output("second", .Number, "rad", "Final second."),
+            output("coherence", .Number, "", "Magnitude of the mean phasor."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"first":0.0,"second":1.0,"omega_a":1.0,"omega_b":1.2,"coupling":2.0,"lag":0.1,"time":3.0}"#,
+        run: { a => try run_phase_locking(a) },
+    })
+    all.push(Tool {
+        name: "toda_pair",
+        doc: "Evolve two equal unit masses coupled by one Toda bond. Free ends and dimensionless displacements give a bond potential exp(−r) + r − 1 for extension r. Equal and opposite forces conserve momentum.",
+        params: [
+            param("left", .Number, "", "Initial left displacement."),
+            param("right", .Number, "", "Initial right displacement."),
+            param("speed_a", .Number, "", "First initial velocity."),
+            param("speed_b", .Number, "", "Second initial velocity."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("left", .Number, "", "Final left."),
+            output("right", .Number, "", "Final right."),
+            output("speed_a", .Number, "", "Final speed a."),
+            output("speed_b", .Number, "", "Final speed b."),
+            output("energy", .Number, "", "Final energy."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"left":0.0,"right":0.5,"speed_a":0.0,"speed_b":0.0,"time":1.0}"#,
+        run: { a => try run_toda_pair(a) },
+    })
+    all.push(Tool {
+        name: "josephson_phase",
+        doc: "Advance a resistively and capacitively shunted junction under DC bias. Time uses inverse plasma frequency. Voltage is the scaled phase derivative. Bias and sinusoidal supercurrent are in units of critical current.",
+        params: [
+            param("phase", .Number, "rad", "Phase."),
+            param("voltage", .Number, "", "Voltage."),
+            param("damping", .Number, "", "Damping. Must be nonnegative."),
+            param("bias", .Number, "", "Bias."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("phase", .Number, "rad", "Final phase."),
+            output("voltage", .Number, "", "Final voltage."),
+            output("supercurrent", .Number, "", "Final supercurrent."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"phase":0.0,"voltage":0.0,"damping":0.2,"bias":1.2,"time":4.0}"#,
+        run: { a => try run_josephson_phase(a) },
+    })
+    all.push(Tool {
+        name: "laser_transient",
+        doc: "Simulate a pumped single-mode class B laser without spontaneous emission. A uniform single-mode reduction of spiking dynamics. Pump and inversion use threshold units. Time uses photon lifetimes. The ratio is population lifetime divided by photon lifetime. Zero seed stays dark.",
+        params: [
+            param("inversion", .Number, "", "Inversion. Must be nonnegative."),
+            param("photons", .Number, "", "Photons. Must be nonnegative."),
+            param("pump", .Number, "", "Pump. Must be nonnegative."),
+            param("lifetime_ratio", .Number, "", "Population to photon lifetime ratio. Must be positive."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("inversion", .Number, "", "Final inversion."),
+            output("photons", .Number, "", "Final photons."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"inversion":1.0,"photons":0.1,"pump":2.0,"lifetime_ratio":10.0,"time":20.0}"#,
+        run: { a => try run_laser_transient(a) },
+    })
+    all.push(Tool {
+        name: "gilbert_precession",
+        doc: "Evolve a unit macrospin in a constant axial field with Gilbert damping. Positive precession about +z. The half-angle tangent decays exponentially. The exact antiparallel state remains stationary. No anisotropy or thermal noise.",
+        params: [
+            param("tilt", .Number, "rad", "Tilt."),
+            param("azimuth", .Number, "rad", "Azimuth."),
+            param("omega", .Number, "rad/s", "Omega. Must be nonnegative."),
+            param("damping", .Number, "", "Damping. Must be nonnegative."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("mx", .Number, "", "Final mx."),
+            output("my", .Number, "", "Final my."),
+            output("mz", .Number, "", "Final mz."),
+        ],
+        example: r#"{"tilt":1.5,"azimuth":0.0,"omega":1000000.0,"damping":0.1,"time":1e-06}"#,
+        run: { a => try run_gilbert_precession(a) },
+    })
+    all.push(Tool {
+        name: "henon_map",
+        doc: "Iterate the dissipative Hénon map and report its local area factor. The simultaneous update is (1 − ax² + y, bx). Area changes by |b| each iteration. Escaping trajectories can overflow.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("a", .Number, "", "A."),
+            param("b", .Number, "", "B."),
+            param("iterations", .Integer, "", "Map iterations. At most 100000.").up_to(100000),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("area_factor", .Number, "", "Absolute Jacobian determinant per iteration."),
+        ],
+        cost: .Some({ a, _ => share(1, whole_of(a, "iterations"), 100000) }),
+        example: r#"{"x":0.0,"y":0.0,"a":1.4,"b":0.3,"iterations":40}"#,
+        run: { a => try run_henon_map(a) },
+    })
+    all.push(Tool {
+        name: "kicked_rotor",
+        doc: "Iterate the Chirikov standard map on the cylinder. Each kick adds K sin(angle) to momentum before the drift. The angle is wrapped to the principal branch after each drift. Energy is the dimensionless free kinetic energy.",
+        params: [
+            param("angle", .Number, "rad", "Angle."),
+            param("momentum", .Number, "", "Momentum."),
+            param("kick", .Number, "", "Kick."),
+            param("iterations", .Integer, "", "Map iterations. At most 100000.").up_to(100000),
+        ],
+        outputs: [
+            output("angle", .Number, "rad", "Final angle."),
+            output("momentum", .Number, "", "Final momentum."),
+            output("energy", .Number, "", "Final energy."),
+        ],
+        cost: .Some({ a, _ => share(1, whole_of(a, "iterations"), 100000) }),
+        example: r#"{"angle":0.5,"momentum":0.0,"kick":1.1,"iterations":50}"#,
+        run: { a => try run_kicked_rotor(a) },
+    })
+    all.push(Tool {
+        name: "binary_inspiral",
+        doc: "Track quadrupole orbital decay of a circular point-mass binary. Peters circular decay makes separation to the fourth power linear in time. Frequency is twice the orbital frequency. Remaining time is a formal extrapolation. Use only well outside the strong-field regime.",
+        params: [
+            param("mass_a", .Number, "kg", "Mass a. Must be positive."),
+            param("mass_b", .Number, "kg", "Mass b. Must be positive."),
+            param("separation", .Number, "m", "Separation. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("separation", .Number, "m", "Final separation."),
+            output("frequency", .Number, "Hz", "Gravitational wave frequency."),
+            output("remaining", .Number, "s", "Formal time to coalescence."),
+        ],
+        example: r#"{"mass_a":2e+30,"mass_b":2e+30,"separation":100000000.0,"time":10000000000.0}"#,
+        run: { a => try run_binary_inspiral(a) },
+    })
+    all.push(Tool {
+        name: "dust_expansion",
+        doc: "Propagate a flat pressureless Einstein–de Sitter universe. The scale factor grows as cosmic age to the power 2/3. Hubble rate is specified at the start. Radiation, curvature and vacuum energy are zero.",
+        params: [
+            param("initial_scale", .Number, "", "Initial scale. Must be positive."),
+            param("hubble", .Number, "1/s", "Initial Hubble rate. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("scale", .Number, "", "Final scale."),
+            output("hubble", .Number, "1/s", "Final hubble."),
+            output("density", .Number, "kg/m^3", "Mean matter density."),
+        ],
+        example: r#"{"initial_scale":1.0,"hubble":2e-18,"time":1e+17}"#,
+        run: { a => try run_dust_expansion(a) },
+    })
+    all.push(Tool {
+        name: "avrami_growth",
+        doc: "Track isothermal phase conversion by Avrami kinetics. The transformed fraction is 1 − exp(−(t/τ)ⁿ). The effective exponent and timescale stay fixed. At one timescale about 63.2% is transformed.",
+        params: [
+            param("timescale", .Number, "s", "Timescale. Must be positive."),
+            param("exponent", .Number, "", "Exponent. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("converted", .Number, "", "Final converted."),
+            output("unconverted", .Number, "", "Final unconverted."),
+        ],
+        example: r#"{"timescale":20.0,"exponent":3.0,"time":10.0}"#,
+        run: { a => try run_avrami_growth(a) },
+    })
+    all.push(Tool {
+        name: "maxwell_loading",
+        doc: "Advance a Maxwell element at a constant imposed shear rate. A linear spring and dashpot act in series. Zero applied rate gives stress relaxation. Constant rate approaches viscosity times shear rate.",
+        params: [
+            param("modulus", .Number, "Pa", "Modulus. Must be positive."),
+            param("viscosity", .Number, "Pa s", "Viscosity. Must be positive."),
+            param("initial", .Number, "Pa", "Initial stress."),
+            param("shear_rate", .Number, "1/s", "Shear rate."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("stress", .Number, "Pa", "Final stress."),
+            output("relaxation", .Number, "s", "Stress relaxation time."),
+            output("elastic_strain", .Number, "", "Final elastic strain."),
+        ],
+        example: r#"{"modulus":1000.0,"viscosity":2000.0,"initial":100.0,"shear_rate":0.2,"time":2.0}"#,
+        run: { a => try run_maxwell_loading(a) },
+    })
+    all.push(Tool {
+        name: "horton_infiltration",
+        doc: "Accumulate infiltration under continuously ponded conditions. The infiltration capacity decays exponentially to a steady value. The depth integrates that capacity with unlimited surface water and no dry-period recovery.",
+        params: [
+            param("initial", .Number, "m/s", "Initial capacity. Must be nonnegative."),
+            param("steady", .Number, "m/s", "Long-term capacity. Must be nonnegative."),
+            param("decay", .Number, "1/s", "Capacity decay rate. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("capacity", .Number, "m/s", "Final capacity."),
+            output("depth", .Number, "m", "Cumulative infiltrated depth."),
+        ],
+        example: r#"{"initial":2e-05,"steady":5e-06,"decay":0.001,"time":1800.0}"#,
+        run: { a => try run_horton_infiltration(a) },
+    })
+}
+
+priv fn run_lorenz_convection(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.lorenz_convection(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("sigma")?,
+        a.number("rho")?,
+        a.number("beta")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_rossler_flow(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.rossler_flow(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("a")?,
+        a.number("b")?,
+        a.number("c")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_chua_scroll(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.chua_scroll(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("alpha")?,
+        a.number("beta")?,
+        a.number("inner")?,
+        a.number("outer")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_phase_locking(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.phase_locking(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("omega_a")?,
+        a.number("omega_b")?,
+        a.number("coupling")?,
+        a.number("lag")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("coherence", result.coherence),
+    ])
+}
+
+priv fn run_toda_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.toda_pair(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("speed_a")?,
+        a.number("speed_b")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("left", result.left),
+        ("right", result.right),
+        ("speed_a", result.speed_a),
+        ("speed_b", result.speed_b),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_josephson_phase(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.josephson_phase(
+        a.number("phase")?,
+        a.number("voltage")?,
+        a.number("damping")?,
+        a.number("bias")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("phase", result.phase),
+        ("voltage", result.voltage),
+        ("supercurrent", result.supercurrent),
+    ])
+}
+
+priv fn run_laser_transient(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.laser_transient(
+        a.number("inversion")?,
+        a.number("photons")?,
+        a.number("pump")?,
+        a.number("lifetime_ratio")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("inversion", result.inversion),
+        ("photons", result.photons),
+    ])
+}
+
+priv fn run_gilbert_precession(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.gilbert_precession(
+        a.number("tilt")?,
+        a.number("azimuth")?,
+        a.number("omega")?,
+        a.number("damping")?,
+        a.number("time")?,
+    )?
+    record([
+        ("mx", result.mx),
+        ("my", result.my),
+        ("mz", result.mz),
+    ])
+}
+
+priv fn run_henon_map(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.henon_map(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("a")?,
+        a.number("b")?,
+        a.integer("iterations")?,
+    )?
+    record([
+        ("x", result.x),
+        ("y", result.y),
+        ("area_factor", result.area_factor),
+    ])
+}
+
+priv fn run_kicked_rotor(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.kicked_rotor(
+        a.number("angle")?,
+        a.number("momentum")?,
+        a.number("kick")?,
+        a.integer("iterations")?,
+    )?
+    record([
+        ("angle", result.angle),
+        ("momentum", result.momentum),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_binary_inspiral(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.binary_inspiral(
+        a.number("mass_a")?,
+        a.number("mass_b")?,
+        a.number("separation")?,
+        a.number("time")?,
+    )?
+    record([
+        ("separation", result.separation),
+        ("frequency", result.frequency),
+        ("remaining", result.remaining),
+    ])
+}
+
+priv fn run_dust_expansion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.dust_expansion(
+        a.number("initial_scale")?,
+        a.number("hubble")?,
+        a.number("time")?,
+    )?
+    record([
+        ("scale", result.scale),
+        ("hubble", result.hubble),
+        ("density", result.density),
+    ])
+}
+
+priv fn run_avrami_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.avrami_growth(
+        a.number("timescale")?,
+        a.number("exponent")?,
+        a.number("time")?,
+    )?
+    record([
+        ("converted", result.converted),
+        ("unconverted", result.unconverted),
+    ])
+}
+
+priv fn run_maxwell_loading(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.maxwell_loading(
+        a.number("modulus")?,
+        a.number("viscosity")?,
+        a.number("initial")?,
+        a.number("shear_rate")?,
+        a.number("time")?,
+    )?
+    record([
+        ("stress", result.stress),
+        ("relaxation", result.relaxation),
+        ("elastic_strain", result.elastic_strain),
+    ])
+}
+
+priv fn run_horton_infiltration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.horton_infiltration(
+        a.number("initial")?,
+        a.number("steady")?,
+        a.number("decay")?,
+        a.number("time")?,
+    )?
+    record([
+        ("capacity", result.capacity),
+        ("depth", result.depth),
+    ])
+}

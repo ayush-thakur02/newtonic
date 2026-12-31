@@ -26,6 +26,8 @@ for tool in catalog:
 plans = sorted((root / "examples/plans").glob("*.json"))
 for path in plans:
     result = json.loads(run("plan", path))
+    if path.stem == "rotor_restart" and result["restart"] != result["whole"]:
+        raise ValueError("Split rotor run differs from uninterrupted run")
     if set(result) != {step["id"] for step in json.loads(path.read_text())["steps"]}:
         raise ValueError(path.name)
 
@@ -34,6 +36,7 @@ target.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as bundle:
     bundle.writestr("catalog.json", json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
     for path in plans + [root / "LICENSE", root / "docs/AGENTS_GUIDE.md",
+                         root / "docs/SIMULATIONS.md",
                          root / "docs/research/README.md", root / "docs/research/sources.json",
                          root / "docs/ANALYSIS.md", root / "docs/VALIDATION.md", root / "examples/README.md"]:
         bundle.write(path, path.relative_to(root))

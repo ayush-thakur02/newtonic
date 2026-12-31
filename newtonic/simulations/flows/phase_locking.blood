@@ -1,0 +1,42 @@
+/// Phase synchronization.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.phase_locking]].
+@derive(Copy)
+pub struct PhaseLockingResult {
+    /// Final first. (rad)
+    pub first: f64
+    /// Final second. (rad)
+    pub second: f64
+    /// Magnitude of the mean phasor. (dimensionless)
+    pub coherence: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Evolve a pair of mutually coupled Sakaguchi–Kuramoto rotators.
+/// Coupling is per neighbour, without self-interaction. Phases are unwrapped. Coherence is the magnitude of the mean of the two unit phasors.
+/// Inputs in order are first (rad), second (rad), omega_a (rad/s), omega_b (rad/s), coupling (1/s), lag (rad), time (s).
+pub fn phase_locking(first: f64, second: f64, omega_a: f64, omega_b: f64, coupling: f64, lag: f64, time: f64) -> PhaseLockingResult fails { newtonic.Error } {
+    newtonic.require_finite("first", first)?
+    newtonic.require_finite("second", second)?
+    newtonic.require_finite("omega_a", omega_a)?
+    newtonic.require_finite("omega_b", omega_b)?
+    newtonic.require_finite("coupling", coupling)?
+    newtonic.require_finite("lag", lag)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [first, second]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        let delta = y[1] - y[0]
+        d[0] = omega_a + coupling * std.f64.sin(delta - lag)
+        d[1] = omega_b + coupling * std.f64.sin(-delta - lag)
+    }?
+    let order = std.f64.cos(0.5 * (state[1] - state[0])).abs()
+    PhaseLockingResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        coherence: newtonic.finite_result("coherence", order)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

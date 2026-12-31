@@ -251,3 +251,22 @@ reported coordinate and with the largest of 65 sample values. It cannot prove a
 global maximum. These comparisons apply to the catalog examples only. The Blood
 tests also check invalid intervals, singular regressions, an equal-rate cascade and
 a phase-shifted sinusoid.
+
+## Simulation domains
+
+The tests in `newtonic/simulations` run with `blood test`. Bounds below are
+absolute except for dimensionless ratios. See the [model guide](SIMULATIONS.md)
+for assumptions and publication records.
+
+| Systems | Test | Tolerance |
+| --- | --- | --- |
+| Lorenz and Rössler | Nonzero equilibrium and quarter-turn rotation | Exact and 1e-9 |
+| Chua | Odd symmetry across the piecewise breakpoint | 1e-11 |
+| Phase locking and Toda | Common phase, total momentum and bond energy | 1e-12, 1e-11 and 1e-9 |
+| Junction and laser | Stationary critical bias and pumped equilibrium | 1e-14 or exact |
+| Gilbert | Unit length, axial alignment and antiparallel fixed point | 1e-14 or exact |
+| Hénon and kicked rotor | One-step coordinates, free momentum and iteration cap | 1e-14 or exact |
+| Inspiral | Separation and frequency ratios after 15/16 of formal lifetime | 1e-13 |
+| Dust expansion | Comoving mass ratio | 1e-13 |
+| Avrami and Maxwell | Complementary fractions and stress after one relaxation time | 1e-14 |
+| Horton | Integrated depth for constant and decaying infiltration capacity | 1e-14 |

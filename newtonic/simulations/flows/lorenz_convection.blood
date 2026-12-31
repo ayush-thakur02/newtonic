@@ -1,0 +1,41 @@
+/// Atmospheric convection.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.lorenz_convection]].
+@derive(Copy)
+pub struct LorenzConvectionResult {
+    /// Final x. (dimensionless)
+    pub x: f64
+    /// Final y. (dimensionless)
+    pub y: f64
+    /// Final z. (dimensionless)
+    pub z: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Follow the three-mode Lorenz convection truncation.
+/// The states describe circulation, horizontal temperature contrast and vertical temperature distortion. Time is scaled by thermal diffusion. This low-order system cannot forecast weather.
+/// Inputs in order are x (dimensionless), y (dimensionless), z (dimensionless), sigma (dimensionless), rho (dimensionless), beta (dimensionless), time (dimensionless).
+pub fn lorenz_convection(x: f64, y: f64, z: f64, sigma: f64, rho: f64, beta: f64, time: f64) -> LorenzConvectionResult fails { newtonic.Error } {
+    newtonic.require_finite("x", x)?
+    newtonic.require_finite("y", y)?
+    newtonic.require_finite("z", z)?
+    newtonic.require_positive("sigma", sigma)?
+    newtonic.require_positive("rho", rho)?
+    newtonic.require_positive("beta", beta)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [x, y, z]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = sigma * (y[1] - y[0])
+        d[1] = y[0] * (rho - y[2]) - y[1]
+        d[2] = y[0] * y[1] - beta * y[2]
+    }?
+    LorenzConvectionResult {
+        x: newtonic.finite_result("x", state[0])?,
+        y: newtonic.finite_result("y", state[1])?,
+        z: newtonic.finite_result("z", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

@@ -1,0 +1,29 @@
+/// Catchment hydrology.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.horton_infiltration]].
+@derive(Copy)
+pub struct HortonInfiltrationResult {
+    /// Final capacity. (m/s)
+    pub capacity: f64
+    /// Cumulative infiltrated depth. (m)
+    pub depth: f64
+}
+
+/// Accumulate infiltration under continuously ponded conditions.
+/// The infiltration capacity decays exponentially to a steady value. The depth integrates that capacity with unlimited surface water and no dry-period recovery.
+/// Inputs in order are initial (m/s), steady (m/s), decay (1/s), time (s).
+pub fn horton_infiltration(initial: f64, steady: f64, decay: f64, time: f64) -> HortonInfiltrationResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("initial", initial)?
+    newtonic.require_nonnegative("steady", steady)?
+    newtonic.require_positive("decay", decay)?
+    newtonic.require_nonnegative("time", time)?
+    if steady > initial { fail newtonic.Error.invalid("steady", "cannot exceed initial capacity") }
+    let excess = initial - steady
+    let capacity = steady + excess * std.f64.exp(-decay * time)
+    let depth = steady * time - excess * std.f64.expm1(-decay * time) / decay
+    HortonInfiltrationResult {
+        capacity: newtonic.finite_result("capacity", capacity)?,
+        depth: newtonic.finite_result("depth", depth)?,
+    }
+}

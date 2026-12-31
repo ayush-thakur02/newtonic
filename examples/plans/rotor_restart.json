@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"id":"start","tool":"kicked_rotor","args":{"angle":0.5,"momentum":0,"kick":1.1,"iterations":20}},
+    {"id":"restart","tool":"kicked_rotor","args":{"angle":{"$ref":"start.angle"},"momentum":{"$ref":"start.momentum"},"kick":1.1,"iterations":30}},
+    {"id":"whole","tool":"kicked_rotor","args":{"angle":0.5,"momentum":0,"kick":1.1,"iterations":50}}
+  ]
+}

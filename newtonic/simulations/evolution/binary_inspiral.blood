@@ -1,0 +1,40 @@
+/// Gravitational radiation.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.binary_inspiral]].
+@derive(Copy)
+pub struct BinaryInspiralResult {
+    /// Final separation. (m)
+    pub separation: f64
+    /// Gravitational wave frequency. (Hz)
+    pub frequency: f64
+    /// Formal time to coalescence. (s)
+    pub remaining: f64
+}
+
+/// Track quadrupole orbital decay of a circular point-mass binary.
+/// Peters circular decay makes separation to the fourth power linear in time. Frequency is twice the orbital frequency. Remaining time is a formal extrapolation. Use only well outside the strong-field regime.
+/// Inputs in order are mass_a (kg), mass_b (kg), separation (m), time (s).
+pub fn binary_inspiral(mass_a: f64, mass_b: f64, separation: f64, time: f64) -> BinaryInspiralResult fails { newtonic.Error } {
+    newtonic.require_positive("mass_a", mass_a)?
+    newtonic.require_positive("mass_b", mass_b)?
+    newtonic.require_positive("separation", separation)?
+    newtonic.require_nonnegative("time", time)?
+    let g = newtonic.constants.BIG_G
+    let c = newtonic.constants.C
+    let total = mass_a + mass_b
+    let scale = g * total / (c * c)
+    let eta = (mass_a / total) * (mass_b / total)
+    let ratio = separation / scale
+    let duration = newtonic.finite_result("remaining", (5.0 / 256.0) * (separation / c) * ratio * ratio * ratio / eta)?
+    if time >= duration { fail newtonic.Error.invalid("time", "must precede formal coalescence") }
+    let remaining = duration - time
+    let r = separation * std.f64.sqrt(std.f64.sqrt(remaining / duration))
+    if r <= 6.0 * scale { fail newtonic.Error.invalid("separation", "final orbit must exceed six gravitational radii") }
+    let frequency = std.f64.sqrt(g * total / r) / (std.f64.PI * r)
+    BinaryInspiralResult {
+        separation: newtonic.finite_result("separation", r)?,
+        frequency: newtonic.finite_result("frequency", frequency)?,
+        remaining: newtonic.finite_result("remaining", remaining)?,
+    }
+}

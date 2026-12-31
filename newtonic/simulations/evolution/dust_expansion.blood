@@ -1,0 +1,31 @@
+/// Cosmology.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.dust_expansion]].
+@derive(Copy)
+pub struct DustExpansionResult {
+    /// Final scale. (dimensionless)
+    pub scale: f64
+    /// Final hubble. (1/s)
+    pub hubble: f64
+    /// Mean matter density. (kg/m^3)
+    pub density: f64
+}
+
+/// Propagate a flat pressureless Einstein–de Sitter universe.
+/// The scale factor grows as cosmic age to the power 2/3. Hubble rate is specified at the start. Radiation, curvature and vacuum energy are zero.
+/// Inputs in order are initial_scale (dimensionless), hubble (1/s), time (s).
+pub fn dust_expansion(initial_scale: f64, hubble: f64, time: f64) -> DustExpansionResult fails { newtonic.Error } {
+    newtonic.require_positive("initial_scale", initial_scale)?
+    newtonic.require_positive("hubble", hubble)?
+    newtonic.require_nonnegative("time", time)?
+    let factor = 1.0 + 1.5 * hubble * time
+    let size = initial_scale * std.f64.pow(factor, 2.0 / 3.0)
+    let rate = hubble / factor
+    let density = 3.0 * rate * rate / (8.0 * std.f64.PI * newtonic.constants.BIG_G)
+    DustExpansionResult {
+        scale: newtonic.finite_result("scale", size)?,
+        hubble: newtonic.finite_result("hubble", rate)?,
+        density: newtonic.finite_result("density", density)?,
+    }
+}

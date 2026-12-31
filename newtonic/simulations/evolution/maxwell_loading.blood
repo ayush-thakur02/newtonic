@@ -1,0 +1,33 @@
+/// Rheology.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.maxwell_loading]].
+@derive(Copy)
+pub struct MaxwellLoadingResult {
+    /// Final stress. (Pa)
+    pub stress: f64
+    /// Stress relaxation time. (s)
+    pub relaxation: f64
+    /// Final elastic strain. (dimensionless)
+    pub elastic_strain: f64
+}
+
+/// Advance a Maxwell element at a constant imposed shear rate.
+/// A linear spring and dashpot act in series. Zero applied rate gives stress relaxation. Constant rate approaches viscosity times shear rate.
+/// Inputs in order are modulus (Pa), viscosity (Pa s), initial (Pa), shear_rate (1/s), time (s).
+pub fn maxwell_loading(modulus: f64, viscosity: f64, initial: f64, shear_rate: f64, time: f64) -> MaxwellLoadingResult fails { newtonic.Error } {
+    newtonic.require_positive("modulus", modulus)?
+    newtonic.require_positive("viscosity", viscosity)?
+    newtonic.require_finite("initial", initial)?
+    newtonic.require_finite("shear_rate", shear_rate)?
+    newtonic.require_nonnegative("time", time)?
+    let tau = viscosity / modulus
+    let loss = -std.f64.expm1(-time / tau)
+    let stress = initial * std.f64.exp(-time / tau) + viscosity * shear_rate * loss
+    let strain = stress / modulus
+    MaxwellLoadingResult {
+        stress: newtonic.finite_result("stress", stress)?,
+        relaxation: newtonic.finite_result("relaxation", tau)?,
+        elastic_strain: newtonic.finite_result("elastic_strain", strain)?,
+    }
+}

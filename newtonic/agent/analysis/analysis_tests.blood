@@ -54,9 +54,10 @@ test "reject unbracketed levels, singular fits, invalid intervals and invalid bi
 }
 
 test "each response analysis has a second publication linked to the domain" {
-    let all = tools()
-    for i in 138..all.len() {
-        let p = std.json.Value.parse(citation(all[i].name)?)?
+    let analyses: Vec<Tool> = []
+    append_analyses(mut analyses)
+    for tool in analyses {
+        let p = std.json.Value.parse(citation(tool.name)?)?
         let .Some(model) = p.get_view("model_paper") else { assert false; return }
         for field in ["doi", "url", "authors", "year", "title", "journal"] {
             assert model.get_view(field).is_some()

@@ -1,0 +1,49 @@
+/// Lattice dynamics.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.toda_pair]].
+@derive(Copy)
+pub struct TodaPairResult {
+    /// Final left. (dimensionless)
+    pub left: f64
+    /// Final right. (dimensionless)
+    pub right: f64
+    /// Final speed a. (dimensionless)
+    pub speed_a: f64
+    /// Final speed b. (dimensionless)
+    pub speed_b: f64
+    /// Final energy. (dimensionless)
+    pub energy: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Evolve two equal unit masses coupled by one Toda bond.
+/// Free ends and dimensionless displacements give a bond potential exp(−r) + r − 1 for extension r. Equal and opposite forces conserve momentum.
+/// Inputs in order are left (dimensionless), right (dimensionless), speed_a (dimensionless), speed_b (dimensionless), time (dimensionless).
+pub fn toda_pair(left: f64, right: f64, speed_a: f64, speed_b: f64, time: f64) -> TodaPairResult fails { newtonic.Error } {
+    newtonic.require_finite("left", left)?
+    newtonic.require_finite("right", right)?
+    newtonic.require_finite("speed_a", speed_a)?
+    newtonic.require_finite("speed_b", speed_b)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [left, right, speed_a, speed_b]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        let force = -std.f64.expm1(y[0] - y[1])
+        d[0] = y[2]
+        d[1] = y[3]
+        d[2] = force
+        d[3] = -force
+    }?
+    let gap = state[1] - state[0]
+    let energy = 0.5 * (state[2] * state[2] + state[3] * state[3]) + std.f64.expm1(-gap) + gap
+    TodaPairResult {
+        left: newtonic.finite_result("left", state[0])?,
+        right: newtonic.finite_result("right", state[1])?,
+        speed_a: newtonic.finite_result("speed_a", state[2])?,
+        speed_b: newtonic.finite_result("speed_b", state[3])?,
+        energy: newtonic.finite_result("energy", energy)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
