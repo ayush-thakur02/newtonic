@@ -1,0 +1,1256 @@
+{
+  "models": {
+    "ringdown": {
+      "area": "Motion",
+      "description": "Oscillator displacement from rest",
+      "axis": "time",
+      "x": "s",
+      "y": "m",
+      "lower": 0,
+      "upper": 1,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "x0",
+          "unit": "m",
+          "example": 1.0
+        },
+        {
+          "name": "omega",
+          "unit": "rad/s",
+          "example": 2.0
+        },
+        {
+          "name": "zeta",
+          "unit": "",
+          "example": 0.1
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Damped harmonic oscillator",
+          "authors": [
+            "Wei Lee"
+          ],
+          "year": 1992,
+          "journal": "The Physics Teacher",
+          "volume": "30",
+          "issue": "7",
+          "page": "388-388",
+          "doi": "10.1119/1.2343586",
+          "url": "https://doi.org/10.1119/1.2343586"
+        }
+      }
+    },
+    "kepler": {
+      "area": "Gravity",
+      "description": "Elliptic two-body radius",
+      "axis": "true anomaly",
+      "x": "rad",
+      "y": "m",
+      "lower": 0,
+      "upper": 3,
+      "target": 7000000.0,
+      "parameters": [
+        {
+          "name": "semimajor",
+          "unit": "m",
+          "example": 7000000.0
+        },
+        {
+          "name": "eccentricity",
+          "unit": "",
+          "example": 0.3
+        }
+      ],
+      "domain": "signed",
+      "limit": "eccentricity < 1",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "The True‐ and Eccentric‐Anomaly Parameterizations of the Perturbed Kepler Motion",
+          "authors": [
+            "Laszlo A. Gergely",
+            "Zoltan I. Perjes",
+            "Matyas Vasuth"
+          ],
+          "year": 2000,
+          "journal": "The Astrophysical Journal Supplement Series",
+          "volume": "126",
+          "issue": "1",
+          "page": "79-84",
+          "doi": "10.1086/313290",
+          "url": "https://doi.org/10.1086/313290"
+        }
+      }
+    },
+    "hertz": {
+      "area": "Collisions",
+      "description": "Elastic sphere contact force",
+      "axis": "indentation",
+      "x": "m",
+      "y": "N",
+      "lower": 0,
+      "upper": 1e-05,
+      "target": 1,
+      "parameters": [
+        {
+          "name": "effective_modulus",
+          "unit": "Pa",
+          "example": 1000000000.0
+        },
+        {
+          "name": "effective_radius",
+          "unit": "m",
+          "example": 0.01
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "Ueber die Berührung fester elastischer Körper.",
+          "authors": [
+            "Heinrich Hertz"
+          ],
+          "year": 1882,
+          "journal": "crll",
+          "volume": "1882",
+          "issue": "92",
+          "page": "156-171",
+          "doi": "10.1515/crll.1882.92.156",
+          "url": "https://doi.org/10.1515/crll.1882.92.156"
+        }
+      }
+    },
+    "planck": {
+      "area": "Heat and gases",
+      "description": "Blackbody spectral radiance",
+      "axis": "wavelength",
+      "x": "m",
+      "y": "W/(sr m^3)",
+      "lower": 6e-07,
+      "upper": 2e-06,
+      "target": 10000000000000.0,
+      "parameters": [
+        {
+          "name": "temperature",
+          "unit": "K",
+          "example": 5800.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Ueber das Gesetz der Energieverteilung im Normalspectrum",
+          "authors": [
+            "Max Planck"
+          ],
+          "year": 1901,
+          "journal": "Annalen der Physik",
+          "volume": "309",
+          "issue": "3",
+          "page": "553-563",
+          "doi": "10.1002/andp.19013090310",
+          "url": "https://doi.org/10.1002/andp.19013090310"
+        }
+      }
+    },
+    "polarization": {
+      "area": "Waves and light",
+      "description": "Fresnel p reflectance",
+      "axis": "incidence angle",
+      "x": "rad",
+      "y": "",
+      "lower": 0,
+      "upper": 0.9,
+      "target": 0.02,
+      "parameters": [
+        {
+          "name": "n1",
+          "unit": "",
+          "example": 1.0
+        },
+        {
+          "name": "n2",
+          "unit": "",
+          "example": 1.5
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "upper < pi/2",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "IX. On the laws which regulate the polarisation of light by reflexion from transparent bodies. By David Brewster, LL. D. F. R. S. Edin. and F. S. A. Edin. In a letter addressed to Right Hon. Sir Joseph Banks, Bart. K. B. P. R. S",
+          "authors": [
+            "David Brewster"
+          ],
+          "year": 1815,
+          "journal": "Philosophical Transactions of the Royal Society of London",
+          "issue": "105",
+          "page": "125-159",
+          "doi": "10.1098/rstl.1815.0010",
+          "url": "https://doi.org/10.1098/rstl.1815.0010"
+        }
+      }
+    },
+    "cascade": {
+      "area": "Chemistry",
+      "description": "Intermediate fraction in irreversible A to B to C",
+      "axis": "time",
+      "x": "s",
+      "y": "",
+      "lower": 0,
+      "upper": 0.5,
+      "target": 0.2,
+      "parameters": [
+        {
+          "name": "first_rate",
+          "unit": "1/s",
+          "example": 2.0
+        },
+        {
+          "name": "second_rate",
+          "unit": "1/s",
+          "example": 1.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "The explicit analysis of consecutive pseudo-first-order reactions: Application to kinetics of thiolysis of dithiasuccinoyl (Dts) amino acids",
+          "authors": [
+            "George Barany"
+          ],
+          "year": 1980,
+          "journal": "Analytical Biochemistry",
+          "volume": "109",
+          "issue": "1",
+          "page": "114-122",
+          "doi": "10.1016/0003-2697(80)90018-4",
+          "url": "https://doi.org/10.1016/0003-2697(80)90018-4"
+        }
+      }
+    },
+    "well": {
+      "area": "Quantum",
+      "description": "Infinite well ground state probability density",
+      "axis": "position",
+      "x": "m",
+      "y": "1/m",
+      "lower": 0,
+      "upper": 5e-10,
+      "target": 1000000000.0,
+      "parameters": [
+        {
+          "name": "length",
+          "unit": "m",
+          "example": 1e-09
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "upper <= length",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Quantisierung als Eigenwertproblem",
+          "authors": [
+            "E. Schrödinger"
+          ],
+          "year": 1926,
+          "journal": "Annalen der Physik",
+          "volume": "384",
+          "issue": "4",
+          "page": "361-376",
+          "doi": "10.1002/andp.19263840404",
+          "url": "https://doi.org/10.1002/andp.19263840404"
+        }
+      }
+    },
+    "clock": {
+      "area": "Relativity",
+      "description": "Static Schwarzschild clock rate relative to infinity",
+      "axis": "radius",
+      "x": "m",
+      "y": "",
+      "lower": 6000,
+      "upper": 30000,
+      "target": 0.85,
+      "parameters": [
+        {
+          "name": "mass",
+          "unit": "kg",
+          "example": 2e+30
+        }
+      ],
+      "domain": "positive",
+      "limit": "lower above horizon",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Die Grundlage der allgemeinen Relativitätstheorie",
+          "authors": [
+            "A. Einstein"
+          ],
+          "year": 1916,
+          "journal": "Annalen der Physik",
+          "volume": "354",
+          "issue": "7",
+          "page": "769-822",
+          "doi": "10.1002/andp.19163540702",
+          "url": "https://doi.org/10.1002/andp.19163540702"
+        }
+      }
+    },
+    "shock": {
+      "area": "Fluids",
+      "description": "Normal shock stagnation pressure ratio",
+      "axis": "upstream Mach number",
+      "x": "",
+      "y": "",
+      "lower": 1,
+      "upper": 3,
+      "target": 0.7,
+      "parameters": [
+        {
+          "name": "gamma",
+          "unit": "",
+          "example": 1.4
+        }
+      ],
+      "domain": "positive",
+      "limit": "lower >= 1",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "Flow derivatives and curvatures for a normal shock",
+          "authors": [
+            "G. Emanuel"
+          ],
+          "year": 2017,
+          "journal": "Shock Waves",
+          "volume": "28",
+          "issue": "2",
+          "page": "427-435",
+          "doi": "10.1007/s00193-017-0742-8",
+          "url": "https://doi.org/10.1007/s00193-017-0742-8"
+        }
+      }
+    },
+    "resonator": {
+      "area": "Linear circuits",
+      "description": "Series RLC mean power at fixed RMS voltage",
+      "axis": "frequency",
+      "x": "Hz",
+      "y": "W",
+      "lower": 100,
+      "upper": 500,
+      "target": 1,
+      "parameters": [
+        {
+          "name": "resistance",
+          "unit": "ohm",
+          "example": 10.0
+        },
+        {
+          "name": "inductance",
+          "unit": "H",
+          "example": 0.01
+        },
+        {
+          "name": "capacitance",
+          "unit": "F",
+          "example": 1e-05
+        },
+        {
+          "name": "voltage",
+          "unit": "V",
+          "example": 10.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Driven Series RLC Circuit and Resonance: A Graphic Approach to Energy",
+          "authors": [
+            "Fabiana Botelho Kneubil"
+          ],
+          "year": 2020,
+          "journal": "The Physics Teacher",
+          "volume": "58",
+          "issue": "4",
+          "page": "256-259",
+          "doi": "10.1119/1.5145472",
+          "url": "https://doi.org/10.1119/1.5145472"
+        }
+      }
+    },
+    "beam": {
+      "area": "Linear elasticity",
+      "description": "Small-deflection cantilever under tip load",
+      "axis": "position from clamp",
+      "x": "m",
+      "y": "m",
+      "lower": 0,
+      "upper": 1,
+      "target": 0.001,
+      "parameters": [
+        {
+          "name": "force",
+          "unit": "N",
+          "example": 10.0
+        },
+        {
+          "name": "length",
+          "unit": "m",
+          "example": 1.0
+        },
+        {
+          "name": "rigidity",
+          "unit": "N_m^2",
+          "example": 1000.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "upper <= length",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "Cartesian and piecewise parametric large deflection solutions of tip point loaded Euler–Bernoulli cantilever beams",
+          "authors": [
+            "Hafez Tari",
+            "G.L. Kinzel",
+            "D.A. Mendelsohn"
+          ],
+          "year": 2015,
+          "journal": "International Journal of Mechanical Sciences",
+          "volume": "100",
+          "page": "216-225",
+          "doi": "10.1016/j.ijmecsci.2015.06.024",
+          "url": "https://doi.org/10.1016/j.ijmecsci.2015.06.024"
+        }
+      }
+    },
+    "sound": {
+      "area": "Acoustics",
+      "description": "Isotropic far-field RMS pressure",
+      "axis": "radius",
+      "x": "m",
+      "y": "Pa",
+      "lower": 1,
+      "upper": 10,
+      "target": 1,
+      "parameters": [
+        {
+          "name": "density",
+          "unit": "kg/m^3",
+          "example": 1.2
+        },
+        {
+          "name": "speed",
+          "unit": "m/s",
+          "example": 343.0
+        },
+        {
+          "name": "power",
+          "unit": "W",
+          "example": 1.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "Spherical sound-waves of finite amplitude",
+          "authors": [
+            "N W McLachlan",
+            "A L Meyers"
+          ],
+          "year": 1935,
+          "journal": "Proceedings of the Physical Society",
+          "volume": "47",
+          "issue": "4",
+          "page": "644-656",
+          "doi": "10.1088/0959-5309/47/4/309",
+          "url": "https://doi.org/10.1088/0959-5309/47/4/309"
+        }
+      }
+    },
+    "absorption": {
+      "area": "Photon physics",
+      "description": "Beer attenuation of transmitted power",
+      "axis": "distance",
+      "x": "m",
+      "y": "W",
+      "lower": 0,
+      "upper": 2,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "power",
+          "unit": "W",
+          "example": 1.0
+        },
+        {
+          "name": "coefficient",
+          "unit": "1/m",
+          "example": 1.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Bestimmung der Absorption des rothen Lichts in farbigen Flüssigkeiten",
+          "authors": [
+            "Beer"
+          ],
+          "year": 1852,
+          "journal": "Annalen der Physik",
+          "volume": "162",
+          "issue": "5",
+          "page": "78-88",
+          "doi": "10.1002/andp.18521620505",
+          "url": "https://doi.org/10.1002/andp.18521620505"
+        }
+      }
+    },
+    "libration": {
+      "area": "Nonlinear motion",
+      "description": "Nonlinear pendulum period",
+      "axis": "amplitude",
+      "x": "rad",
+      "y": "s",
+      "lower": 0,
+      "upper": 2,
+      "target": 2.3,
+      "parameters": [
+        {
+          "name": "length",
+          "unit": "m",
+          "example": 1.0
+        },
+        {
+          "name": "gravity",
+          "unit": "m/s^2",
+          "example": 9.81
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "upper < pi",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Exact and Approximate Formulae for the Period of Simple Pendulum",
+          "authors": [
+            "Junyi Li"
+          ],
+          "year": 2023,
+          "journal": "Highlights in Science, Engineering and Technology",
+          "volume": "72",
+          "page": "108-112",
+          "doi": "10.54097/sen92159",
+          "url": "https://doi.org/10.54097/sen92159"
+        }
+      }
+    },
+    "rabi": {
+      "area": "Quantum dynamics",
+      "description": "Coherent excitation from the ground state",
+      "axis": "time",
+      "x": "s",
+      "y": "",
+      "lower": 0,
+      "upper": 1,
+      "target": 0.4,
+      "parameters": [
+        {
+          "name": "drive",
+          "unit": "rad/s",
+          "example": 2.0
+        },
+        {
+          "name": "detuning",
+          "unit": "rad/s",
+          "example": 1.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Space Quantization in a Gyrating Magnetic Field",
+          "authors": [
+            "I. I. Rabi"
+          ],
+          "year": 1937,
+          "journal": "Physical Review",
+          "volume": "51",
+          "issue": "8",
+          "page": "652-654",
+          "doi": "10.1103/physrev.51.652",
+          "url": "https://doi.org/10.1103/physrev.51.652"
+        }
+      }
+    },
+    "hill": {
+      "area": "Orbital dynamics",
+      "description": "Closed Hill orbit radial offset from maximum",
+      "axis": "time",
+      "x": "s",
+      "y": "m",
+      "lower": 0,
+      "upper": 3000,
+      "target": 0,
+      "parameters": [
+        {
+          "name": "amplitude",
+          "unit": "m",
+          "example": 100.0
+        },
+        {
+          "name": "mean_motion",
+          "unit": "rad/s",
+          "example": 0.001
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Terminal Guidance System for Satellite Rendezvous",
+          "authors": [
+            "W. H. CLOHESSY",
+            "R. S. WILTSHIRE"
+          ],
+          "year": 1960,
+          "journal": "Journal of the Aerospace Sciences",
+          "volume": "27",
+          "issue": "9",
+          "page": "653-658",
+          "doi": "10.2514/8.8704",
+          "url": "https://doi.org/10.2514/8.8704"
+        }
+      }
+    },
+    "memory": {
+      "area": "Heat and mass transport",
+      "description": "Running Brownian diffusivity",
+      "axis": "time",
+      "x": "s",
+      "y": "m^2/s",
+      "lower": 0,
+      "upper": 3,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "diffusivity",
+          "unit": "m^2/s",
+          "example": 1.0
+        },
+        {
+          "name": "relaxation",
+          "unit": "s",
+          "example": 1.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "On the Theory of the Brownian Motion",
+          "authors": [
+            "G. E. Uhlenbeck",
+            "L. S. Ornstein"
+          ],
+          "year": 1930,
+          "journal": "Physical Review",
+          "volume": "36",
+          "issue": "5",
+          "page": "823-841",
+          "doi": "10.1103/physrev.36.823",
+          "url": "https://doi.org/10.1103/physrev.36.823"
+        }
+      }
+    },
+    "monoanion": {
+      "area": "Chemical equilibria",
+      "description": "Diprotic acid monoanion concentration with pKa inputs",
+      "axis": "pH",
+      "x": "",
+      "y": "mol/m^3",
+      "lower": 1,
+      "upper": 5,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "total",
+          "unit": "mol/m^3",
+          "example": 1.0
+        },
+        {
+          "name": "first",
+          "unit": "",
+          "example": 3.0
+        },
+        {
+          "name": "second",
+          "unit": "",
+          "example": 8.0
+        }
+      ],
+      "domain": "signed",
+      "limit": "",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "The pH at the First Equivalence Point in the Titration of a Diprotic Acid",
+          "authors": [
+            "Addison Ault"
+          ],
+          "year": 2003,
+          "journal": "Journal of Chemical Education",
+          "volume": "80",
+          "issue": "12",
+          "page": "1382",
+          "doi": "10.1021/ed080p1382",
+          "url": "https://doi.org/10.1021/ed080p1382"
+        }
+      }
+    },
+    "mixing": {
+      "area": "Chemical thermodynamics",
+      "description": "Regular solution molar Gibbs energy of mixing",
+      "axis": "mole fraction",
+      "x": "",
+      "y": "J/mol",
+      "lower": 0.01,
+      "upper": 0.5,
+      "target": -800,
+      "parameters": [
+        {
+          "name": "temperature",
+          "unit": "K",
+          "example": 300.0
+        },
+        {
+          "name": "interaction",
+          "unit": "J/mol",
+          "example": 1000.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "upper < 1",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "SOLUBILITY. XII. REGULAR SOLUTIONS 1",
+          "authors": [
+            "Joel H. Hildebrand"
+          ],
+          "year": 1929,
+          "journal": "Journal of the American Chemical Society",
+          "volume": "51",
+          "issue": "1",
+          "page": "66-80",
+          "doi": "10.1021/ja01376a009",
+          "url": "https://doi.org/10.1021/ja01376a009"
+        }
+      }
+    },
+    "dimer": {
+      "area": "Reaction dynamics",
+      "description": "Reversible dimer small-signal relaxation time",
+      "axis": "total monomer equivalents",
+      "x": "mol/m^3",
+      "y": "s",
+      "lower": 0.1,
+      "upper": 10,
+      "target": 0.3,
+      "parameters": [
+        {
+          "name": "association",
+          "unit": "m^3/(mol_s)",
+          "example": 1.0
+        },
+        {
+          "name": "reverse",
+          "unit": "1/s",
+          "example": 1.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Exact solutions of reversible dimerization and trimerization kinetics",
+          "authors": [
+            "Alejandro Pérez Paz"
+          ],
+          "year": 2024,
+          "journal": "ChemTexts",
+          "volume": "10",
+          "issue": "4",
+          "doi": "10.1007/s40828-024-00196-x",
+          "url": "https://doi.org/10.1007/s40828-024-00196-x"
+        }
+      }
+    },
+    "coverage": {
+      "area": "Surface and electrochemical dynamics",
+      "description": "Langmuir surface coverage",
+      "axis": "pressure",
+      "x": "Pa",
+      "y": "",
+      "lower": 0,
+      "upper": 3,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "affinity",
+          "unit": "1/Pa",
+          "example": 1.0
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "THE ADSORPTION OF GASES ON PLANE SURFACES OF GLASS, MICA AND PLATINUM.",
+          "authors": [
+            "Irving Langmuir"
+          ],
+          "year": 1918,
+          "journal": "Journal of the American Chemical Society",
+          "volume": "40",
+          "issue": "9",
+          "page": "1361-1403",
+          "doi": "10.1021/ja02242a004",
+          "url": "https://doi.org/10.1021/ja02242a004"
+        }
+      }
+    },
+    "doppler": {
+      "area": "Molecular spectroscopy",
+      "description": "Thermal Gaussian height relative to line centre",
+      "axis": "frequency offset",
+      "x": "Hz",
+      "y": "",
+      "lower": 0,
+      "upper": 2000000000.0,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "center",
+          "unit": "Hz",
+          "example": 500000000000000.0
+        },
+        {
+          "name": "particle",
+          "unit": "kg",
+          "example": 4.65e-26
+        },
+        {
+          "name": "temperature",
+          "unit": "K",
+          "example": 300.0
+        }
+      ],
+      "domain": "signed",
+      "limit": "",
+      "source": {
+        "role": "related study",
+        "paper": {
+          "title": "Dispersion corrections to the Gaussian profile describing the Doppler broadening of spectral lines",
+          "authors": [
+            "S. Wójtewicz",
+            "P. Wcisło",
+            "D. Lisak",
+            "R. Ciuryło"
+          ],
+          "year": 2016,
+          "journal": "Physical Review A",
+          "volume": "93",
+          "issue": "4",
+          "doi": "10.1103/physreva.93.042512",
+          "url": "https://doi.org/10.1103/physreva.93.042512"
+        }
+      }
+    },
+    "einstein": {
+      "area": "Statistical thermodynamics",
+      "description": "Harmonic mode molar heat capacity",
+      "axis": "temperature",
+      "x": "K",
+      "y": "J/(mol K)",
+      "lower": 100,
+      "upper": 1000,
+      "target": 5,
+      "parameters": [
+        {
+          "name": "frequency",
+          "unit": "Hz",
+          "example": 10000000000000.0
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Die Plancksche Theorie der Strahlung und die Theorie der spezifischen Wärme",
+          "authors": [
+            "A. Einstein"
+          ],
+          "year": 1907,
+          "journal": "Annalen der Physik",
+          "volume": "327",
+          "issue": "1",
+          "page": "180-190",
+          "doi": "10.1002/andp.19063270110",
+          "url": "https://doi.org/10.1002/andp.19063270110"
+        }
+      }
+    },
+    "forster": {
+      "area": "Excited-state dynamics",
+      "description": "Dipole energy transfer efficiency",
+      "axis": "separation",
+      "x": "m",
+      "y": "",
+      "lower": 1e-09,
+      "upper": 1e-08,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "radius",
+          "unit": "m",
+          "example": 5e-09
+        }
+      ],
+      "domain": "positive",
+      "limit": "",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Zwischenmolekulare Energiewanderung und Fluoreszenz",
+          "authors": [
+            "Th. Förster"
+          ],
+          "year": 1948,
+          "journal": "Annalen der Physik",
+          "volume": "437",
+          "issue": "1-2",
+          "page": "55-75",
+          "doi": "10.1002/andp.19484370105",
+          "url": "https://doi.org/10.1002/andp.19484370105"
+        }
+      }
+    },
+    "mayo": {
+      "area": "Polymer dynamics",
+      "description": "Mayo-Lewis instantaneous first monomer fraction",
+      "axis": "first monomer feed fraction",
+      "x": "",
+      "y": "",
+      "lower": 0,
+      "upper": 1,
+      "target": 0.5,
+      "parameters": [
+        {
+          "name": "ratio_a",
+          "unit": "",
+          "example": 0.5
+        },
+        {
+          "name": "ratio_b",
+          "unit": "",
+          "example": 0.25
+        }
+      ],
+      "domain": "nonnegative",
+      "limit": "upper <= 1",
+      "source": {
+        "role": "model",
+        "paper": {
+          "title": "Copolymerization. I. A Basis for Comparing the Behavior of Monomers in Copolymerization; The Copolymerization of Styrene and Methyl Methacrylate",
+          "authors": [
+            "Frank R. Mayo",
+            "Frederick M. Lewis"
+          ],
+          "year": 1944,
+          "journal": "Journal of the American Chemical Society",
+          "volume": "66",
+          "issue": "9",
+          "page": "1594-1601",
+          "doi": "10.1021/ja01237a052",
+          "url": "https://doi.org/10.1021/ja01237a052"
+        }
+      }
+    }
+  },
+  "methods": {
+    "sensitivity": {
+      "description": "Five-point midpoint derivatives with step span/128.",
+      "outputs": {
+        "gradient": "Y/X",
+        "curvature": "Y/X^2"
+      },
+      "extra": null,
+      "paper": {
+        "title": "Generation of finite difference formulas on arbitrarily spaced grids",
+        "authors": [
+          "Bengt Fornberg"
+        ],
+        "year": 1988,
+        "journal": "Mathematics of Computation",
+        "volume": "51",
+        "issue": "184",
+        "page": "699-706",
+        "doi": "10.1090/s0025-5718-1988-0935077-0",
+        "url": "https://doi.org/10.1090/s0025-5718-1988-0935077-0"
+      }
+    },
+    "integral": {
+      "description": "Clenshaw-Curtis area and absolute change from 16 to 32 panels.",
+      "outputs": {
+        "integral": "Y X",
+        "difference": "Y X"
+      },
+      "extra": null,
+      "paper": {
+        "title": "A method for numerical integration on an automatic computer",
+        "authors": [
+          "C. W. Clenshaw",
+          "A. R. Curtis"
+        ],
+        "year": 1960,
+        "journal": "Numerische Mathematik",
+        "volume": "2",
+        "issue": "1",
+        "page": "197-205",
+        "doi": "10.1007/bf01386223",
+        "url": "https://doi.org/10.1007/bf01386223"
+      }
+    },
+    "interpolation": {
+      "description": "Degree-eight Chebyshev estimate and actual minus estimated response.",
+      "outputs": {
+        "estimate": "Y",
+        "residual": "Y"
+      },
+      "extra": [
+        "fraction",
+        "Number",
+        "Relative position from 0 to 1.",
+        0.37
+      ],
+      "paper": {
+        "title": "A method for numerical integration on an automatic computer",
+        "authors": [
+          "C. W. Clenshaw",
+          "A. R. Curtis"
+        ],
+        "year": 1960,
+        "journal": "Numerische Mathematik",
+        "volume": "2",
+        "issue": "1",
+        "page": "197-205",
+        "doi": "10.1007/bf01386223",
+        "url": "https://doi.org/10.1007/bf01386223"
+      }
+    },
+    "threshold": {
+      "description": "Find one bracketed crossing and report response minus target.",
+      "outputs": {
+        "coordinate": "X",
+        "residual": "Y"
+      },
+      "extra": [
+        "target",
+        "Number",
+        "Response bracketed by endpoint values.",
+        null
+      ],
+      "paper": {
+        "title": "A new algorithm for computing a single root of a real continuous function",
+        "authors": [
+          "C. Ridders"
+        ],
+        "year": 1979,
+        "journal": "IEEE Transactions on Circuits and Systems",
+        "volume": "26",
+        "issue": "11",
+        "page": "979-980",
+        "doi": "10.1109/tcs.1979.1084580",
+        "url": "https://doi.org/10.1109/tcs.1979.1084580"
+      }
+    },
+    "peak": {
+      "description": "Golden-section maximum including endpoints on a unimodal interval.",
+      "outputs": {
+        "coordinate": "X",
+        "maximum": "Y"
+      },
+      "extra": null,
+      "paper": {
+        "title": "Sequential Minimax Search for a Maximum",
+        "authors": [
+          "J. Kiefer"
+        ],
+        "year": 1953,
+        "journal": "Proceedings of the American Mathematical Society",
+        "volume": "4",
+        "issue": "3",
+        "page": "502-506",
+        "doi": "10.2307/2032161",
+        "url": "https://doi.org/10.2307/2032161"
+      }
+    },
+    "harmonic": {
+      "description": "Goertzel cosine and sine amplitudes on 64 half-open samples.",
+      "outputs": {
+        "cosine": "Y",
+        "sine": "Y"
+      },
+      "extra": [
+        "bin",
+        "Integer",
+        "Cycles per interval from 1 to 31.",
+        1,
+        31
+      ],
+      "paper": {
+        "title": "An Algorithm for the Evaluation of Finite Trigonometric Series",
+        "authors": [
+          "Gerald Goertzel"
+        ],
+        "year": 1958,
+        "journal": "The American Mathematical Monthly",
+        "volume": "65",
+        "issue": "1",
+        "page": "34",
+        "doi": "10.2307/2310304",
+        "url": "https://doi.org/10.2307/2310304"
+      }
+    },
+    "calibration": {
+      "description": "Fit observation = gain times response plus offset by least squares.",
+      "outputs": {
+        "gain": "",
+        "offset": "Y"
+      },
+      "extra": [
+        "observations",
+        "Numbers",
+        "2 to 128 measurements evenly spaced including endpoints.",
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        128
+      ],
+      "paper": {
+        "title": "VII. Mathematical contributions to the theory of evolution.—III. Regression, heredity, and panmixia",
+        "authors": [
+          "Karl Pearson"
+        ],
+        "year": 1896,
+        "journal": "Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character",
+        "issue": "187",
+        "page": "253-318",
+        "doi": "10.1098/rsta.1896.0007",
+        "url": "https://doi.org/10.1098/rsta.1896.0007"
+      }
+    },
+    "autocorrelation": {
+      "description": "Pearson correlation between overlapping portions of 65 uniform samples.",
+      "outputs": {
+        "correlation": ""
+      },
+      "extra": [
+        "lag",
+        "Integer",
+        "Sample shift between 1 and 62.",
+        4,
+        62
+      ],
+      "paper": {
+        "title": "VII. Mathematical contributions to the theory of evolution.—III. Regression, heredity, and panmixia",
+        "authors": [
+          "Karl Pearson"
+        ],
+        "year": 1896,
+        "journal": "Philosophical Transactions of the Royal Society of London. Series A, Containing Papers of a Mathematical or Physical Character",
+        "issue": "187",
+        "page": "253-318",
+        "doi": "10.1098/rsta.1896.0007",
+        "url": "https://doi.org/10.1098/rsta.1896.0007"
+      }
+    },
+    "quartiles": {
+      "description": "Type-seven quartiles of 65 uniform samples including endpoints.",
+      "outputs": {
+        "lower_quartile": "Y",
+        "median": "Y",
+        "upper_quartile": "Y"
+      },
+      "extra": null,
+      "paper": {
+        "title": "Sample Quantiles in Statistical Packages",
+        "authors": [
+          "Rob J. Hyndman",
+          "Yanan Fan"
+        ],
+        "year": 1996,
+        "journal": "The American Statistician",
+        "volume": "50",
+        "issue": "4",
+        "page": "361-365",
+        "doi": "10.1080/00031305.1996.10473566",
+        "url": "https://doi.org/10.1080/00031305.1996.10473566"
+      }
+    },
+    "moments": {
+      "description": "Welford mean and population standard deviation of 65 uniform samples.",
+      "outputs": {
+        "mean": "Y",
+        "deviation": "Y"
+      },
+      "extra": null,
+      "paper": {
+        "title": "Note on a Method for Calculating Corrected Sums of Squares and Products",
+        "authors": [
+          "B. P. Welford"
+        ],
+        "year": 1962,
+        "journal": "Technometrics",
+        "volume": "4",
+        "issue": "3",
+        "page": "419-420",
+        "doi": "10.1080/00401706.1962.10490022",
+        "url": "https://doi.org/10.1080/00401706.1962.10490022"
+      }
+    }
+  }
+}

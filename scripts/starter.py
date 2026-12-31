@@ -35,11 +35,11 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as bundle:
     bundle.writestr("catalog.json", json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
     for path in plans + [root / "LICENSE", root / "docs/AGENTS_GUIDE.md",
                          root / "docs/research/README.md", root / "docs/research/sources.json",
-                         root / "docs/VALIDATION.md", root / "examples/README.md"]:
+                         root / "docs/ANALYSIS.md", root / "docs/VALIDATION.md", root / "examples/README.md"]:
         bundle.write(path, path.relative_to(root))
     bundle.writestr("START.md", f"""# Newtonic {version}
 
-Install the [matching CLI](https://github.com/ayush-thakur02/newtonic-blood/releases/tag/v{version}).
+Use the CLI built from the same checkout as this bundle.
 With newtonic on PATH, run these commands from the extracted directory.
 
 ```sh

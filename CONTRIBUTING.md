@@ -72,3 +72,23 @@ Add the paper's Crossref metadata and scope to `docs/research/sources.json`. Lin
 publication by DOI. Use `model`, `method` or `related study` to describe its role. Run
 `python3 scripts/references.py` and commit both outputs. Verify with
 `python3 scripts/references.py --check` and `blood test`. The starter builder also checks each citation against the index. Keep validation tests independent.
+
+### Response analyses
+
+Edit the model and method matrix in `scripts/analysis.json`. Keep the parameter
+order aligned with `newtonic/agent/analysis/models.blood`. The numerical routines
+live in `methods.blood`. Cite the numerical paper and identify the scope of the
+domain paper. Build the registry before rendering the research index.
+
+```sh
+python3 scripts/analysis.py
+python3 scripts/references.py
+python3 scripts/analysis.py --check
+python3 scripts/references.py --check
+blood check
+blood lint
+blood test
+```
+
+Avoid hand edits to the generated registry and bibliography. Update the category
+table, the response guide and numerical regression tests together.

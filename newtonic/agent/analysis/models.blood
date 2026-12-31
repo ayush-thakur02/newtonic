@@ -1,0 +1,49 @@
+/// Responses in SI units. Parameter order follows the model table in scripts/analysis.json.
+namespace newtonic.agent
+
+priv fn response(model: str, p: [f64], x: f64) -> f64 fails { newtonic.Error } {
+    match model {
+        "ringdown" => newtonic.mechanics.damped_oscillator(p[0], 0.0, p[1], p[2], x)?.x,
+        "kepler" => p[0] * (1.0 - p[1]) * (1.0 + p[1]) / (1.0 + p[1] * std.f64.cos(x)),
+        "hertz" => (4.0 / 3.0) * p[0] * std.f64.sqrt(p[1] * x) * x,
+        "planck" => newtonic.thermo.planck_radiance(x, p[0])?,
+        "polarization" => newtonic.optics.fresnel(p[0], p[1], x)?.p,
+        "cascade" => {
+            // Consecutive first-order steps. Factor out the slower exponential.
+            let delta = (p[0] - p[1]).abs()
+            let t = if delta == 0.0 { x } else { -std.f64.expm1(-delta * x) / delta }
+            p[0] * t * std.f64.exp(-std.f64.min(p[0], p[1]) * x)
+        },
+        "well" => {
+            let s = std.f64.sin(std.f64.PI * (x / p[0]))
+            2.0 * s * s / p[0]
+        },
+        "clock" => newtonic.relativity.clock_rate(p[0], x)?,
+        "shock" => newtonic.fluids.normal_shock(x, p[0])?.total_pressure,
+        "resonator" => newtonic.circuits.series_impedance(p[0], p[1], p[2], x, p[3])?.power,
+        "beam" => p[0] * x * x * (3.0 * p[1] - x) / (6.0 * p[2]),
+        "sound" => newtonic.acoustics.spherical_sound(p[0], p[1], p[2], x)?.pressure,
+        "absorption" => newtonic.photonics.optical_attenuation(p[0], p[1], x)?.transmitted,
+        "libration" => newtonic.mechanics.pendulum_period(p[0], x, p[1])?,
+        "rabi" => {
+            let w = std.f64.hypot(p[0], p[1])
+            let amp = (p[0] / w) * std.f64.sin(0.5 * w * x)
+            amp * amp
+        },
+        "hill" => p[0] * std.f64.cos(p[1] * x),
+        "memory" => newtonic.transport.velocity_memory(p[0], p[1], x)?.running,
+        "monoanion" => newtonic.equilibria.diprotic_speciation(p[0], x, p[1], p[2])?.single,
+        "mixing" => newtonic.thermochemistry.regular_solution(p[0], x, p[1])?.mixing,
+        "dimer" => newtonic.reaction_dynamics.dimer_relaxation(x, p[0], p[1])?.time_constant,
+        "coverage" => newtonic.interfaces.langmuir_loading(x, p[0], 1.0)?.coverage,
+        "doppler" => newtonic.spectroscopy.doppler_profile(p[0], x, p[1], p[2])?.relative,
+        "einstein" => newtonic.ensembles.vibrational_ensemble(p[0], x)?.capacity,
+        "forster" => 1.0 / (1.0 + std.f64.pow(x / p[0], 6.0)),
+        "mayo" => {
+            let y = 1.0 - x
+            let a = x * (p[0] * x + y)
+            a / (a + y * (p[1] * y + x))
+        },
+        _ => fail bad("model", "unknown response"),
+    }
+}

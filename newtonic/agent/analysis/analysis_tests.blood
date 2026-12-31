@@ -1,0 +1,65 @@
+namespace newtonic.agent
+
+// Equal reactivity ratios of one reduce the Mayo-Lewis curve to y = x.
+test "analysis of an ideal copolymer reproduces exact uniform grid statistics" {
+    let text = r#"{"ratio_a":1,"ratio_b":1,"lower":0,"upper":1}"#
+    let stats = run("mayo_moments", text)?
+    assert number_at(stats, "mean") == 0.5
+    assert (number_at(stats, "deviation") - std.f64.sqrt(11.0 / 128.0)).abs() < 1e-14
+    let q = run("mayo_quartiles", text)?
+    assert number_at(q, "lower_quartile") == 0.25
+    assert number_at(q, "median") == 0.5
+    assert number_at(q, "upper_quartile") == 0.75
+    let lag = run("mayo_autocorrelation", r#"{"ratio_a":1,"ratio_b":1,"lower":0,"upper":1,"lag":8}"#)?
+    assert (number_at(lag, "correlation") - 1.0).abs() < 1e-14
+    let fit = run("mayo_calibration", r#"{"ratio_a":1,"ratio_b":1,"lower":0,"upper":1,"observations":[2,3,4]}"#)?
+    assert number_at(fit, "gain") == 2.0
+    assert number_at(fit, "offset") == 2.0
+}
+
+test "cantilever polynomial fixes the units of derivatives, area and interpolation" {
+    // F = 6, EI = 1, L = 2 gives y = 6x^2 - x^3.
+    let text = r#"{"force":6,"rigidity":1,"length":2,"lower":0,"upper":2}"#
+    let d = run("beam_sensitivity", text)?
+    assert (number_at(d, "gradient") - 9.0).abs() < 1e-12
+    assert (number_at(d, "curvature") - 6.0).abs() < 1e-12
+    let area = run("beam_integral", text)?
+    assert (number_at(area, "integral") - 12.0).abs() < 1e-12
+    let y = run("beam_interpolation", r#"{"force":6,"rigidity":1,"length":2,"lower":0,"upper":2,"fraction":0.25}"#)?
+    assert (number_at(y, "estimate") - 1.375).abs() < 1e-12
+    assert number_at(y, "residual").abs() < 1e-12
+}
+
+test "analysis locates an interior peak and a decreasing crossing" {
+    let p = run("cascade_peak", r#"{"first_rate":2,"second_rate":2,"lower":0,"upper":3}"#)?
+    assert (number_at(p, "coordinate") - 0.5).abs() < 1e-7
+    assert (number_at(p, "maximum") - std.f64.exp(-1.0)).abs() < 1e-13
+    let t = run("absorption_threshold", r#"{"power":1,"coefficient":1,"lower":0,"upper":3,"target":0.5}"#)?
+    assert (number_at(t, "coordinate") - std.f64.ln(2.0)).abs() < 1e-13
+    assert number_at(t, "residual").abs() < 1e-13
+}
+
+test "harmonics retain amplitude and phase at the left endpoint" {
+    let h = run("hill_harmonic", r#"{"amplitude":3,"mean_motion":1,"lower":1.5707963267948966,"upper":7.853981633974483,"bin":1}"#)?
+    assert number_at(h, "cosine").abs() < 1e-12
+    assert (number_at(h, "sine") + 3.0).abs() < 1e-12
+}
+
+test "reject unbracketed levels, singular fits, invalid intervals and invalid bins" {
+    assert refused_at("coverage_threshold", r#"{"affinity":1,"lower":0,"upper":1,"target":1}"#)? == "target"
+    assert refused_at("kepler_calibration", r#"{"semimajor":1,"eccentricity":0,"lower":0,"upper":1,"observations":[1,2]}"#)? == "upper"
+    assert refused_at("well_integral", r#"{"length":1,"lower":0,"upper":2}"#)? == "upper"
+    assert refused_at("coverage_moments", r#"{"affinity":1,"lower":1,"upper":1}"#)? == "upper"
+    assert refused_at("hill_harmonic", r#"{"amplitude":1,"mean_motion":1,"lower":0,"upper":1,"bin":32}"#)? == "bin"
+}
+
+test "each response analysis has a second publication linked to the domain" {
+    let all = tools()
+    for i in 138..all.len() {
+        let p = std.json.Value.parse(citation(all[i].name)?)?
+        let .Some(model) = p.get_view("model_paper") else { assert false; return }
+        for field in ["doi", "url", "authors", "year", "title", "journal"] {
+            assert model.get_view(field).is_some()
+        }
+    }
+}

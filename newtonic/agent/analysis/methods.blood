@@ -1,0 +1,202 @@
+/// Bounded one-dimensional analyses shared by the response models.
+namespace newtonic.agent
+
+priv struct Curve {
+    model: str
+    p: Vec<f64>
+    lo: f64
+    hi: f64
+}
+
+priv fn Curve.point(c: Curve, u: f64) -> f64 {
+    if u == 1.0 { return c.hi }
+    c.lo + (c.hi - c.lo) * u
+}
+
+priv fn Curve.value(c: Curve, u: f64) -> f64 fails { newtonic.Error } {
+    newtonic.finite_result("response", response(c.model, c.p, c.point(u))?)?
+}
+
+priv fn sensitivity(c: Curve) -> std.json.Value fails { newtonic.Error } {
+    let h = (c.hi - c.lo) / 128.0
+    let y = c.value(0.5)?
+    let a = c.value(62.0 / 128.0)? - y
+    let b = c.value(63.0 / 128.0)? - y
+    let d = c.value(65.0 / 128.0)? - y
+    let e = c.value(66.0 / 128.0)? - y
+    record([("gradient", (a - e + 8.0 * (d - b)) / (12.0 * h)),
+            ("curvature", (16.0 * (b + d) - a - e) / (12.0 * h * h))])
+}
+
+// Cosine coefficients at Chebyshev extrema. Fold the two half weights
+// into the coefficients so the same series can be evaluated or integrated.
+priv fn coefficients(c: Curve, n: u64) -> Vec<f64> fails { newtonic.Error } {
+    let y: Vec<f64> = []
+    let step = std.f64.PI / n.to_f64()
+    for j in 0..(n + 1) {
+        let weight = if j == 0 || j == n { 0.5 } else { 1.0 }
+        y.push(weight * c.value(0.5 + 0.5 * std.f64.cos(step * j.to_f64()))?)
+    }
+    let out: Vec<f64> = []
+    for k in 0..(n + 1) {
+        let sum = 0.0
+        for j in 0..(n + 1) { sum += y[j] * std.f64.cos(step * (j * k).to_f64()) }
+        let weight = if k == 0 || k == n { 1.0 } else { 2.0 }
+        out.push(weight * sum / n.to_f64())
+    }
+    out
+}
+
+priv fn quadrature(c: Curve, n: u64) -> f64 fails { newtonic.Error } {
+    let a = coefficients(c, n)?
+    let sum = a[0]
+    for k in 1..(n / 2 + 1) { sum += a[2 * k] / (1.0 - 4.0 * (k * k).to_f64()) }
+    sum * (c.hi - c.lo)
+}
+
+priv fn interpolate_curve(c: Curve, u: f64) -> std.json.Value fails { newtonic.Error } {
+    if u < 0.0 || u > 1.0 { fail bad("fraction", "expected 0 through 1") }
+    let a = coefficients(c, 8)?
+    let t = 2.0 * u - 1.0
+    let prev = 1.0
+    let curr = t
+    let sum = a[0] + a[1] * t
+    for i in 2..9u64 {
+        let next = 2.0 * t * curr - prev
+        sum += a[i] * next
+        prev = curr
+        curr = next
+    }
+    record([("estimate", sum), ("residual", c.value(u)? - sum)])
+}
+
+priv fn threshold(c: Curve, target: f64) -> std.json.Value fails { newtonic.Error } {
+    let lo = 0.0
+    let hi = 1.0
+    let a = c.value(lo)? - target
+    let b = c.value(hi)? - target
+    if a != 0.0 && b != 0.0 && (a > 0.0) == (b > 0.0) {
+        fail bad("target", "bracket the target between the endpoint responses")
+    }
+    for _ in 0..64 {
+        if a == 0.0 || b == 0.0 || hi - lo < 1e-14 { break }
+        let m = (lo + hi) / 2.0
+        let f = c.value(m)? - target
+        if f == 0.0 { return record([("coordinate", c.point(m)), ("residual", f)]) }
+        // Scale Ridders' correction before squaring. Use bisection if it stalls.
+        let scale = std.f64.max(f.abs(), std.f64.max(a.abs(), b.abs()))
+        let s = f / scale
+        let den = std.f64.sqrt(s * s - (a / scale) * (b / scale))
+        let sign = if a > b { 1.0 } else { -1.0 }
+        let u = if den > 0.0 { m + sign * (m - lo) * s / den } else { m }
+        if (a > 0.0) == (f > 0.0) { lo = m; a = f } else { hi = m; b = f }
+        if u > lo && u < hi {
+            let g = c.value(u)? - target
+            if (a > 0.0) == (g > 0.0) { lo = u; a = g } else { hi = u; b = g }
+        }
+    }
+    let best = if a.abs() < b.abs() { lo } else { hi }
+    record([("coordinate", c.point(best)), ("residual", c.value(best)? - target)])
+}
+
+priv fn peak(c: Curve) -> std.json.Value fails { newtonic.Error } {
+    let l = 0.0
+    let r = 1.0
+    let best = l
+    let y = c.value(l)?
+    if c.value(r)? > y { best = r; y = c.value(r)? }
+    for _ in 0..64 {
+        let d = (r - l) * 0.3819660112501051
+        let a = c.value(l + d)?
+        let b = c.value(r - d)?
+        if a > y { best = l + d; y = a }
+        if b > y { best = r - d; y = b }
+        if a < b { l += d } else { r -= d }
+    }
+    record([("coordinate", c.point(best)), ("maximum", y)])
+}
+
+priv fn harmonic(c: Curve, bin: u64) -> std.json.Value fails { newtonic.Error } {
+    if bin == 0 { fail bad("bin", "choose a bin from 1 to 31") }
+    let angle = std.f64.PI * bin.to_f64() / 32.0
+    let co = std.f64.cos(angle)
+    let s = 0.0
+    let prev = 0.0
+    for i in 0..64u64 {
+        let next = c.value(i.to_f64() / 64.0)? + 2.0 * co * s - prev
+        prev = s
+        s = next
+    }
+    // Rotate by one sample for the origin at the first grid point.
+    record([("cosine", (s * co - prev) / 32.0), ("sine", -s * std.f64.sin(angle) / 32.0)])
+}
+
+priv fn paired(c: Curve, lag: u64, obs: [f64]) -> std.json.Value fails { newtonic.Error } {
+    let n = if lag > 0 { 65 - lag } else { obs.len() }
+    if n < 2 { fail bad("observations", "supply at least two observations") }
+    let steps = if lag > 0 { 64.0 } else { (n - 1).to_f64() }
+    let mx = 0.0
+    let my = 0.0
+    let xx = 0.0
+    let xy = 0.0
+    let yy = 0.0
+    for i in 0..n {
+        let x = c.value(i.to_f64() / steps)?
+        let y = if lag > 0 { c.value((i + lag).to_f64() / steps)? } else { obs[i] }
+        let dx = x - mx
+        let dy = y - my
+        mx += dx / (i + 1).to_f64()
+        my += dy / (i + 1).to_f64()
+        xx += dx * (x - mx)
+        xy += dx * (y - my)
+        yy += dy * (y - my)
+    }
+    if xx <= 0.0 { fail bad("upper", "choose an interval with varying response") }
+    if lag > 0 {
+        if yy <= 0.0 { fail bad("lag", "shifted response is constant") }
+        return record([("correlation", xy / std.f64.sqrt(xx) / std.f64.sqrt(yy))])
+    }
+    let gain = xy / xx
+    record([("gain", gain), ("offset", my - gain * mx)])
+}
+
+priv fn analyze(a: Args, model: str, method: str) -> std.json.Value fails { newtonic.Error } {
+    let c = prepare_curve(a, model)?
+    match method {
+        "sensitivity" => sensitivity(c)?,
+        "integral" => {
+            let value = quadrature(c, 32)?
+            record([("integral", value), ("difference", (value - quadrature(c, 16)?).abs())])
+        },
+        "interpolation" => interpolate_curve(c, a.number("fraction")?)?,
+        "threshold" => threshold(c, a.number("target")?)?,
+        "peak" => peak(c)?,
+        "harmonic" => harmonic(c, a.integer("bin")?)?,
+        "calibration" => paired(c, 0, a.numbers("observations")?)?,
+        "autocorrelation" => {
+            let lag = a.integer("lag")?
+            if lag == 0 { fail bad("lag", "choose a lag from 1 to 62") }
+            paired(c, lag, [])?
+        },
+        "quartiles" => {
+            let y: Vec<f64> = []
+            for i in 0..65u64 { y.push(c.value(i.to_f64() / 64.0)?) }
+            y.sort_by { x, z =>
+                if x < z { Ordering.Less } else if x > z { Ordering.Greater } else { Ordering.Equal }
+            }
+            record([("lower_quartile", y[16]), ("median", y[32]), ("upper_quartile", y[48])])
+        },
+        "moments" => {
+            let mean = 0.0
+            let ss = 0.0
+            for i in 0..65u64 {
+                let y = c.value(i.to_f64() / 64.0)?
+                let d = y - mean
+                mean += d / (i + 1).to_f64()
+                ss += d * (y - mean)
+            }
+            record([("mean", mean), ("deviation", std.f64.sqrt(ss / 65.0))])
+        },
+        _ => fail bad("method", "unknown analysis"),
+    }
+}

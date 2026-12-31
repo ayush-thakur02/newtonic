@@ -4,6 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- Added ten response analyses in each of 25 categories, bringing the catalog to 388.
+- Analysis citations include both a method paper and a domain source.
+
 - Added one tool per category, bringing the scientific catalog from 113 to 138.
 - The MCP server now accepts `cite` with a single tool name. The CLI and MCP return the
   same bibliographic record. Existing simulation responses retain their original schemas.

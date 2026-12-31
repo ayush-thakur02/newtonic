@@ -348,3 +348,12 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `mode_entropy` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic oscillator |
 | `transfer_distance` | `{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}` | One pair, no other quenching mechanism |
 | `copolymer_azeotrope` | `{"ratio_a":0.5,"ratio_b":0.25}` | Terminal model, unique interior composition |
+
+## Response analyses
+
+Use the [model and method tables](ANALYSIS.md) to select one of 250 analyses.
+For instance, call `absorption_threshold` with
+`{"power":1,"coefficient":1,"lower":0,"upper":2,"target":0.5}`.
+Read `coordinate` in metres and inspect `residual` in watts before passing the
+result to another tool. For these tools, `cite` returns the method paper with a
+nested `model_paper` publication. The same pair is available through the CLI.
