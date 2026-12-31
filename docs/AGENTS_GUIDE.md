@@ -330,3 +330,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `velocity_memory` | `{"diffusivity":2.0,"relaxation":2.0,"time":1.0}` | One-dimensional stationary Langevin motion |
 | `diprotic_buffer` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Ideal solute contribution excluding water |
 | `van_t_hoff` | `{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}` | Temperature-independent reaction enthalpy |
+| `dimer_relaxation` | `{"total":3.0,"association":1.0,"reverse":1.0}` | Linearized around a closed-system equilibrium |

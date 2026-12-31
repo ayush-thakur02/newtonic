@@ -2199,5 +2199,20 @@
       "doi": "10.1515/jnet-2017-0007",
       "url": "https://doi.org/10.1515/jnet-2017-0007"
     }
+  },
+  "dimer_relaxation": {
+    "role": "model",
+    "paper": {
+      "title": "Exact solutions of reversible dimerization and trimerization kinetics",
+      "authors": [
+        "Alejandro Pérez Paz"
+      ],
+      "year": 2024,
+      "journal": "ChemTexts",
+      "volume": "10",
+      "issue": "4",
+      "doi": "10.1007/s40828-024-00196-x",
+      "url": "https://doi.org/10.1007/s40828-024-00196-x"
+    }
   }
 }

@@ -2344,6 +2344,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}"#,
             run: { a => try run_van_t_hoff(a) },
         },
+        Tool {
+            name: "dimer_relaxation",
+            doc: "Linearize reversible dimerization at fixed total monomer equivalents.",
+            params: [
+                param("total", .Number, "mol/m^3", "Total monomer equivalents. Must be positive."),
+                param("association", .Number, "m^3/(mol s)", "Forward pair coefficient. Must be positive."),
+                param("reverse", .Number, "1/s", "Dissociation rate. Must be positive."),
+            ],
+            outputs: [
+                output("monomer", .Number, "mol/m^3", "Equilibrium free monomer."),
+                output("dimer", .Number, "mol/m^3", "Equilibrium dimer concentration."),
+                output("time_constant", .Number, "s", "Small perturbation relaxation time."),
+            ],
+            example: r#"{"total":3.0,"association":1.0,"reverse":1.0}"#,
+            run: { a => try run_dimer_relaxation(a) },
+        },
     ]
 }
 
@@ -4216,5 +4232,18 @@ priv fn run_van_t_hoff(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("enthalpy", result.enthalpy),
         ("entropy", result.entropy),
+    ])
+}
+
+priv fn run_dimer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.dimer_relaxation(
+        a.number("total")?,
+        a.number("association")?,
+        a.number("reverse")?,
+    )?
+    record([
+        ("monomer", result.monomer),
+        ("dimer", result.dimer),
+        ("time_constant", result.time_constant),
     ])
 }

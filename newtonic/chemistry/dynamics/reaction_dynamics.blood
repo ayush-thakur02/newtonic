@@ -175,3 +175,28 @@ pub fn photoisomerization(initial: f64, forward: f64, reverse: f64, thermal: f64
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Near-equilibrium dimer relaxation.
+@derive(Copy)
+pub struct DimerRelaxationResult {
+    /// Equilibrium free monomer. (mol/m^3)
+    pub monomer: f64
+    /// Equilibrium dimer concentration. (mol/m^3)
+    pub dimer: f64
+    /// Small perturbation relaxation time. (s)
+    pub time_constant: f64
+}
+
+/// Linearize reversible dimerization at fixed total monomer equivalents.
+/// Inputs in order are total (mol/m^3), association (m^3/(mol s)), reverse (1/s).
+pub fn dimer_relaxation(total: f64, association: f64, reverse: f64) -> DimerRelaxationResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_positive("association", association)?
+    newtonic.require_positive("reverse", reverse)?
+    let free = total / (0.5 + std.f64.sqrt(0.25 + 2.0 * association * total / reverse))
+    DimerRelaxationResult {
+        monomer: newtonic.finite_result("monomer", free)?,
+        dimer: newtonic.finite_result("dimer", association * free / reverse * free)?,
+        time_constant: newtonic.finite_result("time_constant", 1.0 / (reverse + 4.0 * association * free))?,
+    }
+}
