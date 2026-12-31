@@ -2099,6 +2099,20 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}"#,
             run: { a => try run_normal_impact(a) },
         },
+        Tool {
+            name: "blackbody_peak",
+            doc: "Locate the wavelength-domain Planck peak and evaluate its radiance and total exitance.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Wien peak."),
+                output("radiance", .Number, "W/(m^3 sr)", "Peak radiance."),
+                output("exitance", .Number, "W/m^2", "Total emitted flux."),
+            ],
+            example: r#"{"temperature":1000.0}"#,
+            run: { a => try run_blackbody_peak(a) },
+        },
     ]
 }
 
@@ -3774,5 +3788,16 @@ priv fn run_normal_impact(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("first", result.first),
         ("second", result.second),
         ("loss", result.loss),
+    ])
+}
+
+priv fn run_blackbody_peak(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermo.blackbody_peak(
+        a.number("temperature")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("radiance", result.radiance),
+        ("exitance", result.exitance),
     ])
 }

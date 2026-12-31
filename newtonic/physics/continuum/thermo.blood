@@ -243,3 +243,26 @@ pub fn Rod.mean(rod: Rod) -> f64 {
     for i in 1..n - 1 { sum += rod.temperature[i] }
     sum / (n - 1).to_f64()
 }
+
+/// Blackbody peak and integrated emission.
+@derive(Copy)
+pub struct BlackbodyPeakResult {
+    /// Wien peak. (m)
+    pub wavelength: f64
+    /// Peak radiance. (W/(m^3 sr))
+    pub radiance: f64
+    /// Total emitted flux. (W/m^2)
+    pub exitance: f64
+}
+
+/// Locate the wavelength-domain Planck peak and evaluate its radiance and total exitance.
+/// Inputs in order are temperature (K).
+pub fn blackbody_peak(temperature: f64) -> BlackbodyPeakResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    let peak = wien_peak(temperature)?
+    BlackbodyPeakResult {
+        wavelength: newtonic.finite_result("wavelength", peak)?,
+        radiance: newtonic.finite_result("radiance", planck_radiance(peak, temperature)?)?,
+        exitance: newtonic.finite_result("exitance", radiant_exitance(temperature, 1.0)?)?,
+    }
+}

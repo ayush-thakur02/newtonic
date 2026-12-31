@@ -1928,5 +1928,21 @@
       "doi": "10.1143/jjap.26.1230",
       "url": "https://doi.org/10.1143/jjap.26.1230"
     }
+  },
+  "blackbody_peak": {
+    "role": "model",
+    "paper": {
+      "title": "Ueber das Gesetz der Energieverteilung im Normalspectrum",
+      "authors": [
+        "Max Planck"
+      ],
+      "year": 1901,
+      "journal": "Annalen der Physik",
+      "volume": "309",
+      "issue": "3",
+      "page": "553-563",
+      "doi": "10.1002/andp.19013090310",
+      "url": "https://doi.org/10.1002/andp.19013090310"
+    }
   }
 }

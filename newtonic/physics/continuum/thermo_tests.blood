@@ -167,3 +167,13 @@ test "Planck radiance survives extreme wavelengths on both sides of the peak" {
     assert newtonic.testing.close(planck_radiance(1e100, 1e300)?, classical, 1e-12)
     assert (try planck_radiance(1e-100, 1e100)).is_err()
 }
+
+test "blackbody_peak agrees with Wien displacement and integrated flux at 1000 K" {
+    let r = blackbody_peak(1000.0)?
+    assert newtonic.testing.close(r.wavelength, 2.897771955e-6, 1e-7)
+    assert newtonic.testing.close(r.exitance, 56703.74419, 1e-7)
+}
+
+test "blackbody_peak rejects invalid inputs" {
+    assert (try blackbody_peak(-1.0)).is_err()
+}

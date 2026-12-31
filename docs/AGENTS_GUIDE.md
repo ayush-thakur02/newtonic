@@ -314,3 +314,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `cyclotron` | `{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}` | Nonrelativistic motion perpendicular to the field |
 | `orbit_transfer` | `{"mu":1.0,"start":1.0,"finish":3.0}` | Coplanar two-body transfer, instantaneous burns |
 | `normal_impact` | `{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}` | Constant normal restitution, no friction |
+| `blackbody_peak` | `{"temperature":1000.0}` | Ideal blackbody in vacuum |
