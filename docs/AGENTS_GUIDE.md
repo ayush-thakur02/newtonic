@@ -269,3 +269,4 @@ limits and shorten the time interval before retrying.
 | `vibrational_ensemble` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic mode |
 | `conformer_population` | `{"temperature":300.0,"energy":5000.0,"weight":3.0}` | Two families with temperature-independent energies and statistical weights |
 | `translation_entropy` | `{"temperature":300.0,"pressure":100000.0,"particle":6.6335209e-26}` | Classical dilute gas, excludes internal states |
+| `rotational_ensemble` | `{"temperature":300.0,"constant":50000000000.0,"cutoff":100.0}` | Finite sum, increase the cutoff to check convergence |

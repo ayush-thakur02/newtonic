@@ -130,6 +130,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `ensembles.vibrational_ensemble` | the geometric distribution with adjacent weight ratio one half | 1e-7 or exact |
 | `ensembles.conformer_population` | degeneracy exactly compensating an energy gap | 1e-7 or exact |
 | `ensembles.translation_entropy` | a prescribed phase space density of one thousandth | 1e-7 or exact |
+| `ensembles.rotational_ensemble` | equal total weights for the first two rotational levels | 1e-7 or exact |
 
 ## Adaptive simulations
 

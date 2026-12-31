@@ -30,3 +30,14 @@ test "translation_entropy agrees with a prescribed phase space density of one th
 test "translation_entropy rejects invalid inputs" {
     assert (try translation_entropy(-1.0, 100000.0, 6.6335209e-26)).is_err()
 }
+
+test "rotational_ensemble agrees with equal total weights for the first two rotational levels" {
+    let r = rotational_ensemble(300.0, 150.0 * newtonic.constants.K_B * std.f64.ln(3.0) / newtonic.constants.H, 1.0)?
+    assert newtonic.testing.close(r.partition, 2.0, 1e-7)
+    assert newtonic.testing.close(r.tail, 0.5, 1e-7)
+    assert newtonic.testing.close(r.energy, 150.0 * newtonic.constants.R * std.f64.ln(3.0), 1e-7)
+}
+
+test "rotational_ensemble rejects invalid inputs" {
+    assert (try rotational_ensemble(300.0, 1e10, 4097.0)).is_err()
+}

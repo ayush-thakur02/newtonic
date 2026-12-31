@@ -83,3 +83,39 @@ pub fn translation_entropy(temperature: f64, pressure: f64, particle: f64) -> Tr
         degeneracy: newtonic.finite_result("degeneracy", std.f64.exp(log_density))?,
     }
 }
+
+/// Finite rotational partition sums.
+@derive(Copy)
+pub struct RotationalEnsembleResult {
+    /// Rotational partition sum. (dimensionless)
+    pub partition: f64
+    /// Mean molar rotational energy. (J/mol)
+    pub energy: f64
+    /// Population of the last included level. (dimensionless)
+    pub tail: f64
+}
+
+/// Sum rotational states of a heteronuclear linear rotor through a specified angular momentum and return the cutoff population.
+/// Inputs in order are temperature (K), constant (Hz), cutoff (dimensionless).
+pub fn rotational_ensemble(temperature: f64, constant: f64, cutoff: f64) -> RotationalEnsembleResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("constant", constant)?
+    newtonic.require_nonnegative("cutoff", cutoff)?
+    if cutoff > 4096.0 || cutoff != std.f64.round(cutoff) { fail newtonic.Error.invalid("cutoff", "must be an integer from zero through 4096") }
+    let x = newtonic.constants.H / newtonic.constants.K_B * constant / temperature
+    let sum: f64 = 1.0
+    let mean: f64 = 0.0
+    let term: f64 = 1.0
+    for i in 0..cutoff.to_u64() {
+        let j = i.to_f64() + 1.0
+        let energy = x * j * (j + 1.0)
+        term = (2.0 * j + 1.0) * std.f64.exp(-energy)
+        sum += term
+        mean += (energy - mean) * (term / sum)
+    }
+    RotationalEnsembleResult {
+        partition: newtonic.finite_result("partition", sum)?,
+        energy: newtonic.finite_result("energy", newtonic.constants.R * temperature * mean)?,
+        tail: newtonic.finite_result("tail", term / sum)?,
+    }
+}
