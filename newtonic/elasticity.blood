@@ -122,3 +122,35 @@ pub fn shaft_twist(shear: f64, outer: f64, inner: f64, length: f64, torque: f64)
         energy: newtonic.finite_result("energy", 0.5 * torque * gradient * length)?,
     }
 }
+
+/// bulk and shear wave speeds.
+@derive(Copy)
+pub struct ElasticSpeedsResult {
+    /// Shear modulus. (Pa)
+    pub shear: f64
+    /// Bulk modulus. (Pa)
+    pub bulk: f64
+    /// Compressional speed. (m/s)
+    pub longitudinal: f64
+    /// Shear speed. (m/s)
+    pub transverse: f64
+}
+
+/// Recover the elastic moduli and longitudinal and transverse wave speeds in a homogeneous isotropic solid.
+/// Inputs in order are young (Pa), poisson (dimensionless), density (kg/m^3).
+pub fn elastic_speeds(young: f64, poisson: f64, density: f64) -> ElasticSpeedsResult fails { newtonic.Error } {
+    newtonic.require_positive("young", young)?
+    newtonic.require_finite("poisson", poisson)?
+    newtonic.require_positive("density", density)?
+    if poisson <= -1.0 || poisson >= 0.5 { fail newtonic.Error.invalid("poisson", "must be between -1 and 0.5 exclusively") }
+    let g = young / (2.0 * (1.0 + poisson))
+    let k = young / (3.0 * (1.0 - 2.0 * poisson))
+    let transverse = std.f64.sqrt(g) / std.f64.sqrt(density)
+    let compression = std.f64.sqrt(k) / std.f64.sqrt(density)
+    ElasticSpeedsResult {
+        shear: newtonic.finite_result("shear", g)?,
+        bulk: newtonic.finite_result("bulk", k)?,
+        longitudinal: newtonic.finite_result("longitudinal", std.f64.hypot(compression, std.f64.sqrt(4.0 / 3.0) * transverse))?,
+        transverse: newtonic.finite_result("transverse", transverse)?,
+    }
+}

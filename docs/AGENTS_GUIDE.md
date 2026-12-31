@@ -102,3 +102,4 @@ access without JSON, call the physics modules directly.
 | `cantilever_tip` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}` | Euler–Bernoulli beam, small rotation, no shear deflection |
 | `column_buckling` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}` | Perfect slender column, elastic onset only, no design factors |
 | `shaft_twist` | `{"shear":80000000000.0,"outer":0.025,"inner":0.01,"length":2.0,"torque":100.0}` | Uniform circular section, elastic torsion |
+| `elastic_speeds` | `{"young":200000000000.0,"poisson":0.3,"density":7850.0}` | Infinite isotropic elastic medium, no attenuation |

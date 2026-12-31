@@ -752,6 +752,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"shear":80000000000.0,"outer":0.025,"inner":0.01,"length":2.0,"torque":100.0}"#,
             run: { a => try run_shaft_twist(a) },
         },
+        Tool {
+            name: "elastic_speeds",
+            doc: "Recover the elastic moduli and longitudinal and transverse wave speeds in a homogeneous isotropic solid.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("poisson", .Number, "", "Poisson ratio strictly between -1 and 0.5."),
+                param("density", .Number, "kg/m^3", "Mass density. Must be positive."),
+            ],
+            outputs: [
+                output("shear", .Number, "Pa", "Shear modulus."),
+                output("bulk", .Number, "Pa", "Bulk modulus."),
+                output("longitudinal", .Number, "m/s", "Compressional speed."),
+                output("transverse", .Number, "m/s", "Shear speed."),
+            ],
+            example: r#"{"young":200000000000.0,"poisson":0.3,"density":7850.0}"#,
+            run: { a => try run_elastic_speeds(a) },
+        },
     ]
 }
 
@@ -1375,5 +1392,19 @@ priv fn run_shaft_twist(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("angle", result.angle),
         ("stress", result.stress),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_elastic_speeds(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.elastic_speeds(
+        a.number("young")?,
+        a.number("poisson")?,
+        a.number("density")?,
+    )?
+    record([
+        ("shear", result.shear),
+        ("bulk", result.bulk),
+        ("longitudinal", result.longitudinal),
+        ("transverse", result.transverse),
     ])
 }

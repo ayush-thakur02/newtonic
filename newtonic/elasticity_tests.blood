@@ -45,3 +45,14 @@ test "shaft_twist agrees with the solid disk moment and removal of a half-radius
 test "shaft_twist rejects invalid inputs" {
     assert (try shaft_twist(1.0, 1.0, 1.0, 2.0, 1.0)).is_err()
 }
+
+test "elastic_speeds agrees with equal Lamé parameters at Poisson ratio one quarter" {
+    let r = elastic_speeds(2.5e9, 0.25, 1000.0)?
+    assert newtonic.testing.close(r.transverse, 1000.0, 1e-12)
+    assert newtonic.testing.close(r.longitudinal / r.transverse, std.f64.sqrt(3.0), 1e-12)
+    assert (try elastic_speeds(1.0, -1.0, 1.0)).is_err()
+}
+
+test "elastic_speeds rejects invalid inputs" {
+    assert (try elastic_speeds(1.0, 0.5, 1.0)).is_err()
+}
