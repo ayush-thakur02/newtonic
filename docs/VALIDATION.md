@@ -167,6 +167,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `acoustics.cavity_design` | a unit reduced wavelength | 1e-7 or exact |
 | `photonics.compton_edge` | energy sharing at half the electron rest energy | 1e-7 or exact |
 | `nonlinear.pendulum_shift` | the quarter-turn elliptic integral | 1e-7 or exact |
+| `coherence.landau_zener` | a fifty percent crossing | 1e-7 or exact |
 
 ## Adaptive simulations
 

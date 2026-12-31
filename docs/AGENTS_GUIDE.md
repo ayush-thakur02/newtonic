@@ -325,3 +325,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `cavity_design` | `{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}` | Compact cavity with end correction included in length |
 | `compton_edge` | `{"energy":1e-13}` | Stationary free electron |
 | `pendulum_shift` | `{"length":1.0,"amplitude":1.0,"gravity":9.81}` | Undamped libration |
+| `landau_zener` | `{"drive":1.0,"sweep":2.0}` | Infinite linear sweep without decoherence |

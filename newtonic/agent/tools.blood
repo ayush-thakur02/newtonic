@@ -2267,6 +2267,20 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"length":1.0,"amplitude":1.0,"gravity":9.81}"#,
             run: { a => try run_pendulum_shift(a) },
         },
+        Tool {
+            name: "landau_zener",
+            doc: "Compute diabatic survival and transfer for an infinite detuning sweep with off-diagonal coupling hbar times drive over two.",
+            params: [
+                param("drive", .Number, "rad/s", "Rabi angular frequency. Must be nonnegative."),
+                param("sweep", .Number, "rad/s^2", "Absolute detuning slope. Must be positive."),
+            ],
+            outputs: [
+                output("survival", .Number, "", "Same diabatic state."),
+                output("transfer", .Number, "", "Other diabatic state."),
+            ],
+            example: r#"{"drive":1.0,"sweep":2.0}"#,
+            run: { a => try run_landau_zener(a) },
+        },
     ]
 }
 
@@ -4077,5 +4091,16 @@ priv fn run_pendulum_shift(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("period", result.period),
         ("linear", result.linear),
         ("shift", result.shift),
+    ])
+}
+
+priv fn run_landau_zener(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.landau_zener(
+        a.number("drive")?,
+        a.number("sweep")?,
+    )?
+    record([
+        ("survival", result.survival),
+        ("transfer", result.transfer),
     ])
 }

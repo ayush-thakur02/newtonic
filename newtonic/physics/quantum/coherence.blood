@@ -170,3 +170,24 @@ pub fn lambda_transfer(pump: f64, stokes: f64, time: f64) -> LambdaTransferResul
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Asymptotic Landau–Zener transition probabilities.
+@derive(Copy)
+pub struct LandauZenerResult {
+    /// Same diabatic state. (dimensionless)
+    pub survival: f64
+    /// Other diabatic state. (dimensionless)
+    pub transfer: f64
+}
+
+/// Compute diabatic survival and transfer for an infinite detuning sweep with off-diagonal coupling hbar times drive over two.
+/// Inputs in order are drive (rad/s), sweep (rad/s^2).
+pub fn landau_zener(drive: f64, sweep: f64) -> LandauZenerResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("drive", drive)?
+    newtonic.require_positive("sweep", sweep)?
+    let x = std.f64.HALF_PI * drive * (drive / sweep)
+    LandauZenerResult {
+        survival: newtonic.finite_result("survival", std.f64.exp(-x))?,
+        transfer: newtonic.finite_result("transfer", -std.f64.expm1(-x))?,
+    }
+}

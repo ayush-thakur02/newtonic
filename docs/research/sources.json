@@ -2117,5 +2117,21 @@
       "doi": "10.1590/s1806-11172007000400024",
       "url": "https://doi.org/10.1590/s1806-11172007000400024"
     }
+  },
+  "landau_zener": {
+    "role": "model",
+    "paper": {
+      "title": "Non-adiabatic crossing of energy levels",
+      "authors": [
+        "Clarence Zener"
+      ],
+      "year": 1932,
+      "journal": "Proceedings of the Royal Society of London. Series A, Containing Papers of a Mathematical and Physical Character",
+      "volume": "137",
+      "issue": "833",
+      "page": "696-702",
+      "doi": "10.1098/rspa.1932.0165",
+      "url": "https://doi.org/10.1098/rspa.1932.0165"
+    }
   }
 }
