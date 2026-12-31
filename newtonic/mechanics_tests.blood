@@ -92,3 +92,9 @@ test "a flight too small to resolve is over at once" {
     assert projectile_drag(40.0, 1e-322, 9.8, 0.005)?.range < 1e-300
     assert projectile_drag(1e-322, 0.5, 9.8, 0.005)?.range < 1e-300
 }
+
+test "vertical launches stay on the launch line with and without drag" {
+    assert projectile(1e5, std.f64.HALF_PI, G)?.range == 0.0
+    assert projectile_drag(40.0, std.f64.HALF_PI, G, 0.01)?.range == 0.0
+    assert projectile(1e5, std.f64.HALF_PI - std.f64.EPSILON, G)?.range > 0.0
+}

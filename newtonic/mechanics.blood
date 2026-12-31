@@ -25,12 +25,18 @@ priv fn check_launch(speed: f64, angle: f64, g: f64) fails { newtonic.Error } {
     }
 }
 
+// At the vertical endpoint cos(pi/2) has a rounding residue that becomes
+// a visible horizontal drift on long flights.
+priv fn horizontal_speed(speed: f64, angle: f64) -> f64 {
+    if angle == std.f64.HALF_PI { 0.0 } else { speed * std.f64.cos(angle) }
+}
+
 /// Flight over level ground without air: `R = v^2 sin(2 angle) / g`.
 pub fn projectile(speed: f64, angle: f64, g: f64) -> Flight fails { newtonic.Error } {
     check_launch(speed, angle, g)?
     let vy = speed * std.f64.sin(angle)
     let time = 2.0 * vy / g
-    Flight { time, range: speed * std.f64.cos(angle) * time, apex: vy * vy / (2.0 * g), impact_speed: speed }
+    Flight { time, range: horizontal_speed(speed, angle) * time, apex: vy * vy / (2.0 * g), impact_speed: speed }
 }
 
 priv fn drag_rhs(y: [f64], mut dy: [f64], g: f64, k: f64) {
@@ -56,7 +62,7 @@ pub fn projectile_drag(speed: f64, angle: f64, g: f64, k: f64) -> Flight fails {
     let h = vacuum.time / steps
     // Too small a flight to divide into steps, let alone to be slowed by drag.
     if h < 1e-300 { return vacuum }
-    let y: Vec<f64> = [0.0, 0.0, speed * std.f64.cos(angle), speed * std.f64.sin(angle)]
+    let y: Vec<f64> = [0.0, 0.0, horizontal_speed(speed, angle), speed * std.f64.sin(angle)]
     let apex = locate(mut y, h, g, k, 3)?
     let top = y[1]
     let landing = locate(mut y, h, g, k, 1)?
