@@ -74,6 +74,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `nonlinear.van_der_pol` | the zero-gain harmonic limit | 1e-7 or exact |
 | `nonlinear.parametric_motion` | the doubled frequency for a static fourfold stiffness | 1e-7 or exact |
 | `nonlinear.pendulum_motion` | energy conservation at large amplitude | 1e-7 or exact |
+| `nonlinear.coupled_springs` | symmetric and antisymmetric normal mode superposition | 1e-7 or exact |
 
 ## Closed-form checks
 

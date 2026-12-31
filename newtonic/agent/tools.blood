@@ -1008,6 +1008,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"angle":1.5,"spin":0.0,"length":1.0,"gravity":9.81,"torque":0.0,"time":1.0}"#,
             run: { a => try run_pendulum_motion(a) },
         },
+        Tool {
+            name: "coupled_springs",
+            doc: "Release two equal masses from rest between identical wall springs with a central coupling spring.",
+            params: [
+                param("left", .Number, "m", "Initial left displacement."),
+                param("right", .Number, "m", "Initial right displacement."),
+                param("frequency", .Number, "rad/s", "Natural angular frequency. Must be positive."),
+                param("coupling", .Number, "1/s^2", "Coupling stiffness per mass. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("left", .Number, "m", "Left displacement."),
+                output("right", .Number, "m", "Right displacement."),
+                output("left_speed", .Number, "m/s", "Left velocity."),
+                output("right_speed", .Number, "m/s", "Right velocity."),
+            ],
+            example: r#"{"left":1.0,"right":0.0,"frequency":1.0,"coupling":1.5,"time":1.0}"#,
+            run: { a => try run_coupled_springs(a) },
+        },
     ]
 }
 
@@ -1842,5 +1861,21 @@ priv fn run_pendulum_motion(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("angle", result.angle),
         ("spin", result.spin),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_coupled_springs(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.coupled_springs(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("frequency")?,
+        a.number("coupling")?,
+        a.number("time")?,
+    )?
+    record([
+        ("left", result.left),
+        ("right", result.right),
+        ("left_speed", result.left_speed),
+        ("right_speed", result.right_speed),
     ])
 }

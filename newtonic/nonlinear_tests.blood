@@ -37,3 +37,13 @@ test "pendulum_motion agrees with energy conservation at large amplitude" {
 test "pendulum_motion rejects invalid inputs" {
     assert (try pendulum_motion(1.5, 0.0, 1.0, 9.81, 0.0, -1.0)).is_err()
 }
+
+test "coupled_springs agrees with symmetric and antisymmetric normal mode superposition" {
+    let r = coupled_springs(1.0, 0.0, 1.0, 1.5, 1.0)?
+    assert newtonic.testing.close(r.left, 0.5 * (std.f64.cos(1.0) + std.f64.cos(2.0)), 1e-7)
+    assert newtonic.testing.close(r.right, 0.5 * (std.f64.cos(1.0) - std.f64.cos(2.0)), 1e-7)
+}
+
+test "coupled_springs rejects invalid inputs" {
+    assert (try coupled_springs(1.0, 0.0, 1.0, 1.5, -1.0)).is_err()
+}

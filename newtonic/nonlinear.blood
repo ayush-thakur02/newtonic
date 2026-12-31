@@ -131,3 +131,41 @@ pub fn pendulum_motion(angle: f64, spin: f64, length: f64, gravity: f64, torque:
         energy: newtonic.finite_result("energy", 0.5 * speed * speed + 2.0 * gravity * length * half * half)?,
     }
 }
+
+/// Energy exchange between coupled oscillators.
+@derive(Copy)
+pub struct CoupledSpringsResult {
+    /// Left displacement. (m)
+    pub left: f64
+    /// Right displacement. (m)
+    pub right: f64
+    /// Left velocity. (m/s)
+    pub left_speed: f64
+    /// Right velocity. (m/s)
+    pub right_speed: f64
+}
+
+/// Release two equal masses from rest between identical wall springs with a central coupling spring.
+/// Inputs in order are left (m), right (m), frequency (rad/s), coupling (1/s^2), time (s).
+pub fn coupled_springs(left: f64, right: f64, frequency: f64, coupling: f64, time: f64) -> CoupledSpringsResult fails { newtonic.Error } {
+    newtonic.require_finite("left", left)?
+    newtonic.require_finite("right", right)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_nonnegative("coupling", coupling)?
+    newtonic.require_nonnegative("time", time)?
+    let w2 = frequency * frequency
+    let state: Vec<f64> = [left, 0.0, right, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = -w2 * y[0] + coupling * (y[2] - y[0])
+        d[2] = y[3]
+        d[3] = -w2 * y[2] + coupling * (y[0] - y[2])
+    }?
+    CoupledSpringsResult {
+        left: newtonic.finite_result("left", state[0])?,
+        right: newtonic.finite_result("right", state[2])?,
+        left_speed: newtonic.finite_result("left_speed", state[1])?,
+        right_speed: newtonic.finite_result("right_speed", state[3])?,
+    }
+}
