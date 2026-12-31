@@ -19,3 +19,13 @@ test "dissociative_uptake agrees with the irreversible pair-vacancy law" {
 test "dissociative_uptake rejects invalid inputs" {
     assert (try dissociative_uptake(1.0, 0.5, -1.0)).is_err()
 }
+
+test "surface_turnover agrees with integrated transient site occupancy" {
+    let r = surface_turnover(1.0, 0.5, 0.5, 1.0)?
+    assert newtonic.testing.close(r.coverage, 0.5 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.turnovers, 0.125 * (1.0 + std.f64.exp(-2.0)), 1e-7)
+}
+
+test "surface_turnover rejects invalid inputs" {
+    assert (try surface_turnover(1.0, 0.5, 0.5, -1.0)).is_err()
+}

@@ -1630,6 +1630,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"uptake":1.0,"release":0.5,"time":1.0}"#,
             run: { a => try run_dissociative_uptake(a) },
         },
+        Tool {
+            name: "surface_turnover",
+            doc: "Track adsorption, reversible release and irreversible conversion of a surface intermediate to desorbed product.",
+            params: [
+                param("uptake", .Number, "1/s", "Arrival rate per vacant site. Must be positive."),
+                param("release", .Number, "1/s", "Desorption rate. Must be nonnegative."),
+                param("reaction", .Number, "1/s", "Conversion rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Surface intermediate fraction."),
+                output("turnovers", .Number, "", "Cumulative products per site."),
+                output("rate", .Number, "1/s", "Instantaneous turnover frequency."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}"#,
+            run: { a => try run_surface_turnover(a) },
+        },
     ]
 }
 
@@ -2940,5 +2959,19 @@ priv fn run_dissociative_uptake(a: Args) -> std.json.Value fails { newtonic.Erro
     simulation_record(result.steps, [
         ("coverage", result.coverage),
         ("equilibrium", result.equilibrium),
+    ])
+}
+
+priv fn run_surface_turnover(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.surface_turnover(
+        a.number("uptake")?,
+        a.number("release")?,
+        a.number("reaction")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("coverage", result.coverage),
+        ("turnovers", result.turnovers),
+        ("rate", result.rate),
     ])
 }
