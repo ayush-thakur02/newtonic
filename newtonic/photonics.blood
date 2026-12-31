@@ -111,3 +111,34 @@ pub fn radiation_pressure(power: f64, area: f64, reflectance: f64) -> RadiationP
         absorbed: newtonic.finite_result("absorbed", power * (1.0 - reflectance))?,
     }
 }
+
+/// Beer–Lambert transmission and absorbed power.
+@derive(Copy)
+pub struct OpticalAttenuationResult {
+    /// Optical depth. (dimensionless)
+    pub depth: f64
+    /// Transmitted fraction. (dimensionless)
+    pub transmission: f64
+    /// Emerging optical power. (W)
+    pub transmitted: f64
+    /// Power deposited in the layer. (W)
+    pub absorbed: f64
+}
+
+/// Track monochromatic power through a uniform absorbing layer without surface reflection.
+/// Inputs in order are power (W), coefficient (1/m), distance (m).
+pub fn optical_attenuation(power: f64, coefficient: f64, distance: f64) -> OpticalAttenuationResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("power", power)?
+    newtonic.require_nonnegative("coefficient", coefficient)?
+    newtonic.require_nonnegative("distance", distance)?
+    let depth = newtonic.finite_result("depth", coefficient * distance)?
+    let fraction = std.f64.exp(-depth)
+    // A large input can leave measurable power even when the fraction rounds to zero.
+    let transmitted = if depth > 700.0 && power > 0.0 { std.f64.exp(std.f64.ln(power) - depth) } else { power * fraction }
+    OpticalAttenuationResult {
+        depth: newtonic.finite_result("depth", depth)?,
+        transmission: newtonic.finite_result("transmission", fraction)?,
+        transmitted: newtonic.finite_result("transmitted", transmitted)?,
+        absorbed: newtonic.finite_result("absorbed", power * (-std.f64.expm1(-depth)))?,
+    }
+}

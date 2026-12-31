@@ -46,3 +46,15 @@ test "radiation_pressure agrees with one momentum transfer for absorption and tw
 test "radiation_pressure rejects invalid inputs" {
     assert (try radiation_pressure(1.0, 1.0, 1.1)).is_err()
 }
+
+test "optical_attenuation agrees with two half-value layers and the thin-layer limit" {
+    let r = optical_attenuation(8.0, std.f64.ln(2.0), 2.0)?
+    assert newtonic.testing.close(r.transmitted, 2.0, 1e-12)
+    assert newtonic.testing.close(r.absorbed + r.transmitted, 8.0, 1e-12)
+    assert newtonic.testing.close(optical_attenuation(1.0, 1e-20, 1.0)?.absorbed, 1e-20, 1e-12)
+    assert optical_attenuation(1e300, 800.0, 1.0)?.transmitted > 0.0
+}
+
+test "optical_attenuation rejects invalid inputs" {
+    assert (try optical_attenuation(1.0, -1.0, 1.0)).is_err()
+}

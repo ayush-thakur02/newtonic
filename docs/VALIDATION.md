@@ -69,6 +69,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `photonics.photoelectric_effect` | a two electronvolt work function above and below threshold | 1e-12 relative or exact |
 | `photonics.compton_scattering` | backscatter doubling the Compton wavelength shift and energy conservation | 1e-12 relative or exact |
 | `photonics.radiation_pressure` | one momentum transfer for absorption and two for reflection | 1e-12 relative or exact |
+| `photonics.optical_attenuation` | two half-value layers and the thin-layer limit | 1e-12 relative or exact |
 
 ## Known limits
 

@@ -122,3 +122,4 @@ access without JSON, call the physics modules directly.
 | `photoelectric_effect` | `{"energy":4e-19,"work":3e-19}` | Single-photon emission, no yield or surface corrections |
 | `compton_scattering` | `{"wavelength":1e-11,"angle":1.57}` | Stationary free electron, single scattering |
 | `radiation_pressure` | `{"power":0.01,"area":0.0001,"reflectance":0.8}` | Normal incidence, opaque target, specular reflection |
+| `optical_attenuation` | `{"power":0.01,"coefficient":25.0,"distance":0.04}` | Uniform absorption without scattering or saturation |

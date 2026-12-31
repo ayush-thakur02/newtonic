@@ -915,6 +915,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"power":0.01,"area":0.0001,"reflectance":0.8}"#,
             run: { a => try run_radiation_pressure(a) },
         },
+        Tool {
+            name: "optical_attenuation",
+            doc: "Track monochromatic power through a uniform absorbing layer without surface reflection.",
+            params: [
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+                param("coefficient", .Number, "1/m", "Power absorption coefficient. Must be nonnegative."),
+                param("distance", .Number, "m", "Optical path length. Must be nonnegative."),
+            ],
+            outputs: [
+                output("depth", .Number, "", "Optical depth."),
+                output("transmission", .Number, "", "Transmitted fraction."),
+                output("transmitted", .Number, "W", "Emerging optical power."),
+                output("absorbed", .Number, "W", "Power deposited in the layer."),
+            ],
+            example: r#"{"power":0.01,"coefficient":25.0,"distance":0.04}"#,
+            run: { a => try run_optical_attenuation(a) },
+        },
     ]
 }
 
@@ -1670,6 +1687,20 @@ priv fn run_radiation_pressure(a: Args) -> std.json.Value fails { newtonic.Error
     record([
         ("force", result.force),
         ("pressure", result.pressure),
+        ("absorbed", result.absorbed),
+    ])
+}
+
+priv fn run_optical_attenuation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.optical_attenuation(
+        a.number("power")?,
+        a.number("coefficient")?,
+        a.number("distance")?,
+    )?
+    record([
+        ("depth", result.depth),
+        ("transmission", result.transmission),
+        ("transmitted", result.transmitted),
         ("absorbed", result.absorbed),
     ])
 }
