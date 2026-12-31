@@ -65,3 +65,13 @@ test "dilution approaches neutral water even for a strongly dissociated acid" {
     let dilute = acid_balance(1e-15, 1.0, 1e-8)?
     assert newtonic.testing.close(dilute.ph, 7.0, 1e-11)
 }
+
+test "diprotic_buffer agrees with symmetric midpoint proton variance" {
+    let r = diprotic_buffer(1.0, 6.0, 4.0, 8.0)?
+    assert newtonic.testing.close(r.charge, 1.0, 1e-7)
+    assert newtonic.testing.close(r.capacity, std.f64.ln(10.0) / 51.0, 1e-7)
+}
+
+test "diprotic_buffer rejects invalid inputs" {
+    assert (try diprotic_buffer(-1.0, 6.0, 4.0, 8.0)).is_err()
+}

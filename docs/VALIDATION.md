@@ -170,6 +170,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `coherence.landau_zener` | a fifty percent crossing | 1e-7 or exact |
 | `astrodynamics.hill_closure` | the shear of a neighboring circular orbit | 1e-7 or exact |
 | `transport.velocity_memory` | exponential memory at the correlation half-life | 1e-7 or exact |
+| `equilibria.diprotic_buffer` | symmetric midpoint proton variance | 1e-7 or exact |
 
 ## Adaptive simulations
 

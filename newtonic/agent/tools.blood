@@ -2312,6 +2312,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"diffusivity":2.0,"relaxation":2.0,"time":1.0}"#,
             run: { a => try run_velocity_memory(a) },
         },
+        Tool {
+            name: "diprotic_buffer",
+            doc: "Compute mean deprotonation and differential base demand per pH unit at fixed analytical concentration.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ph", .Number, "", "Solution pH."),
+                param("first", .Number, "", "First pKa."),
+                param("second", .Number, "", "Second pKa."),
+            ],
+            outputs: [
+                output("charge", .Number, "", "Mean number of protons removed."),
+                output("capacity", .Number, "mol/m^3", "Base demand per pH unit."),
+            ],
+            example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
+            run: { a => try run_diprotic_buffer(a) },
+        },
     ]
 }
 
@@ -4158,5 +4174,18 @@ priv fn run_velocity_memory(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("covariance", result.covariance),
         ("running", result.running),
+    ])
+}
+
+priv fn run_diprotic_buffer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.diprotic_buffer(
+        a.number("total")?,
+        a.number("ph")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("charge", result.charge),
+        ("capacity", result.capacity),
     ])
 }

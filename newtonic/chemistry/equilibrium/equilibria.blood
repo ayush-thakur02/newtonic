@@ -167,3 +167,29 @@ pub fn binary_flash(feed: f64, light: f64, heavy: f64) -> BinaryFlashResult fail
         vapor_light: newtonic.finite_result("vapor_light", y)?,
     }
 }
+
+/// Intrinsic diprotic buffer capacity.
+@derive(Copy)
+pub struct DiproticBufferResult {
+    /// Mean number of protons removed. (dimensionless)
+    pub charge: f64
+    /// Base demand per pH unit. (mol/m^3)
+    pub capacity: f64
+}
+
+/// Compute mean deprotonation and differential base demand per pH unit at fixed analytical concentration.
+/// Inputs in order are total (mol/m^3), ph (dimensionless), first (dimensionless), second (dimensionless).
+pub fn diprotic_buffer(total: f64, ph: f64, first: f64, second: f64) -> DiproticBufferResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_finite("ph", ph)?
+    newtonic.require_finite("first", first)?
+    newtonic.require_finite("second", second)?
+    let parts = diprotic_speciation(total, ph, first, second)?
+    let a = parts.neutral / total
+    let b = parts.single / total
+    let c = parts.double_anion / total
+    DiproticBufferResult {
+        charge: newtonic.finite_result("charge", b + 2.0 * c)?,
+        capacity: newtonic.finite_result("capacity", std.f64.ln(10.0) * total * (a * b + b * c + 4.0 * a * c))?,
+    }
+}
