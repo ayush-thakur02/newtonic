@@ -1255,6 +1255,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}"#,
             run: { a => try run_thermal_wave(a) },
         },
+        Tool {
+            name: "tracer_mode",
+            doc: "Transport one cosine concentration perturbation in a uniform flow with diffusion and first-order removal.",
+            params: [
+                param("wave_number", .Number, "rad/m", "Spatial angular wave number. Must be positive."),
+                param("diffusivity", .Number, "m^2/s", "Diffusion coefficient. Must be positive."),
+                param("speed", .Number, "m/s", "Advection velocity."),
+                param("loss", .Number, "1/s", "Removal rate. Must be nonnegative."),
+                param("amplitude", .Number, "mol/m^3", "Initial cosine coefficient."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("cosine", .Number, "mol/m^3", "Cosine coefficient."),
+                output("sine", .Number, "mol/m^3", "Sine coefficient."),
+            ],
+            example: r#"{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}"#,
+            run: { a => try run_tracer_mode(a) },
+        },
     ]
 }
 
@@ -2294,5 +2312,20 @@ priv fn run_thermal_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("amplitude", result.amplitude),
         ("derivative", result.derivative),
+    ])
+}
+
+priv fn run_tracer_mode(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.tracer_mode(
+        a.number("wave_number")?,
+        a.number("diffusivity")?,
+        a.number("speed")?,
+        a.number("loss")?,
+        a.number("amplitude")?,
+        a.number("time")?,
+    )?
+    record([
+        ("cosine", result.cosine),
+        ("sine", result.sine),
     ])
 }

@@ -94,3 +94,35 @@ pub fn thermal_wave(wave_number: f64, diffusivity: f64, relaxation: f64, amplitu
         derivative: newtonic.finite_result("derivative", state[1])?,
     }
 }
+
+/// Advective diffusion of a tracer harmonic.
+@derive(Copy)
+pub struct TracerModeResult {
+    /// Cosine coefficient. (mol/m^3)
+    pub cosine: f64
+    /// Sine coefficient. (mol/m^3)
+    pub sine: f64
+}
+
+/// Transport one cosine concentration perturbation in a uniform flow with diffusion and first-order removal.
+/// Inputs in order are wave_number (rad/m), diffusivity (m^2/s), speed (m/s), loss (1/s), amplitude (mol/m^3), time (s).
+pub fn tracer_mode(wave_number: f64, diffusivity: f64, speed: f64, loss: f64, amplitude: f64, time: f64) -> TracerModeResult fails { newtonic.Error } {
+    newtonic.require_positive("wave_number", wave_number)?
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_finite("speed", speed)?
+    newtonic.require_nonnegative("loss", loss)?
+    newtonic.require_finite("amplitude", amplitude)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = diffusivity * wave_number * wave_number + loss
+    let omega = speed * wave_number
+    let state: Vec<f64> = [amplitude, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0] - omega * y[1]
+        d[1] = omega * y[0] - rate * y[1]
+    }?
+    TracerModeResult {
+        cosine: newtonic.finite_result("cosine", state[0])?,
+        sine: newtonic.finite_result("sine", state[1])?,
+    }
+}
