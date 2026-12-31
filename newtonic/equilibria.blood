@@ -70,3 +70,34 @@ pub fn diprotic_speciation(total: f64, ph: f64, first: f64, second: f64) -> Dipr
         double_anion: newtonic.finite_result("double_anion", total * c / sum)?,
     }
 }
+
+/// Finite-pool association equilibrium.
+@derive(Copy)
+pub struct PairAssociationResult {
+    /// Bound pairs. (mol/m^3)
+    pub complexed: f64
+    /// Unbound A. (mol/m^3)
+    pub free_left: f64
+    /// Unbound B. (mol/m^3)
+    pub free_right: f64
+}
+
+/// Find the complex concentration for A plus B in reversible equilibrium with AB.
+/// Inputs in order are left (mol/m^3), right (mol/m^3), kd (mol/m^3).
+pub fn pair_association(left: f64, right: f64, kd: f64) -> PairAssociationResult fails { newtonic.Error } {
+    newtonic.require_positive("left", left)?
+    newtonic.require_positive("right", right)?
+    newtonic.require_positive("kd", kd)?
+    // Rationalized smaller quadratic root, scaled to avoid squaring concentrations.
+    let scale = std.f64.max(kd, std.f64.max(left, right))
+    let a = left / scale
+    let b = right / scale
+    let k = kd / scale
+    let root = std.f64.sqrt((a - b) * (a - b) + k * (2.0 * (a + b) + k))
+    let bound = std.f64.min(left, right) * (2.0 * std.f64.max(a, b) / (a + b + k + root))
+    PairAssociationResult {
+        complexed: newtonic.finite_result("complexed", bound)?,
+        free_left: newtonic.finite_result("free_left", left - bound)?,
+        free_right: newtonic.finite_result("free_right", right - bound)?,
+    }
+}

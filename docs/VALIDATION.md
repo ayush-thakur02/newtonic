@@ -92,6 +92,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
 | `equilibria.acid_balance` | charge balance and the mass action quotient | 1e-7 or exact |
 | `equilibria.diprotic_speciation` | equal endpoint populations at the midpoint of the two pKa values | 1e-7 or exact |
+| `equilibria.pair_association` | a unit concentration of complex at the specified totals | 1e-7 or exact |
 
 ## Adaptive simulations
 

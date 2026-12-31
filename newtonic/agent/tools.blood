@@ -1362,6 +1362,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
             run: { a => try run_diprotic_speciation(a) },
         },
+        Tool {
+            name: "pair_association",
+            doc: "Find the complex concentration for A plus B in reversible equilibrium with AB.",
+            params: [
+                param("left", .Number, "mol/m^3", "Total A. Must be positive."),
+                param("right", .Number, "mol/m^3", "Total B. Must be positive."),
+                param("kd", .Number, "mol/m^3", "Dissociation constant. Must be positive."),
+            ],
+            outputs: [
+                output("complexed", .Number, "mol/m^3", "Bound pairs."),
+                output("free_left", .Number, "mol/m^3", "Unbound A."),
+                output("free_right", .Number, "mol/m^3", "Unbound B."),
+            ],
+            example: r#"{"left":2.0,"right":3.0,"kd":2.0}"#,
+            run: { a => try run_pair_association(a) },
+        },
     ]
 }
 
@@ -2463,5 +2479,18 @@ priv fn run_diprotic_speciation(a: Args) -> std.json.Value fails { newtonic.Erro
         ("neutral", result.neutral),
         ("single", result.single),
         ("double_anion", result.double_anion),
+    ])
+}
+
+priv fn run_pair_association(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.pair_association(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("kd")?,
+    )?
+    record([
+        ("complexed", result.complexed),
+        ("free_left", result.free_left),
+        ("free_right", result.free_right),
     ])
 }

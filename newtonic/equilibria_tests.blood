@@ -20,3 +20,13 @@ test "diprotic_speciation agrees with equal endpoint populations at the midpoint
 test "diprotic_speciation rejects invalid inputs" {
     assert (try diprotic_speciation(-1.0, 6.0, 4.0, 8.0)).is_err()
 }
+
+test "pair_association agrees with a unit concentration of complex at the specified totals" {
+    let r = pair_association(2.0, 3.0, 2.0)?
+    assert newtonic.testing.close(r.complexed, 1.0, 1e-7)
+    assert newtonic.testing.close(r.free_left * r.free_right / r.complexed, 2.0, 1e-7)
+}
+
+test "pair_association rejects invalid inputs" {
+    assert (try pair_association(-1.0, 3.0, 2.0)).is_err()
+}

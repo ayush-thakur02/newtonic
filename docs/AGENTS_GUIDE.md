@@ -200,3 +200,4 @@ limits and shorten the time interval before retrying.
 | --- | --- | --- |
 | `acid_balance` | `{"total":1.0,"ka":0.01,"kw":1e-08}` | Ideal dilute solution, no background salt |
 | `diprotic_speciation` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Fixed pH, ideal activities |
+| `pair_association` | `{"left":2.0,"right":3.0,"kd":2.0}` | One-to-one association with ideal activities |
