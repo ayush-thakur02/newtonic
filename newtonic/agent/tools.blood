@@ -2048,6 +2048,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}"#,
             run: { a => try run_polymer_relaxation(a) },
         },
+        Tool {
+            name: "cyclotron",
+            doc: "Compute the gyrofrequency and Larmor radius in a uniform magnetic field.",
+            params: [
+                param("mass", .Number, "kg", "Particle mass. Must be positive."),
+                param("charge", .Number, "C", "Magnitude of charge. Must be positive."),
+                param("field", .Number, "T", "Field magnitude. Must be positive."),
+                param("speed", .Number, "m/s", "Transverse speed. Must be nonnegative."),
+            ],
+            outputs: [
+                output("angular", .Number, "rad/s", "Angular frequency."),
+                output("radius", .Number, "m", "Orbit radius."),
+                output("period", .Number, "s", "Gyroperiod."),
+            ],
+            example: r#"{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}"#,
+            run: { a => try run_cyclotron(a) },
+        },
     ]
 }
 
@@ -3681,5 +3698,19 @@ priv fn run_polymer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error
     simulation_record(result.steps, [
         ("stress", result.stress),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_cyclotron(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.charged.cyclotron(
+        a.number("mass")?,
+        a.number("charge")?,
+        a.number("field")?,
+        a.number("speed")?,
+    )?
+    record([
+        ("angular", result.angular),
+        ("radius", result.radius),
+        ("period", result.period),
     ])
 }

@@ -48,3 +48,29 @@ pub fn run(mut p: Particle, t0: f64, dt: f64, steps: u64, field: (math.DVec3, f6
         fail newtonic.Error { kind: .NonFinite, at: "particle", message: "the state stopped being finite" }
     }
 }
+
+/// Cyclotron scale prediction.
+@derive(Copy)
+pub struct CyclotronResult {
+    /// Angular frequency. (rad/s)
+    pub angular: f64
+    /// Orbit radius. (m)
+    pub radius: f64
+    /// Gyroperiod. (s)
+    pub period: f64
+}
+
+/// Compute the gyrofrequency and Larmor radius in a uniform magnetic field.
+/// Inputs in order are mass (kg), charge (C), field (T), speed (m/s).
+pub fn cyclotron(mass: f64, charge: f64, field: f64, speed: f64) -> CyclotronResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("charge", charge)?
+    newtonic.require_positive("field", field)?
+    newtonic.require_nonnegative("speed", speed)?
+    let w = charge / mass * field
+    CyclotronResult {
+        angular: newtonic.finite_result("angular", w)?,
+        radius: newtonic.finite_result("radius", speed / w)?,
+        period: newtonic.finite_result("period", std.f64.TAU / w)?,
+    }
+}

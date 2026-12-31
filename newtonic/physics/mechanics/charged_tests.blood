@@ -54,3 +54,13 @@ test "fields that vary in space and time match an independent solver" {
     assert (p.pos.y - y[1]).abs() < 1e-7
     assert newtonic.testing.close(p.pos.z, 0.2, 1e-11)
 }
+
+test "cyclotron agrees with centripetal force balance" {
+    let r = cyclotron(2.0, 3.0, 4.0, 12.0)?
+    assert newtonic.testing.close(r.radius, 2.0, 1e-7)
+    assert newtonic.testing.close(r.angular * r.period, std.f64.TAU, 1e-7)
+}
+
+test "cyclotron rejects invalid inputs" {
+    assert (try cyclotron(-1.0, 3.0, 4.0, 12.0)).is_err()
+}
