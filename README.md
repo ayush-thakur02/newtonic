@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-138_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-388_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 138 tools](#the-138-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 388 tools](#the-388-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 138 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 388 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -113,7 +113,7 @@ dist/newtonic call orbit_elements '{"position":[7000000,0,0],"velocity":[0,7800,
 | Command | What it does |
 | --- | --- |
 | `newtonic catalog` | Prints every tool with its schemas, as one JSON array |
-| `newtonic cite TOOL` | Returns one publication record as JSON |
+| `newtonic cite TOOL` | Returns publication metadata as JSON |
 | `newtonic describe TOOL` | Prints one tool |
 | `newtonic call TOOL JSON` | Runs a tool |
 | `newtonic plan FILE` | Runs several tools, feeding results forward |
@@ -184,7 +184,7 @@ after two seconds. The [four snapshots](examples/plans/rabi_cycle.json) start fr
 initial state. The [heat exchange plan](examples/plans/heat_exchange.json) instead passes the
 two final temperatures into a second solve and compares it with one uninterrupted run.
 
-The tools from nonlinear motion through heat and mass transport return the state at the requested time and a `steps` count.
+The time evolution tools from nonlinear motion through heat and mass transport return the state at the requested time and a `steps` count.
 See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for limits and examples.
 
 ### Explore physical chemistry
@@ -225,35 +225,51 @@ For an MCP client, call `cite` with `{"tool":"rabi_motion"}`. For a terminal, ru
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 138 tools
+## The 388 tools
 
-| Area | Tools |
-| --- | --- |
-| Motion | `projectile` `projectile_drag` `damped_oscillator` `pendulum_period` `free_rotation` `charged_particle` `cyclotron` |
-| Gravity | `orbit_elements` `orbit_propagate` `nbody` `orbit_transfer` |
-| Collisions | `sphere_impact_time` `simulate_balls` `simulate_solids` `normal_impact` |
-| Heat and gases | `ideal_gas` `van_der_waals` `carnot` `entropy_change` `thermal_radiation` `planck_radiance` `molecular_speeds` `heat_rod` `blackbody_peak` |
-| Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` `quarter_wave` |
-| Chemistry | `reaction_kinetics` `intermediate_peak` |
-| Quantum | `bound_states` `tunnelling` `box_transition` |
-| Relativity | `space_voyage` `periapsis_advance` `light_deflection` `gravitational_redshift` |
-| Fluids | `shock_tube` `normal_shock` `pipe_flow` `shock_inversion` |
-| Linear circuits | `rc_step` `rl_step` `series_resonance` `series_impedance` `loaded_divider` `resonance_design` |
-| Linear elasticity | `axial_bar` `cantilever_tip` `column_buckling` `shaft_twist` `elastic_speeds` `elastic_inversion` |
-| Acoustics | `plane_sound` `sound_interface` `sound_doppler` `helmholtz_resonator` `spherical_sound` `cavity_design` |
-| Photon physics | `photon_beam` `photoelectric_effect` `compton_scattering` `radiation_pressure` `optical_attenuation` `compton_edge` |
-| Nonlinear motion | `duffing_motion` `van_der_pol` `parametric_motion` `pendulum_motion` `coupled_springs` `pendulum_shift` |
-| Quantum dynamics | `rabi_motion` `bloch_decay` `avoided_crossing` `cavity_exchange` `lambda_transfer` `landau_zener` |
-| Orbital dynamics | `hill_motion` `tidal_libration` `orbital_drag` `oblate_orbit` `pulsar_spin` `hill_closure` |
-| Heat and mass transport | `thermal_exchange` `radiative_cooling` `thermal_wave` `tracer_mode` `brownian_spread` `velocity_memory` |
-| Chemical equilibria | `acid_balance` `diprotic_speciation` `pair_association` `salt_precipitation` `binary_flash` `diprotic_buffer` |
-| Chemical thermodynamics | `reaction_free_energy` `transition_rate` `regular_solution` `vapor_curve` `redox_potential` `van_t_hoff` |
-| Reaction dynamics | `reversible_dimer` `reaction_cascade` `temperature_ramp` `mixed_reactor` `photoisomerization` `dimer_relaxation` |
-| Surface and electrochemical dynamics | `competitive_adsorption` `dissociative_uptake` `surface_turnover` `film_transfer` `electrode_step` `langmuir_loading` |
-| Molecular spectroscopy | `bond_vibration` `rotor_line` `morse_line` `raman_pair` `doppler_profile` `morse_fit` |
-| Statistical thermodynamics | `vibrational_ensemble` `conformer_population` `translation_entropy` `rotational_ensemble` `isotope_exchange` `mode_entropy` |
-| Excited-state dynamics | `fluorescence_quench` `resonance_transfer` `intersystem_crossing` `exciton_annihilation` `optical_shelving` `transfer_distance` |
-| Polymer dynamics | `step_growth` `living_growth` `chain_scission` `copolymer_drift` `polymer_relaxation` `copolymer_azeotrope` |
+The 138 existing tools are joined by 250 [response analyses](docs/ANALYSIS.md).
+Combine any prefix below with one of ten suffixes, separated by an underscore.
+For example, `well_integral` integrates the ground-state probability density over a
+chosen part of a box, and `coverage_threshold` finds the pressure for a chosen coverage.
+
+`sensitivity` · `integral` · `interpolation` · `threshold` · `peak` · `harmonic` ·
+`calibration` · `autocorrelation` · `quartiles` · `moments`
+
+```sh
+dist/newtonic call coverage_threshold '{"affinity":1,"lower":0,"upper":3,"target":0.5}'
+dist/newtonic cite coverage_threshold
+```
+
+Expect half coverage at 1 Pa. The citation includes the numerical method and the
+underlying study under `model_paper`.
+
+| Area | Existing tools | Analysis prefix |
+| --- | --- | --- |
+| Motion | `projectile` `projectile_drag` `damped_oscillator` `pendulum_period` `free_rotation` `charged_particle` `cyclotron` | `ringdown` |
+| Gravity | `orbit_elements` `orbit_propagate` `nbody` `orbit_transfer` | `kepler` |
+| Collisions | `sphere_impact_time` `simulate_balls` `simulate_solids` `normal_impact` | `hertz` |
+| Heat and gases | `ideal_gas` `van_der_waals` `carnot` `entropy_change` `thermal_radiation` `planck_radiance` `molecular_speeds` `heat_rod` `blackbody_peak` | `planck` |
+| Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` `quarter_wave` | `polarization` |
+| Chemistry | `reaction_kinetics` `intermediate_peak` | `cascade` |
+| Quantum | `bound_states` `tunnelling` `box_transition` | `well` |
+| Relativity | `space_voyage` `periapsis_advance` `light_deflection` `gravitational_redshift` | `clock` |
+| Fluids | `shock_tube` `normal_shock` `pipe_flow` `shock_inversion` | `shock` |
+| Linear circuits | `rc_step` `rl_step` `series_resonance` `series_impedance` `loaded_divider` `resonance_design` | `resonator` |
+| Linear elasticity | `axial_bar` `cantilever_tip` `column_buckling` `shaft_twist` `elastic_speeds` `elastic_inversion` | `beam` |
+| Acoustics | `plane_sound` `sound_interface` `sound_doppler` `helmholtz_resonator` `spherical_sound` `cavity_design` | `sound` |
+| Photon physics | `photon_beam` `photoelectric_effect` `compton_scattering` `radiation_pressure` `optical_attenuation` `compton_edge` | `absorption` |
+| Nonlinear motion | `duffing_motion` `van_der_pol` `parametric_motion` `pendulum_motion` `coupled_springs` `pendulum_shift` | `libration` |
+| Quantum dynamics | `rabi_motion` `bloch_decay` `avoided_crossing` `cavity_exchange` `lambda_transfer` `landau_zener` | `rabi` |
+| Orbital dynamics | `hill_motion` `tidal_libration` `orbital_drag` `oblate_orbit` `pulsar_spin` `hill_closure` | `hill` |
+| Heat and mass transport | `thermal_exchange` `radiative_cooling` `thermal_wave` `tracer_mode` `brownian_spread` `velocity_memory` | `memory` |
+| Chemical equilibria | `acid_balance` `diprotic_speciation` `pair_association` `salt_precipitation` `binary_flash` `diprotic_buffer` | `monoanion` |
+| Chemical thermodynamics | `reaction_free_energy` `transition_rate` `regular_solution` `vapor_curve` `redox_potential` `van_t_hoff` | `mixing` |
+| Reaction dynamics | `reversible_dimer` `reaction_cascade` `temperature_ramp` `mixed_reactor` `photoisomerization` `dimer_relaxation` | `dimer` |
+| Surface and electrochemical dynamics | `competitive_adsorption` `dissociative_uptake` `surface_turnover` `film_transfer` `electrode_step` `langmuir_loading` | `coverage` |
+| Molecular spectroscopy | `bond_vibration` `rotor_line` `morse_line` `raman_pair` `doppler_profile` `morse_fit` | `doppler` |
+| Statistical thermodynamics | `vibrational_ensemble` `conformer_population` `translation_entropy` `rotational_ensemble` `isotope_exchange` `mode_entropy` | `einstein` |
+| Excited-state dynamics | `fluorescence_quench` `resonance_transfer` `intersystem_crossing` `exciton_annihilation` `optical_shelving` `transfer_distance` | `forster` |
+| Polymer dynamics | `step_growth` `living_growth` `chain_scission` `copolymer_drift` `polymer_relaxation` `copolymer_azeotrope` | `mayo` |
 
 ## As a library
 

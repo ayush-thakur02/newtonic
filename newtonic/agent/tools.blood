@@ -43,7 +43,7 @@ priv fn gravity_param() -> Param { optional("gravity", .Number, "m/s^2", "Gravit
 
 /// Every tool, in catalog order.
 pub fn tools() -> Vec<Tool> {
-    [
+    let all: Vec<Tool> = [
         Tool {
             name: "projectile",
             doc: "Flight of a projectile over level ground without air resistance (closed form).",
@@ -2435,6 +2435,8 @@ pub fn tools() -> Vec<Tool> {
             run: { a => try run_copolymer_azeotrope(a) },
         },
     ]
+    append_analyses(mut all)
+    all
 }
 
 priv fn flight_outputs() -> Vec<Output> {

@@ -4,6 +4,8 @@ What each module is compared with. Every row is a test that runs in CI.
 
 | Module | Compared with | Bound in the test |
 | --- | --- | --- |
+| Response curves | Cantilever cubic derivatives, integral and interpolation, shifted Hill cosine and ideal copolymer statistics | 1e-12 absolute or tighter |
+| Crossing and peak | Beer half-power distance and equal-rate cascade maximum | 1e-13 on crossing, 1e-7 on peak coordinate |
 | `constants` | σ and Wien's constant recomputed from the exact SI constants | 1e-13 relative |
 | `ode.rk4` | `exp(-t)`; exact quadrature of a cubic | order 3.9 to 4.1; 1e-14 |
 | `ode.dopri5` | Ten oscillator periods; `exp(sin t)` | 1e-7; work grows as tolerance^(-1/5) |
