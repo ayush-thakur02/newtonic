@@ -2027,6 +2027,27 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}"#,
             run: { a => try run_copolymer_drift(a) },
         },
+        Tool {
+            name: "polymer_relaxation",
+            doc: "Relax a generalized Maxwell material following a small strain step with two transient modes and an equilibrium spring.",
+            params: [
+                param("strain", .Number, "", "Imposed engineering strain."),
+                param("plateau", .Number, "Pa", "Equilibrium modulus. Must be nonnegative."),
+                param("fast", .Number, "Pa", "First mode modulus. Must be positive."),
+                param("slow", .Number, "Pa", "Second mode modulus. Must be positive."),
+                param("short", .Number, "s", "First relaxation time. Must be positive."),
+                param("long", .Number, "s", "Second relaxation time. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("stress", .Number, "Pa", "Total remaining stress."),
+                output("energy", .Number, "J/m^3", "Recoverable elastic energy density."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}"#,
+            run: { a => try run_polymer_relaxation(a) },
+        },
     ]
 }
 
@@ -3644,5 +3665,21 @@ priv fn run_copolymer_drift(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("first", result.first),
         ("second", result.second),
         ("fraction", result.fraction),
+    ])
+}
+
+priv fn run_polymer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.polymer_relaxation(
+        a.number("strain")?,
+        a.number("plateau")?,
+        a.number("fast")?,
+        a.number("slow")?,
+        a.number("short")?,
+        a.number("long")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("stress", result.stress),
+        ("energy", result.energy),
     ])
 }

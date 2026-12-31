@@ -148,3 +148,37 @@ pub fn copolymer_drift(first: f64, second: f64, ratio_a: f64, ratio_b: f64, rate
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Two-mode viscoelastic stress relaxation.
+@derive(Copy)
+pub struct PolymerRelaxationResult {
+    /// Total remaining stress. (Pa)
+    pub stress: f64
+    /// Recoverable elastic energy density. (J/m^3)
+    pub energy: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Relax a generalized Maxwell material following a small strain step with two transient modes and an equilibrium spring.
+/// Inputs in order are strain (dimensionless), plateau (Pa), fast (Pa), slow (Pa), short (s), long (s), time (s).
+pub fn polymer_relaxation(strain: f64, plateau: f64, fast: f64, slow: f64, short: f64, long: f64, time: f64) -> PolymerRelaxationResult fails { newtonic.Error } {
+    newtonic.require_finite("strain", strain)?
+    newtonic.require_nonnegative("plateau", plateau)?
+    newtonic.require_positive("fast", fast)?
+    newtonic.require_positive("slow", slow)?
+    newtonic.require_positive("short", short)?
+    newtonic.require_positive("long", long)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [strain * fast, strain * slow]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -y[0] / short
+        d[1] = -y[1] / long
+    }?
+    PolymerRelaxationResult {
+        stress: newtonic.finite_result("stress", plateau * strain + state[0] + state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * (plateau * strain * strain + state[0] * state[0] / fast + state[1] * state[1] / slow))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

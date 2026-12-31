@@ -43,3 +43,13 @@ test "copolymer_drift agrees with the ideal random copolymer limit" {
 test "copolymer_drift rejects invalid inputs" {
     assert (try copolymer_drift(2.0, 1.0, 2.0, 0.5, 1.0, -1.0)).is_err()
 }
+
+test "polymer_relaxation agrees with the Prony series and recoverable energy" {
+    let r = polymer_relaxation(0.01, 100.0, 300.0, 200.0, 0.5, 2.0, 1.0)?
+    assert newtonic.testing.close(r.stress, 1.0 + 3.0 * std.f64.exp(-2.0) + 2.0 * std.f64.exp(-0.5), 1e-7)
+    assert newtonic.testing.close(r.energy, 0.005 + 0.015 * std.f64.exp(-4.0) + 0.01 * std.f64.exp(-1.0), 1e-7)
+}
+
+test "polymer_relaxation rejects invalid inputs" {
+    assert (try polymer_relaxation(0.01, 100.0, 300.0, 200.0, 0.5, 2.0, -1.0)).is_err()
+}

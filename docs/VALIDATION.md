@@ -141,6 +141,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `polymers.living_growth` | the shifted Poisson variance and monomer balance | 1e-7 or exact |
 | `polymers.chain_scission` | one additional fragment per broken bond at the bond half-life | 1e-7 or exact |
 | `polymers.copolymer_drift` | the ideal random copolymer limit | 1e-7 or exact |
+| `polymers.polymer_relaxation` | the Prony series and recoverable energy | 1e-7 or exact |
 
 ## Adaptive simulations
 

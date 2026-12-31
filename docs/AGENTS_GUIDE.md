@@ -290,3 +290,4 @@ limits and shorten the time interval before retrying.
 | `living_growth` | `{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}` | Instantaneous initiation, no termination, identical repeat masses |
 | `chain_scission` | `{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}` | No recombination or loss of fragments |
 | `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |
+| `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |
