@@ -53,12 +53,15 @@ pub fn brewster_angle(n1: f64, n2: f64) -> f64 fails { newtonic.Error } {
 /// Fresnel's equations for light going from `n1` into `n2`, neither of which absorbs.
 pub fn fresnel(n1: f64, n2: f64, angle: f64) -> Reflection fails { newtonic.Error } {
     check_side(n1, n2, angle)?
-    let q = along_normal_sq(n1, n2, angle)
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
     if q <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
     let c1 = std.f64.cos(angle)
-    let c2 = std.f64.sqrt(q) / n2
-    let s = (n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2)
-    let p = (n2 * c1 - n1 * c2) / (n2 * c1 + n1 * c2)
+    let c2 = std.f64.sqrt(q) / b
+    let s = (a * c1 - b * c2) / (a * c1 + b * c2)
+    let p = (b * c1 - a * c2) / (b * c1 + a * c2)
     Reflection { s: s * s, p: p * p }
 }
 

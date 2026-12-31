@@ -153,3 +153,11 @@ test "Snell's law depends on index ratios even outside the range of squared indi
         assert refraction_angle(2.0 * scale, scale, PI / 3.0)?.is_none()
     }
 }
+
+test "normal incidence gives four percent reflection at any common index scale" {
+    for scale in [1e-200f64, 1e200] {
+        let r = fresnel(scale, 1.5 * scale, 0.0)?
+        assert newtonic.testing.close(r.s, 0.04, 1e-14)
+        assert newtonic.testing.close(r.p, 0.04, 1e-14)
+    }
+}
