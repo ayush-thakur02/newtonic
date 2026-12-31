@@ -10,3 +10,13 @@ test "reaction_free_energy agrees with zero free energy at the enthalpy to entro
 test "reaction_free_energy rejects invalid inputs" {
     assert (try reaction_free_energy(-1.0, 300.0, -30000.0, -75.0, 20.0)).is_err()
 }
+
+test "transition_rate agrees with the thermal frequency at zero activation free energy" {
+    let r = transition_rate(300.0, 30000.0, 100.0, 1.0)?
+    assert newtonic.testing.close(r.frequency, 6.250985737e12, 1e-7)
+    assert newtonic.testing.close(r.frequency * r.half_life, std.f64.ln(2.0), 1e-7)
+}
+
+test "transition_rate rejects invalid inputs" {
+    assert (try transition_rate(-1.0, 80000.0, -20.0, 1.0)).is_err()
+}

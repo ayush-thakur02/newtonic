@@ -32,3 +32,28 @@ pub fn reaction_free_energy(temperature: f64, reference: f64, enthalpy: f64, ent
         log_equilibrium: newtonic.finite_result("log_equilibrium", -g / newtonic.constants.R / temperature)?,
     }
 }
+
+/// Transition-state theory rate constants.
+@derive(Copy)
+pub struct TransitionRateResult {
+    /// First order rate constant. (1/s)
+    pub frequency: f64
+    /// Time for half the population to react. (s)
+    pub half_life: f64
+}
+
+/// Estimate a unimolecular rate and half-life from activation enthalpy and entropy using the Eyring equation.
+/// Inputs in order are temperature (K), barrier (J/mol), activation_entropy (J/(mol K)), transmission (dimensionless).
+pub fn transition_rate(temperature: f64, barrier: f64, activation_entropy: f64, transmission: f64) -> TransitionRateResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("barrier", barrier)?
+    newtonic.require_finite("activation_entropy", activation_entropy)?
+    newtonic.require_positive("transmission", transmission)?
+    if transmission > 1.0 { fail newtonic.Error.invalid("transmission", "must not exceed one") }
+    let prefactor = newtonic.constants.K_B / newtonic.constants.H
+    let log_rate = std.f64.ln(prefactor) + std.f64.ln(temperature) + std.f64.ln(transmission) + (activation_entropy - barrier / temperature) / newtonic.constants.R
+    TransitionRateResult {
+        frequency: newtonic.finite_result("frequency", std.f64.exp(log_rate))?,
+        half_life: newtonic.finite_result("half_life", std.f64.ln(2.0) * std.f64.exp(-log_rate))?,
+    }
+}

@@ -1429,6 +1429,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}"#,
             run: { a => try run_reaction_free_energy(a) },
         },
+        Tool {
+            name: "transition_rate",
+            doc: "Estimate a unimolecular rate and half-life from activation enthalpy and entropy using the Eyring equation.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("barrier", .Number, "J/mol", "Activation enthalpy."),
+                param("activation_entropy", .Number, "J/(mol K)", "Activation entropy."),
+                param("transmission", .Number, "", "Transmission coefficient up to one. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "1/s", "First order rate constant."),
+                output("half_life", .Number, "s", "Time for half the population to react."),
+            ],
+            example: r#"{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}"#,
+            run: { a => try run_transition_rate(a) },
+        },
     ]
 }
 
@@ -2585,5 +2601,18 @@ priv fn run_reaction_free_energy(a: Args) -> std.json.Value fails { newtonic.Err
         ("entropy", result.entropy),
         ("gibbs", result.gibbs),
         ("log_equilibrium", result.log_equilibrium),
+    ])
+}
+
+priv fn run_transition_rate(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.transition_rate(
+        a.number("temperature")?,
+        a.number("barrier")?,
+        a.number("activation_entropy")?,
+        a.number("transmission")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("half_life", result.half_life),
     ])
 }

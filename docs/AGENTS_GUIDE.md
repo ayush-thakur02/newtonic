@@ -209,3 +209,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `reaction_free_energy` | `{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}` | Constant heat capacity and fixed standard states |
+| `transition_rate` | `{"temperature":400.0,"barrier":80000.0,"activation_entropy":-20.0,"transmission":1.0}` | Single transition state with first-order decay |
