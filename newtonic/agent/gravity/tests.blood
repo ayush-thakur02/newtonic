@@ -63,7 +63,7 @@ test "tidal differences, stability radii and Roche limits use their stated model
     let laplace = run("laplace_sphere_of_influence", r#"{"primary_mass":9,"secondary_mass":1,"semimajor":6}"#)?
     assert newtonic.testing.close(number_at(laplace, "radius"), 6.0 * std.f64.pow(1.0 / 9.0, 0.4), 1e-12)
     let roche = run("fluid_roche_limit", r#"{"primary_radius":10,"primary_density":8,"satellite_density":1}"#)?
-    assert newtonic.testing.close(number_at(roche, "distance"), 24.4, 1e-12)
+    assert newtonic.testing.close(number_at(roche, "distance"), 48.8, 1e-12)
     let critical = run("roche_critical_density", r#"{"primary_mass":2,"orbital_distance":3,"shape_factor":4}"#)?
     assert number_at(critical, "critical_density") == 1.0 / 18.0
 }
