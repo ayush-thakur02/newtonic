@@ -67,3 +67,13 @@ test "reciprocal reactivity ratios preserve the integrated composition law" {
     assert newtonic.testing.close(r.first, 2.0 * r.second * r.second, 1e-8)
     assert newtonic.testing.close(r.first + r.second, 3.0 * std.f64.exp(-1.0), 1e-8)
 }
+
+test "copolymer_azeotrope agrees with the instantaneous Mayo–Lewis composition" {
+    let r = copolymer_azeotrope(0.5, 0.25)?
+    assert newtonic.testing.close(incorporation(r.first, r.second, 0.5, 0.25), r.first, 1e-7)
+    assert newtonic.testing.close(r.first, 0.6, 1e-7)
+}
+
+test "copolymer_azeotrope rejects invalid inputs" {
+    assert (try copolymer_azeotrope(2.0, 0.5)).is_err()
+}

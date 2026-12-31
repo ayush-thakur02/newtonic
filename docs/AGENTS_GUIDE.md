@@ -335,3 +335,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `morse_fit` | `{"fundamental":9500000000000.0,"hot_band":9000000000000.0}` | Single Morse mode with both upper states bound |
 | `mode_entropy` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic oscillator |
 | `transfer_distance` | `{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}` | One pair, no other quenching mechanism |
+| `copolymer_azeotrope` | `{"ratio_a":0.5,"ratio_b":0.25}` | Terminal model, unique interior composition |

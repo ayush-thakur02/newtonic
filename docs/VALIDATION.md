@@ -177,6 +177,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `spectroscopy.morse_fit` | a ten-quantum well | 1e-7 or exact |
 | `ensembles.mode_entropy` | the entropy of a geometric distribution with mean one | 1e-7 or exact |
 | `photophysics.transfer_distance` | the half-efficiency distance | 1e-7 or exact |
+| `polymers.copolymer_azeotrope` | the instantaneous Mayo–Lewis composition | 1e-7 or exact |
 
 ## Adaptive simulations
 

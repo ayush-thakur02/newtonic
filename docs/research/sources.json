@@ -2278,5 +2278,22 @@
       "doi": "10.1002/andp.19484370105",
       "url": "https://doi.org/10.1002/andp.19484370105"
     }
+  },
+  "copolymer_azeotrope": {
+    "role": "model",
+    "paper": {
+      "title": "Copolymerization. I. A Basis for Comparing the Behavior of Monomers in Copolymerization; The Copolymerization of Styrene and Methyl Methacrylate",
+      "authors": [
+        "Frank R. Mayo",
+        "Frederick M. Lewis"
+      ],
+      "year": 1944,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "66",
+      "issue": "9",
+      "page": "1594-1601",
+      "doi": "10.1021/ja01237a052",
+      "url": "https://doi.org/10.1021/ja01237a052"
+    }
   }
 }

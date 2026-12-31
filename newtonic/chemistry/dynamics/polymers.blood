@@ -182,3 +182,28 @@ pub fn polymer_relaxation(strain: f64, plateau: f64, fast: f64, slow: f64, short
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Constant-composition copolymer feed.
+@derive(Copy)
+pub struct CopolymerAzeotropeResult {
+    /// First monomer mole fraction. (dimensionless)
+    pub first: f64
+    /// Second monomer mole fraction. (dimensionless)
+    pub second: f64
+}
+
+/// Find the interior feed fraction that gives the same instantaneous copolymer composition.
+/// Inputs in order are ratio_a (dimensionless), ratio_b (dimensionless).
+pub fn copolymer_azeotrope(ratio_a: f64, ratio_b: f64) -> CopolymerAzeotropeResult fails { newtonic.Error } {
+    newtonic.require_positive("ratio_a", ratio_a)?
+    newtonic.require_positive("ratio_b", ratio_b)?
+    if !((ratio_a < 1.0 && ratio_b < 1.0) || (ratio_a > 1.0 && ratio_b > 1.0)) {
+        fail newtonic.Error.invalid("ratio_b", "ratios must both lie strictly on the same side of one")
+    }
+    let a = (1.0 - ratio_b).abs()
+    let b = (1.0 - ratio_a).abs()
+    CopolymerAzeotropeResult {
+        first: newtonic.finite_result("first", a / (a + b))?,
+        second: newtonic.finite_result("second", b / (a + b))?,
+    }
+}

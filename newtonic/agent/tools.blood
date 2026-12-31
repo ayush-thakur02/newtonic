@@ -2420,6 +2420,20 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}"#,
             run: { a => try run_transfer_distance(a) },
         },
+        Tool {
+            name: "copolymer_azeotrope",
+            doc: "Find the interior feed fraction that gives the same instantaneous copolymer composition.",
+            params: [
+                param("ratio_a", .Number, "", "First reactivity ratio. Must be positive."),
+                param("ratio_b", .Number, "", "Second reactivity ratio. Must be positive."),
+            ],
+            outputs: [
+                output("first", .Number, "", "First monomer mole fraction."),
+                output("second", .Number, "", "Second monomer mole fraction."),
+            ],
+            example: r#"{"ratio_a":0.5,"ratio_b":0.25}"#,
+            run: { a => try run_copolymer_azeotrope(a) },
+        },
     ]
 }
 
@@ -4353,5 +4367,16 @@ priv fn run_transfer_distance(a: Args) -> std.json.Value fails { newtonic.Error 
     record([
         ("efficiency", result.efficiency),
         ("distance", result.distance),
+    ])
+}
+
+priv fn run_copolymer_azeotrope(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.copolymer_azeotrope(
+        a.number("ratio_a")?,
+        a.number("ratio_b")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
     ])
 }
