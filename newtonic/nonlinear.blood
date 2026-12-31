@@ -66,3 +66,33 @@ pub fn van_der_pol(position: f64, velocity: f64, frequency: f64, rate: f64, scal
         velocity: newtonic.finite_result("velocity", state[1])?,
     }
 }
+
+/// Mathieu parametric excitation.
+@derive(Copy)
+pub struct ParametricMotionResult {
+    /// Final displacement. (m)
+    pub position: f64
+    /// Final velocity. (m/s)
+    pub velocity: f64
+}
+
+/// Modulate the stiffness of a linear oscillator periodically in time.
+/// Inputs in order are position (m), velocity (m/s), frequency (rad/s), depth (dimensionless), omega (rad/s), time (s).
+pub fn parametric_motion(position: f64, velocity: f64, frequency: f64, depth: f64, omega: f64, time: f64) -> ParametricMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("position", position)?
+    newtonic.require_finite("velocity", velocity)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_finite("depth", depth)?
+    newtonic.require_nonnegative("omega", omega)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [position, velocity]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = y[1]
+        d[1] = -frequency * frequency * (1.0 + depth * std.f64.cos(omega * t)) * y[0]
+    }?
+    ParametricMotionResult {
+        position: newtonic.finite_result("position", state[0])?,
+        velocity: newtonic.finite_result("velocity", state[1])?,
+    }
+}

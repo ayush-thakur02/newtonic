@@ -971,6 +971,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"rate":1.0,"scale":1.0,"time":1.0}"#,
             run: { a => try run_van_der_pol(a) },
         },
+        Tool {
+            name: "parametric_motion",
+            doc: "Modulate the stiffness of a linear oscillator periodically in time.",
+            params: [
+                param("position", .Number, "m", "Initial displacement."),
+                param("velocity", .Number, "m/s", "Initial velocity."),
+                param("frequency", .Number, "rad/s", "Natural angular frequency. Must be positive."),
+                param("depth", .Number, "", "Fractional stiffness modulation."),
+                param("omega", .Number, "rad/s", "Modulation angular frequency. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("position", .Number, "m", "Final displacement."),
+                output("velocity", .Number, "m/s", "Final velocity."),
+            ],
+            example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"depth":0.3,"omega":2.0,"time":1.0}"#,
+            run: { a => try run_parametric_motion(a) },
+        },
     ]
 }
 
@@ -1769,6 +1787,21 @@ priv fn run_van_der_pol(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("frequency")?,
         a.number("rate")?,
         a.number("scale")?,
+        a.number("time")?,
+    )?
+    record([
+        ("position", result.position),
+        ("velocity", result.velocity),
+    ])
+}
+
+priv fn run_parametric_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.parametric_motion(
+        a.number("position")?,
+        a.number("velocity")?,
+        a.number("frequency")?,
+        a.number("depth")?,
+        a.number("omega")?,
         a.number("time")?,
     )?
     record([

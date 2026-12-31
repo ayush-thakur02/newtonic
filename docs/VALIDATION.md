@@ -72,6 +72,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `photonics.optical_attenuation` | two half-value layers and the thin-layer limit | 1e-12 or exact |
 | `nonlinear.duffing_motion` | conserved quartic energy without drive or drag | 1e-7 or exact |
 | `nonlinear.van_der_pol` | the zero-gain harmonic limit | 1e-7 or exact |
+| `nonlinear.parametric_motion` | the doubled frequency for a static fourfold stiffness | 1e-7 or exact |
 
 ## Closed-form checks
 
