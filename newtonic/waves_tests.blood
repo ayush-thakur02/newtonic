@@ -110,3 +110,47 @@ test "unstable steps and malformed grids are refused" {
     assert (try Grid.string([0.0, 0.0, 0.0], 0.0, 1.0)).is_err()
     assert (try Grid.membrane(Vec.filled<f64>(10, 0.0), 3, 1.0, 1.0, 1.0)).is_err()
 }
+
+test "step planning and integration both reject edited grid dimensions without overflowing" {
+    let g = Grid.string([0.0, 1.0, 0.0], 2.0, 1.0)?
+    g.nx = std.u64.MAX
+    g.ny = 3
+    assert (try g.steps_for(1.0)).is_err()
+    assert (try g.run(0.1, 1)).is_err()
+    g.nx = 3
+    g.ny = 1
+    g.speed = 0.0
+    assert (try g.steps_for(1.0)).is_err()
+}
+
+test "membrane stability depends on distance travelled even at extreme speeds" {
+    // On unit cells a wave travelling two metres needs ceil(2 sqrt(2)) = 3 steps.
+    let fast = Grid.membrane(Vec.filled<f64>(9, 0.0), 3, 2.0, 2.0, 1e200)?
+    let slow = Grid.membrane(Vec.filled<f64>(9, 0.0), 3, 2.0, 2.0, 1e-200)?
+    assert fast.steps_for(2e-200)? == 3
+    assert slow.steps_for(2e200)? == 3
+    assert (try slow.run(1e200, 1)).is_err()
+}
+
+test "a common scale on speed and spacing preserves the string motion" {
+    for scale in [1e-200f64, 1e200] {
+        let g = Grid.string([0.0, 1.0, 0.0], 2.0 * scale, scale)?
+        // Two unit stretches store half a cell's worth of energy each.
+        assert newtonic.testing.close(g.energy(0.0), scale, 1e-14)
+        // After one cell crossing both incoming characteristics start at the ends.
+        g.run(1.0, 1)?
+        assert g.u[1] == 0.0
+        assert g.velocity[1] == -1.0
+    }
+}
+
+test "flat strings and membranes store no energy at any finite common height" {
+    let string = Grid.string(Vec.filled<f64>(3, 1e308), 2.0, 1.0)?
+    let sheet = Grid.membrane(Vec.filled<f64>(9, -1e308), 3, 2.0, 2.0, 1.0)?
+    string.run(0.5, 2)?
+    sheet.run(0.5, 2)?
+    assert string.energy(0.5) == 0.0
+    assert sheet.energy(0.5) == 0.0
+    assert string.u[1] == 1e308
+    assert sheet.u[4] == -1e308
+}

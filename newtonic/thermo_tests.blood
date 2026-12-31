@@ -119,3 +119,51 @@ test "thermodynamics refuses unphysical input" {
     let rod = Rod { temperature: [1.0, 2.0], length: 1.0, diffusivity: 1.0, left: .Fixed, right: .Fixed }
     assert (try rod.run(0.1, 1)).is_err()
 }
+
+test "ideal gas pressure is intensive even at extreme scales" {
+    assert newtonic.testing.close(ideal_gas_pressure(1e308, 300.0, 1e308)?, 300.0 * newtonic.constants.R, 1e-13)
+    assert newtonic.testing.close(ideal_gas_pressure(1e-250, 1e-200, 1e-250)?, 1e-200 * newtonic.constants.R, 1e-13)
+    assert ideal_gas_pressure(1e308, 0.0, 1.0)? == 0.0
+    assert (try ideal_gas_pressure(1e308, 300.0, 1.0)).is_err()
+}
+
+test "entropy is additive over extreme expansions and resolves adjacent states" {
+    let expansion = ideal_gas_entropy_change(1.0, 1.0, 1.0, 1e-250, 1.0, 1e250)?
+    assert newtonic.testing.close(expansion, 500.0 * newtonic.constants.R * std.f64.ln(10.0), 1e-14)
+    let cooling = ideal_gas_entropy_change(1.0, 1.0, 1e250, 1.0, 1e-250, 1.0)?
+    assert newtonic.testing.close(cooling, -500.0 * std.f64.ln(10.0), 1e-14)
+    // At this scale the second-order correction is less than one part in 10^15.
+    let small = ideal_gas_entropy_change(1.0, 1.0, 3.0, 1.0, 3.0000000000000004, 1.0)?
+    assert newtonic.testing.close(small, (3.0000000000000004 - 3.0) / 3.0, 1e-15)
+    assert (try ideal_gas_entropy_change(1e308, 1.0, 1.0, 1.0, 1.0, 10.0)).is_err()
+}
+
+test "Maxwell speeds obey square-root scaling beyond the range of squared speed" {
+    let reference = maxwell_speeds(1.0, 1.0)?
+    let fast = maxwell_speeds(1e-200, 1e200)?
+    let slow = maxwell_speeds(1e200, 1e-200)?
+    assert newtonic.testing.close(fast.rms * 1e-200, reference.rms, 1e-14)
+    assert newtonic.testing.close(slow.mean * 1e200, reference.mean, 1e-14)
+    assert newtonic.testing.close(slow.most_probable * 1e200, reference.most_probable, 1e-14)
+    assert (maxwell_speeds(1.0, 0.0)?).rms == 0.0
+}
+
+test "Maxwell tails can remain measurable after the exponential underflows" {
+    assert maxwell_density(1.0, 1.0, 1e308)? == 0.0
+    // Choose vp = 1e-200 m/s. At 30 vp, evaluate 3600 exp(-900) / (sqrt(pi) vp)
+    // in 40-digit decimal arithmetic. Squaring x amplifies rounding by about 1800.
+    let mass = 2.0 * newtonic.constants.K_B * 1e200
+    let density = maxwell_density(mass, 1e-200, 3e-199)?
+    assert newtonic.testing.close(density, 2.771365788737993e-188, 2e-12)
+    assert maxwell_density(mass, 1e-200, 0.0)? == 0.0
+}
+
+test "Planck radiance survives extreme wavelengths on both sides of the peak" {
+    // 45-digit decimal evaluation at x = 719.3884... . Rounding x by one part
+    // in 10^16 changes the radiance by about seven parts in 10^14.
+    assert newtonic.testing.close(planck_radiance(1e-9, 20000.0)?, 4.461677095938369e-284, 1e-12)
+    // At long wavelengths x is negligible and the Rayleigh-Jeans law applies.
+    let classical = 2.0 * newtonic.constants.C * newtonic.constants.K_B * 1e-100
+    assert newtonic.testing.close(planck_radiance(1e100, 1e300)?, classical, 1e-12)
+    assert (try planck_radiance(1e-100, 1e100)).is_err()
+}

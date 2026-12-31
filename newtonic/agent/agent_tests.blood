@@ -236,3 +236,7 @@ test "a plan can neither copy nor compute without end" {
     assert plan_refused_at(r#"{"steps":[{"id":"a","tool":"nope","args":{}}]}"#)? == "steps[0].tool"
     assert plan_refused_at("{}")? == "steps"
 }
+
+test "a trajectory rejected before JSON encoding identifies its output field" {
+    assert refused_at("projectile", r#"{"speed":1e200,"angle":1.5707963267948966}"#)? == "projectile.apex"
+}

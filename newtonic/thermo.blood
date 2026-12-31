@@ -7,7 +7,14 @@ pub fn ideal_gas_pressure(n: f64, temperature: f64, volume: f64) -> f64 fails { 
     newtonic.require_nonnegative("n", n)?
     newtonic.require_nonnegative("temperature", temperature)?
     newtonic.require_positive("volume", volume)?
-    n * newtonic.constants.R * temperature / volume
+    if n == 0.0 || temperature == 0.0 { return 0.0 }
+    let numerator = n * newtonic.constants.R * temperature
+    if std.f64.is_finite(numerator) && numerator >= 2.2250738585072014e-308 {
+        return newtonic.finite_result("pressure", numerator / volume)?
+    }
+    // A very large or subnormal nRT can still give an ordinary pressure after division.
+    let log_pressure = std.f64.ln(n) - std.f64.ln(volume) + std.f64.ln(temperature) + std.f64.ln(newtonic.constants.R)
+    newtonic.finite_result("pressure", std.f64.exp(log_pressure))?
 }
 
 /// Entropy change of `n` moles of ideal gas with molar heat capacity `cv` (J/(mol K)) going from
@@ -19,7 +26,16 @@ pub fn ideal_gas_entropy_change(n: f64, cv: f64, t1: f64, v1: f64, t2: f64, v2: 
     newtonic.require_positive("v1", v1)?
     newtonic.require_positive("t2", t2)?
     newtonic.require_positive("v2", v2)?
-    n * (cv * std.f64.ln(t2 / t1) + newtonic.constants.R * std.f64.ln(v2 / v1))
+    if n == 0.0 { return 0.0 }
+    let change = cv * log_ratio(t2, t1) + newtonic.constants.R * log_ratio(v2, v1)
+    newtonic.finite_result("entropy_change", n * change)?
+}
+
+// Nearby states have an accurate difference, while distant ones can overflow a direct ratio.
+priv fn log_ratio(after: f64, before: f64) -> f64 {
+    let delta = after - before
+    if delta.abs() <= 0.5 * before { return std.f64.log1p(delta / before) }
+    std.f64.ln(after) - std.f64.ln(before)
 }
 
 /// Van der Waals coefficients: `a` in Pa m^6/mol^2 and `b` in m^3/mol.
@@ -89,11 +105,24 @@ pub fn planck_radiance(wavelength: f64, temperature: f64) -> f64 fails { newtoni
     newtonic.require_positive("wavelength", wavelength)?
     newtonic.require_positive("temperature", temperature)?
     let c = newtonic.constants.C
-    let x = newtonic.constants.H * c / (wavelength * newtonic.constants.K_B * temperature)
-    // Past this the exponential overflows, and the radiance is below the smallest f64 anyway.
-    if x > 700.0 { return 0.0 }
-    let l2 = wavelength * wavelength
-    2.0 * newtonic.constants.H * c * c / (l2 * l2 * wavelength) / std.f64.expm1(x)
+    let x = (newtonic.constants.H * c / newtonic.constants.K_B) / (wavelength * temperature)
+    let numerator = 2.0 * newtonic.constants.H * c * c
+    if x >= 1e-16 && x <= 700.0 && wavelength >= 1e-55 && wavelength <= 1e55 {
+        let l2 = wavelength * wavelength
+        let radiance = numerator / (l2 * l2 * wavelength) / std.f64.expm1(x)
+        return newtonic.finite_result("radiance", radiance)?
+    }
+    // The wavelength factor can rescue an underflowing Wien tail. For x > 700,
+    // log(expm1(x)) rounds to x. Below 1e-16 use the Rayleigh-Jeans limit
+    // (relative correction x/2), which also handles an underflowed x.
+    let log_wave = std.f64.ln(wavelength)
+    let log_radiance = if x < 1e-16 {
+        std.f64.ln(2.0 * c * newtonic.constants.K_B) + std.f64.ln(temperature) - 4.0 * log_wave
+    } else {
+        let log_denominator = if x > 700.0 { x } else { std.f64.ln(std.f64.expm1(x)) }
+        std.f64.ln(numerator) - 5.0 * log_wave - log_denominator
+    }
+    newtonic.finite_result("radiance", std.f64.exp(log_radiance))?
 }
 
 /// Characteristic molecular speeds, m/s.
@@ -108,11 +137,12 @@ pub struct Speeds {
 pub fn maxwell_speeds(mass: f64, temperature: f64) -> Speeds fails { newtonic.Error } {
     newtonic.require_positive("mass", mass)?
     newtonic.require_nonnegative("temperature", temperature)?
-    let s = newtonic.constants.K_B * temperature / mass
+    // kT/m may overflow or underflow even when the thermal speed is representable.
+    let thermal = std.f64.sqrt(newtonic.constants.K_B) * std.f64.sqrt(temperature) / std.f64.sqrt(mass)
     Speeds {
-        most_probable: std.f64.sqrt(2.0 * s),
-        mean: std.f64.sqrt(8.0 * s / std.f64.PI),
-        rms: std.f64.sqrt(3.0 * s),
+        most_probable: std.f64.sqrt(2.0) * thermal,
+        mean: std.f64.sqrt(8.0 / std.f64.PI) * thermal,
+        rms: std.f64.sqrt(3.0) * thermal,
     }
 }
 
@@ -122,7 +152,15 @@ pub fn maxwell_density(mass: f64, temperature: f64, speed: f64) -> f64 fails { n
     newtonic.require_nonnegative("speed", speed)?
     let vp = (maxwell_speeds(mass, temperature)?).most_probable
     let x = speed / vp
-    4.0 / std.f64.sqrt(std.f64.PI) * x * x * std.f64.exp(-x * x) / vp
+    // For x >= 40 even division by the smallest positive f64 cannot lift the tail
+    // into range. Stop before squaring a potentially infinite ratio.
+    if x == 0.0 || x >= 40.0 { return 0.0 }
+    let scale = 4.0 / std.f64.sqrt(std.f64.PI)
+    if x > 26.0 || x < 1e-150 {
+        let log_density = std.f64.ln(scale) + 2.0 * std.f64.ln(x) - x * x - std.f64.ln(vp)
+        return newtonic.finite_result("density", std.f64.exp(log_density))?
+    }
+    newtonic.finite_result("density", scale * x * x * std.f64.exp(-x * x) / vp)?
 }
 
 /// What happens at one end of a rod.

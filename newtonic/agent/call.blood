@@ -20,6 +20,12 @@ pub fn call(name: str, arguments: std.json.Value) -> std.json.Value fails { newt
         .Ok(v) => v.clone(),
         .Err(e) => {
             let at = e.at.clone()
+            // Keep the same field path whether overflow is caught before or after encoding.
+            if e.kind == .NonFinite {
+                for field in tool.outputs {
+                    if field.name == e.at { at = "$name.${e.at}" }
+                }
+            }
             for pair in tool.aliases {
                 if e.kind == .InvalidInput && pair.0 == e.at { at = pair.1.clone() }
             }

@@ -28,8 +28,13 @@ priv fn along_normal_sq(n1: f64, n: f64, angle: f64) -> f64 {
 /// the light is reflected.
 pub fn refraction_angle(n1: f64, n2: f64, angle: f64) -> Option<f64> fails { newtonic.Error } {
     check_side(n1, n2, angle)?
-    let q = along_normal_sq(n1, n2, angle)
-    if q < 0.0 { .None } else { .Some(std.f64.atan2(n1 * std.f64.sin(angle), std.f64.sqrt(q))) }
+    if angle == 0.0 { return .Some(0.0) }
+    if n1 == n2 { return .Some(angle) }
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
+    if q < 0.0 { .None } else { .Some(std.f64.atan2(a * std.f64.sin(angle), std.f64.sqrt(q))) }
 }
 
 /// The angle beyond which light in `n1` cannot leave into `n2`. Fails unless `n1` is the larger.
@@ -48,12 +53,15 @@ pub fn brewster_angle(n1: f64, n2: f64) -> f64 fails { newtonic.Error } {
 /// Fresnel's equations for light going from `n1` into `n2`, neither of which absorbs.
 pub fn fresnel(n1: f64, n2: f64, angle: f64) -> Reflection fails { newtonic.Error } {
     check_side(n1, n2, angle)?
-    let q = along_normal_sq(n1, n2, angle)
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
     if q <= 0.0 { return Reflection { s: 1.0, p: 1.0 } }
     let c1 = std.f64.cos(angle)
-    let c2 = std.f64.sqrt(q) / n2
-    let s = (n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2)
-    let p = (n2 * c1 - n1 * c2) / (n2 * c1 + n1 * c2)
+    let c2 = std.f64.sqrt(q) / b
+    let s = (a * c1 - b * c2) / (a * c1 + b * c2)
+    let p = (b * c1 - a * c2) / (b * c1 + a * c2)
     Reflection { s: s * s, p: p * p }
 }
 
@@ -72,6 +80,7 @@ pub struct Film {
 pub fn film_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64) -> Reflection fails { newtonic.Error } {
     check_side(n1, n2, angle)?
     newtonic.require_positive("wavelength", wavelength)?
+    if films.len() == 0 { return fresnel(n1, n2, angle)? }
     for i in 0..films.len() {
         newtonic.require_positive("films[$i].index", films[i].index)?
         newtonic.require_nonnegative("films[$i].thickness", films[i].thickness)?
@@ -125,7 +134,7 @@ pub fn Rays.space(length: f64) -> Rays { Rays { a: 1.0, b: length, c: 0.0, d: 1.
 /// A thin lens of the given focal length, negative when it spreads light.
 pub fn Rays.lens(focal_length: f64) -> Rays fails { newtonic.Error } {
     if !(std.f64.is_finite(focal_length) && focal_length != 0.0) { fail newtonic.Error.invalid("focal_length", "must be finite and nonzero") }
-    Rays { a: 1.0, b: 0.0, c: -1.0 / focal_length, d: 1.0 }
+    Rays { a: 1.0, b: 0.0, c: newtonic.finite_result("lens power", -1.0 / focal_length)?, d: 1.0 }
 }
 
 /// A spherical surface from index `n1` into `n2`. `radius` is positive when the centre of the sphere
@@ -133,7 +142,9 @@ pub fn Rays.lens(focal_length: f64) -> Rays fails { newtonic.Error } {
 pub fn Rays.surface(n1: f64, n2: f64, radius: f64) -> Rays fails { newtonic.Error } {
     check_side(n1, n2, 0.0)?
     if !(std.f64.is_finite(radius) && radius != 0.0) { fail newtonic.Error.invalid("radius", "must be finite and nonzero") }
-    Rays { a: 1.0, b: 0.0, c: (n1 - n2) / (n2 * radius), d: n1 / n2 }
+    let d = newtonic.finite_result("index ratio", n1 / n2)?
+    let c = newtonic.finite_result("surface power", ((n1 - n2) / n2) / radius)?
+    Rays { a: 1.0, b: 0.0, c, d }
 }
 
 /// The system followed by `next`.
@@ -188,11 +199,13 @@ pub fn grating_intensity(slits: u64, width: f64, spacing: f64, wavelength: f64, 
     if slits > 1 && spacing < width { fail newtonic.Error.invalid("spacing", "must be at least the width, or the slits overlap") }
     newtonic.require_positive("wavelength", wavelength)?
     newtonic.require_finite("angle", angle)?
-    let s = std.f64.sin(angle) / wavelength
-    let beta = std.f64.PI * width * s
+    let sine = std.f64.sin(angle)
+    if sine == 0.0 { return 1.0 }
+    let beta = newtonic.finite_result("slit phase", std.f64.PI * ((width * sine) / wavelength))?
     let one = if beta == 0.0 { 1.0 } else { std.f64.sin(beta) / beta }
     // Measured from the nearest bright order, where the ratio of sines below would be 0 / 0.
-    let order = spacing * s
+    if slits == 1 { return one * one }
+    let order = newtonic.finite_result("grating order", (spacing * sine) / wavelength)?
     let gamma = std.f64.PI * (order - std.f64.round(order))
     let n = slits.to_f64()
     let many = if gamma.abs() < 1e-9 / n { 1.0 } else { std.f64.sin(n * gamma) / (n * std.f64.sin(gamma)) }
