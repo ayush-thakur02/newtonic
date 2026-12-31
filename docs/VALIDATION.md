@@ -122,6 +122,7 @@ The trace tests check 1e-20 mol/m³ free solute and a 1e-25 (mol/m³)² solubili
 to 1e-12 relative error. Direct subtraction from the original totals loses these residues.
 The kinetic tests include exactly solvable limits. These checks do not establish accuracy
 for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
+| `spectroscopy.bond_vibration` | a spring with angular frequency 2e14 radians per second | 1e-7 or exact |
 
 ## Adaptive simulations
 

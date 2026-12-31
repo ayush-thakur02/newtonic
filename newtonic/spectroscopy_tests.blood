@@ -1,0 +1,11 @@
+namespace newtonic.spectroscopy
+
+test "bond_vibration agrees with a spring with angular frequency 2e14 radians per second" {
+    let r = bond_vibration(1e-26, 400.0)?
+    assert newtonic.testing.close(r.frequency * std.f64.TAU, 2e14, 1e-7)
+    assert newtonic.testing.close(r.wavenumber * newtonic.constants.C, r.frequency, 1e-7)
+}
+
+test "bond_vibration rejects invalid inputs" {
+    assert (try bond_vibration(-1.0, 400.0)).is_err()
+}

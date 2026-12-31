@@ -1691,6 +1691,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}"#,
             run: { a => try run_electrode_step(a) },
         },
+        Tool {
+            name: "bond_vibration",
+            doc: "Convert bond stiffness and reduced mass to a vibrational frequency, spectroscopic wavenumber and zero-point energy.",
+            params: [
+                param("mass", .Number, "kg", "Reduced mass per molecule. Must be positive."),
+                param("stiffness", .Number, "N/m", "Harmonic force constant. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Fundamental frequency."),
+                output("wavenumber", .Number, "1/m", "Vacuum wavenumber."),
+                output("zero_point", .Number, "J/mol", "Molar ground energy."),
+            ],
+            example: r#"{"mass":1e-26,"stiffness":400.0}"#,
+            run: { a => try run_bond_vibration(a) },
+        },
     ]
 }
 
@@ -3047,5 +3062,17 @@ priv fn run_electrode_step(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("current", result.current),
         ("faradaic_charge", result.faradaic_charge),
         ("stored_charge", result.stored_charge),
+    ])
+}
+
+priv fn run_bond_vibration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.bond_vibration(
+        a.number("mass")?,
+        a.number("stiffness")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("wavenumber", result.wavenumber),
+        ("zero_point", result.zero_point),
     ])
 }

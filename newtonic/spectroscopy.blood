@@ -1,0 +1,26 @@
+/// Molecular spectroscopy in SI units.
+namespace newtonic.spectroscopy
+
+/// Harmonic bond vibration and zero-point energy.
+@derive(Copy)
+pub struct BondVibrationResult {
+    /// Fundamental frequency. (Hz)
+    pub frequency: f64
+    /// Vacuum wavenumber. (1/m)
+    pub wavenumber: f64
+    /// Molar ground energy. (J/mol)
+    pub zero_point: f64
+}
+
+/// Convert bond stiffness and reduced mass to a vibrational frequency, spectroscopic wavenumber and zero-point energy.
+/// Inputs in order are mass (kg), stiffness (N/m).
+pub fn bond_vibration(mass: f64, stiffness: f64) -> BondVibrationResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("stiffness", stiffness)?
+    let nu = std.f64.sqrt(stiffness) / std.f64.sqrt(mass) / std.f64.TAU
+    BondVibrationResult {
+        frequency: newtonic.finite_result("frequency", nu)?,
+        wavenumber: newtonic.finite_result("wavenumber", nu / newtonic.constants.C)?,
+        zero_point: newtonic.finite_result("zero_point", 0.5 * newtonic.constants.H * newtonic.constants.N_A * nu)?,
+    }
+}

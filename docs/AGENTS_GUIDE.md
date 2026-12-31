@@ -251,3 +251,9 @@ limits and shorten the time interval before retrying.
 | `surface_turnover` | `{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}` | Constant feed, no product readsorption |
 | `film_transfer` | `{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}` | Lumped film with uniform concentration |
 | `electrode_step` | `{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}` | Fixed activities, symmetric transfer, no diffusion limitation |
+
+## Molecular spectroscopy
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `bond_vibration` | `{"mass":1e-26,"stiffness":400.0}` | Isolated harmonic bond with no mode mixing |
