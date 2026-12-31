@@ -271,3 +271,9 @@ limits and shorten the time interval before retrying.
 | `translation_entropy` | `{"temperature":300.0,"pressure":100000.0,"particle":6.6335209e-26}` | Classical dilute gas, excludes internal states |
 | `rotational_ensemble` | `{"temperature":300.0,"constant":50000000000.0,"cutoff":100.0}` | Finite sum, increase the cutoff to check convergence |
 | `isotope_exchange` | `{"temperature":300.0,"light_a":10000000000000.0,"heavy_a":8000000000000.0,"light_b":20000000000000.0,"heavy_b":16000000000000.0}` | One mode per environment, all other partition factors cancel |
+
+## Excited-state dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `fluorescence_quench` | `{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}` | Single excited state, fixed quencher reservoir |

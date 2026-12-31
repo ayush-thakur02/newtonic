@@ -132,6 +132,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `ensembles.translation_entropy` | a prescribed phase space density of one thousandth | 1e-7 or exact |
 | `ensembles.rotational_ensemble` | equal total weights for the first two rotational levels | 1e-7 or exact |
 | `ensembles.isotope_exchange` | unit equilibrium constant for equivalent environments | 1e-7 or exact |
+| `photophysics.fluorescence_quench` | first-order survival and radiative branching | 1e-7 or exact |
 
 ## Adaptive simulations
 

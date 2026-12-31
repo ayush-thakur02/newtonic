@@ -1851,6 +1851,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":300.0,"light_a":10000000000000.0,"heavy_a":8000000000000.0,"light_b":20000000000000.0,"heavy_b":16000000000000.0}"#,
             run: { a => try run_isotope_exchange(a) },
         },
+        Tool {
+            name: "fluorescence_quench",
+            doc: "Follow an excited population after a pulse and integrate radiative emission in the presence of a constant quencher concentration.",
+            params: [
+                param("radiative", .Number, "1/s", "Radiative rate. Must be positive."),
+                param("dark", .Number, "1/s", "Nonradiative rate. Must be nonnegative."),
+                param("quenching", .Number, "m^3/(mol s)", "Bimolecular quenching coefficient. Must be nonnegative."),
+                param("concentration", .Number, "mol/m^3", "Quencher concentration. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("excited", .Number, "", "Remaining excited fraction."),
+                output("emitted", .Number, "", "Photons per initial excitation."),
+                output("lifetime", .Number, "s", "Mean lifetime."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}"#,
+            run: { a => try run_fluorescence_quench(a) },
+        },
     ]
 }
 
@@ -3337,5 +3357,20 @@ priv fn run_isotope_exchange(a: Args) -> std.json.Value fails { newtonic.Error }
     record([
         ("log_equilibrium", result.log_equilibrium),
         ("gibbs", result.gibbs),
+    ])
+}
+
+priv fn run_fluorescence_quench(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.fluorescence_quench(
+        a.number("radiative")?,
+        a.number("dark")?,
+        a.number("quenching")?,
+        a.number("concentration")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("excited", result.excited),
+        ("emitted", result.emitted),
+        ("lifetime", result.lifetime),
     ])
 }

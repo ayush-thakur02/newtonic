@@ -1,0 +1,38 @@
+/// Excited-state dynamics in SI units.
+namespace newtonic.photophysics
+
+/// Dynamic fluorescence quenching.
+@derive(Copy)
+pub struct FluorescenceQuenchResult {
+    /// Remaining excited fraction. (dimensionless)
+    pub excited: f64
+    /// Photons per initial excitation. (dimensionless)
+    pub emitted: f64
+    /// Mean lifetime. (s)
+    pub lifetime: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow an excited population after a pulse and integrate radiative emission in the presence of a constant quencher concentration.
+/// Inputs in order are radiative (1/s), dark (1/s), quenching (m^3/(mol s)), concentration (mol/m^3), time (s).
+pub fn fluorescence_quench(radiative: f64, dark: f64, quenching: f64, concentration: f64, time: f64) -> FluorescenceQuenchResult fails { newtonic.Error } {
+    newtonic.require_positive("radiative", radiative)?
+    newtonic.require_nonnegative("dark", dark)?
+    newtonic.require_nonnegative("quenching", quenching)?
+    newtonic.require_nonnegative("concentration", concentration)?
+    newtonic.require_nonnegative("time", time)?
+    let loss = radiative + dark + quenching * concentration
+    let state: Vec<f64> = [1.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -loss * y[0]
+        d[1] = radiative * y[0]
+    }?
+    FluorescenceQuenchResult {
+        excited: newtonic.finite_result("excited", state[0])?,
+        emitted: newtonic.finite_result("emitted", state[1])?,
+        lifetime: newtonic.finite_result("lifetime", 1.0 / loss)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

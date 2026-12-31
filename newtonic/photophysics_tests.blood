@@ -1,0 +1,12 @@
+namespace newtonic.photophysics
+
+test "fluorescence_quench agrees with first-order survival and radiative branching" {
+    let r = fluorescence_quench(1.0, 0.5, 0.25, 2.0, 1.0)?
+    assert newtonic.testing.close(r.excited, std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.emitted, 0.5 * (1.0 - r.excited), 1e-7)
+    assert newtonic.testing.close(r.lifetime, 0.5, 1e-7)
+}
+
+test "fluorescence_quench rejects invalid inputs" {
+    assert (try fluorescence_quench(1.0, 0.5, 0.25, 2.0, -1.0)).is_err()
+}
