@@ -97,7 +97,8 @@ pub fn clock_rate(mass: f64, radius: f64) -> f64 fails { newtonic.Error } {
     let rs = schwarzschild_radius(mass)?
     newtonic.require_finite("radius", radius)?
     if radius <= rs { fail newtonic.Error.invalid("radius", "must be outside the horizon") }
-    std.f64.sqrt(1.0 - rs / radius)
+    // Nearby radii subtract exactly. Dividing first loses most digits of the gap.
+    std.f64.sqrt((radius - rs) / radius)
 }
 
 /// How far the nearest point of an orbit turns each time round, rad, from the exact geodesic in

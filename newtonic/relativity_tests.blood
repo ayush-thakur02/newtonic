@@ -169,3 +169,12 @@ test "speeds within a hair of light's keep their digits" {
     assert sum.length() < C
     assert add_velocities(math.DVec3.X.scale(v), math.DVec3.X.scale(v))?.length() < C
 }
+
+test "near-horizon clock rate follows the square root of the radial gap" {
+    let rs = schwarzschild_radius(SUN)?
+    let radius = rs * (1.0 + 1e-12)
+    // With d = (radius - rs)/rs the rate is sqrt(d) to relative error d/2.
+    let d = (radius - rs) / rs
+    assert newtonic.testing.close(clock_rate(SUN, radius)?, std.f64.sqrt(d), 1e-12)
+    assert (try clock_rate(SUN, rs)).is_err()
+}
