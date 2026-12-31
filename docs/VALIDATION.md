@@ -101,6 +101,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `thermochemistry.vapor_curve` | a pressure doubling over a prescribed reciprocal temperature interval | 1e-7 or exact |
 | `thermochemistry.redox_potential` | the one-electron potential shift per decade at 298.15 K | 1e-7 or exact |
 | `reaction_dynamics.reversible_dimer` | the irreversible second-order limit and monomer balance | 1e-7 or exact |
+| `reaction_dynamics.reaction_cascade` | the repeated rate constant limit and branch selectivity | 1e-7 or exact |
 
 ## Adaptive simulations
 

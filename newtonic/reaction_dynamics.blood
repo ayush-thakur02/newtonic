@@ -31,3 +31,43 @@ pub fn reversible_dimer(initial: f64, association: f64, reverse: f64, time: f64)
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Consecutive reactions with a competing pathway.
+@derive(Copy)
+pub struct ReactionCascadeResult {
+    /// Remaining A. (mol/m^3)
+    pub reactant: f64
+    /// Intermediate B. (mol/m^3)
+    pub intermediate: f64
+    /// Final C. (mol/m^3)
+    pub product: f64
+    /// Final D. (mol/m^3)
+    pub byproduct: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow A to B to C with an independent loss channel from B to D.
+/// Inputs in order are initial (mol/m^3), first (1/s), second (1/s), side (1/s), time (s).
+pub fn reaction_cascade(initial: f64, first: f64, second: f64, side: f64, time: f64) -> ReactionCascadeResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_nonnegative("side", side)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -first * y[0]
+        d[1] = first * y[0] - (second + side) * y[1]
+        d[2] = second * y[1]
+        d[3] = side * y[1]
+    }?
+    ReactionCascadeResult {
+        reactant: newtonic.finite_result("reactant", state[0])?,
+        intermediate: newtonic.finite_result("intermediate", state[1])?,
+        product: newtonic.finite_result("product", state[2])?,
+        byproduct: newtonic.finite_result("byproduct", state[3])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

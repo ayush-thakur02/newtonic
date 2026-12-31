@@ -1512,6 +1512,27 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"association":1.0,"reverse":0.5,"time":1.0}"#,
             run: { a => try run_reversible_dimer(a) },
         },
+        Tool {
+            name: "reaction_cascade",
+            doc: "Follow A to B to C with an independent loss channel from B to D.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial reactant concentration. Must be positive."),
+                param("first", .Number, "1/s", "Rate from A to B. Must be positive."),
+                param("second", .Number, "1/s", "Rate from B to C. Must be positive."),
+                param("side", .Number, "1/s", "Rate from B to D. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("reactant", .Number, "mol/m^3", "Remaining A."),
+                output("intermediate", .Number, "mol/m^3", "Intermediate B."),
+                output("product", .Number, "mol/m^3", "Final C."),
+                output("byproduct", .Number, "mol/m^3", "Final D."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"first":1.0,"second":0.75,"side":0.25,"time":1.0}"#,
+            run: { a => try run_reaction_cascade(a) },
+        },
     ]
 }
 
@@ -2734,5 +2755,21 @@ priv fn run_reversible_dimer(a: Args) -> std.json.Value fails { newtonic.Error }
     simulation_record(result.steps, [
         ("monomer", result.monomer),
         ("dimer", result.dimer),
+    ])
+}
+
+priv fn run_reaction_cascade(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.reaction_dynamics.reaction_cascade(
+        a.number("initial")?,
+        a.number("first")?,
+        a.number("second")?,
+        a.number("side")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("reactant", result.reactant),
+        ("intermediate", result.intermediate),
+        ("product", result.product),
+        ("byproduct", result.byproduct),
     ])
 }

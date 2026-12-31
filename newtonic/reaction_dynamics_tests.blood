@@ -9,3 +9,14 @@ test "reversible_dimer agrees with the irreversible second-order limit and monom
 test "reversible_dimer rejects invalid inputs" {
     assert (try reversible_dimer(1.0, 1.0, 0.5, -1.0)).is_err()
 }
+
+test "reaction_cascade agrees with the repeated rate constant limit and branch selectivity" {
+    let r = reaction_cascade(1.0, 1.0, 0.75, 0.25, 1.0)?
+    assert newtonic.testing.close(r.intermediate, std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.product, 3.0 * r.byproduct, 1e-7)
+    assert newtonic.testing.close(r.reactant + r.intermediate + r.product + r.byproduct, 1.0, 1e-7)
+}
+
+test "reaction_cascade rejects invalid inputs" {
+    assert (try reaction_cascade(1.0, 1.0, 0.75, 0.25, -1.0)).is_err()
+}
