@@ -2060,5 +2060,26 @@
       "doi": "10.1007/s11600-023-01139-9",
       "url": "https://doi.org/10.1007/s11600-023-01139-9"
     }
+  },
+  "cavity_design": {
+    "role": "model",
+    "paper": {
+      "title": "Experimental study on open-end correction of a Helmholtz resonator narrow slit neck",
+      "authors": [
+        "Shuichi Sakamoto",
+        "Yuki Akiba",
+        "Ryo Iizuka",
+        "Shunsuke Watanabe",
+        "Ryota Kominami",
+        "Tetsushi Shintani"
+      ],
+      "year": 2022,
+      "journal": "Noise Control Engineering Journal",
+      "volume": "70",
+      "issue": "2",
+      "page": "128-135",
+      "doi": "10.3397/1/377011",
+      "url": "https://doi.org/10.3397/1/377011"
+    }
   }
 }

@@ -2222,6 +2222,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"density":1000.0,"longitudinal":2000.0,"transverse":1000.0}"#,
             run: { a => try run_elastic_inversion(a) },
         },
+        Tool {
+            name: "cavity_design",
+            doc: "Find the volume needed for a specified acoustic resonance.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed. Must be positive."),
+                param("area", .Number, "m^2", "Neck area. Must be positive."),
+                param("length", .Number, "m", "Effective neck length. Must be positive."),
+                param("frequency", .Number, "Hz", "Target frequency. Must be positive."),
+            ],
+            outputs: [
+                output("volume", .Number, "m^3", "Required volume."),
+                output("wavelength", .Number, "m", "Wavelength."),
+            ],
+            example: r#"{"speed":340.0,"area":0.01,"length":0.1,"frequency":100.0}"#,
+            run: { a => try run_cavity_design(a) },
+        },
     ]
 }
 
@@ -3996,5 +4012,18 @@ priv fn run_elastic_inversion(a: Args) -> std.json.Value fails { newtonic.Error 
         ("shear", result.shear),
         ("bulk", result.bulk),
         ("poisson", result.poisson),
+    ])
+}
+
+priv fn run_cavity_design(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.cavity_design(
+        a.number("speed")?,
+        a.number("area")?,
+        a.number("length")?,
+        a.number("frequency")?,
+    )?
+    record([
+        ("volume", result.volume),
+        ("wavelength", result.wavelength),
     ])
 }

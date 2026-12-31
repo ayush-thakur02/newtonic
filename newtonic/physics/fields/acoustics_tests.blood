@@ -57,3 +57,13 @@ test "spherical_sound agrees with integrated source power and halved pressure at
 test "spherical_sound rejects invalid inputs" {
     assert (try spherical_sound(1.0, 343.0, 1.0, 0.0)).is_err()
 }
+
+test "cavity_design agrees with a unit reduced wavelength" {
+    let r = cavity_design(340.0, 0.01, 0.1, 340.0 / std.f64.TAU)?
+    assert newtonic.testing.close(r.volume, 0.1, 1e-7)
+    assert newtonic.testing.close(r.wavelength, std.f64.TAU, 1e-7)
+}
+
+test "cavity_design rejects invalid inputs" {
+    assert (try cavity_design(-1.0, 0.01, 0.1, 100.0)).is_err()
+}

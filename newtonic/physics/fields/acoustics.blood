@@ -139,3 +139,26 @@ pub fn spherical_sound(density: f64, speed: f64, power: f64, radius: f64) -> Sph
         pressure: newtonic.finite_result("pressure", std.f64.sqrt(density) * std.f64.sqrt(speed) * amplitude)?,
     }
 }
+
+/// Helmholtz cavity volume sizing.
+@derive(Copy)
+pub struct CavityDesignResult {
+    /// Required volume. (m^3)
+    pub volume: f64
+    /// Wavelength. (m)
+    pub wavelength: f64
+}
+
+/// Find the volume needed for a specified acoustic resonance.
+/// Inputs in order are speed (m/s), area (m^2), length (m), frequency (Hz).
+pub fn cavity_design(speed: f64, area: f64, length: f64, frequency: f64) -> CavityDesignResult fails { newtonic.Error } {
+    newtonic.require_positive("speed", speed)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_positive("frequency", frequency)?
+    let scale = speed / (std.f64.TAU * frequency)
+    CavityDesignResult {
+        volume: newtonic.finite_result("volume", area / length * scale * scale)?,
+        wavelength: newtonic.finite_result("wavelength", speed / frequency)?,
+    }
+}
