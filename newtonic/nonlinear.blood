@@ -96,3 +96,38 @@ pub fn parametric_motion(position: f64, velocity: f64, frequency: f64, depth: f6
         velocity: newtonic.finite_result("velocity", state[1])?,
     }
 }
+
+/// Large-angle pendulum trajectories.
+@derive(Copy)
+pub struct PendulumMotionResult {
+    /// Unwrapped angle. (rad)
+    pub angle: f64
+    /// Angular speed. (rad/s)
+    pub spin: f64
+    /// Mechanical energy above bottom. (J/kg)
+    pub energy: f64
+}
+
+/// Evolve a pendulum through libration or full rotations with a constant applied torque per inertia.
+/// Inputs in order are angle (rad), spin (rad/s), length (m), gravity (m/s^2), torque (rad/s^2), time (s).
+pub fn pendulum_motion(angle: f64, spin: f64, length: f64, gravity: f64, torque: f64, time: f64) -> PendulumMotionResult fails { newtonic.Error } {
+    newtonic.require_finite("angle", angle)?
+    newtonic.require_finite("spin", spin)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_positive("gravity", gravity)?
+    newtonic.require_finite("torque", torque)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [angle, spin]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = torque - gravity / length * std.f64.sin(y[0])
+    }?
+    let speed = length * state[1]
+    let half = std.f64.sin(0.5 * state[0])
+    PendulumMotionResult {
+        angle: newtonic.finite_result("angle", state[0])?,
+        spin: newtonic.finite_result("spin", state[1])?,
+        energy: newtonic.finite_result("energy", 0.5 * speed * speed + 2.0 * gravity * length * half * half)?,
+    }
+}

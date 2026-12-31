@@ -989,6 +989,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"depth":0.3,"omega":2.0,"time":1.0}"#,
             run: { a => try run_parametric_motion(a) },
         },
+        Tool {
+            name: "pendulum_motion",
+            doc: "Evolve a pendulum through libration or full rotations with a constant applied torque per inertia.",
+            params: [
+                param("angle", .Number, "rad", "Initial unwrapped angle."),
+                param("spin", .Number, "rad/s", "Initial angular speed."),
+                param("length", .Number, "m", "Pivot to mass. Must be positive."),
+                param("gravity", .Number, "m/s^2", "Gravitational acceleration. Must be positive."),
+                param("torque", .Number, "rad/s^2", "Torque divided by inertia."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("angle", .Number, "rad", "Unwrapped angle."),
+                output("spin", .Number, "rad/s", "Angular speed."),
+                output("energy", .Number, "J/kg", "Mechanical energy above bottom."),
+            ],
+            example: r#"{"angle":1.5,"spin":0.0,"length":1.0,"gravity":9.81,"torque":0.0,"time":1.0}"#,
+            run: { a => try run_pendulum_motion(a) },
+        },
     ]
 }
 
@@ -1807,5 +1826,21 @@ priv fn run_parametric_motion(a: Args) -> std.json.Value fails { newtonic.Error 
     record([
         ("position", result.position),
         ("velocity", result.velocity),
+    ])
+}
+
+priv fn run_pendulum_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.pendulum_motion(
+        a.number("angle")?,
+        a.number("spin")?,
+        a.number("length")?,
+        a.number("gravity")?,
+        a.number("torque")?,
+        a.number("time")?,
+    )?
+    record([
+        ("angle", result.angle),
+        ("spin", result.spin),
+        ("energy", result.energy),
     ])
 }

@@ -28,3 +28,12 @@ test "parametric_motion agrees with the doubled frequency for a static fourfold 
 test "parametric_motion rejects invalid inputs" {
     assert (try parametric_motion(1.0, 0.0, 1.0, 0.3, 2.0, -1.0)).is_err()
 }
+
+test "pendulum_motion agrees with energy conservation at large amplitude" {
+    let r = pendulum_motion(1.5, 0.0, 1.0, 9.81, 0.0, 1.0)?
+    assert newtonic.testing.close(r.energy, 9.81 * (1.0 - std.f64.cos(1.5)), 1e-7)
+}
+
+test "pendulum_motion rejects invalid inputs" {
+    assert (try pendulum_motion(1.5, 0.0, 1.0, 9.81, 0.0, -1.0)).is_err()
+}
