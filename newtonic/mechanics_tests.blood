@@ -107,3 +107,9 @@ test "scaling launch speed and gravity together preserves flight time" {
     assert (try projectile(1e155, std.f64.PI / 4.0, 20.0)).is_err()
     assert (try projectile(1.0, std.f64.HALF_PI, 1e-310)).is_err()
 }
+
+test "small-angle periods survive extreme length and gravity ratios" {
+    assert newtonic.testing.close(pendulum_period(1e200, 0.0, 1e-200)?, std.f64.TAU * 1e200, 1e-14)
+    assert newtonic.testing.close(pendulum_period(1e-200, 0.0, 1e200)?, std.f64.TAU * 1e-200, 1e-14)
+    assert (try pendulum_period(1e308, 0.0, 1e-308)).is_err()
+}

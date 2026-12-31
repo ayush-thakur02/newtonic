@@ -153,5 +153,7 @@ pub fn pendulum_period(length: f64, amplitude: f64, g: f64) -> f64 fails { newto
         b = std.f64.sqrt(a * b)
         a = mean
     }
-    std.f64.TAU * std.f64.sqrt(length / g) / a
+    // Taking the roots separately avoids losing the ratio to overflow or underflow.
+    let scale = std.f64.sqrt(length) / std.f64.sqrt(g)
+    newtonic.finite_result("period", std.f64.TAU * scale / a)?
 }
