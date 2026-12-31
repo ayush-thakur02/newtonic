@@ -119,3 +119,32 @@ pub fn rotational_ensemble(temperature: f64, constant: f64, cutoff: f64) -> Rota
         tail: newtonic.finite_result("tail", term / sum)?,
     }
 }
+
+/// Vibrational isotope fractionation.
+@derive(Copy)
+pub struct IsotopeExchangeResult {
+    /// Natural log K for moving heavy isotope from B to A. (dimensionless)
+    pub log_equilibrium: f64
+    /// Exchange free energy. (J/mol)
+    pub gibbs: f64
+}
+
+/// Compute the equilibrium constant for exchanging light and heavy isotopes between two harmonic environments.
+/// Inputs in order are temperature (K), light_a (Hz), heavy_a (Hz), light_b (Hz), heavy_b (Hz).
+pub fn isotope_exchange(temperature: f64, light_a: f64, heavy_a: f64, light_b: f64, heavy_b: f64) -> IsotopeExchangeResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("light_a", light_a)?
+    newtonic.require_positive("heavy_a", heavy_a)?
+    newtonic.require_positive("light_b", light_b)?
+    newtonic.require_positive("heavy_b", heavy_b)?
+    let scale = newtonic.constants.H / newtonic.constants.K_B / temperature
+    // Each oscillator contributes x/2 + ln(1 - exp(-x)) to F/(RT).
+    let zero = 0.5 * scale * ((light_a - heavy_a) - (light_b - heavy_b))
+    let a = std.f64.ln(-std.f64.expm1(-scale * light_a)) - std.f64.ln(-std.f64.expm1(-scale * heavy_a))
+    let b = std.f64.ln(-std.f64.expm1(-scale * light_b)) - std.f64.ln(-std.f64.expm1(-scale * heavy_b))
+    let log_k = zero + (a - b)
+    IsotopeExchangeResult {
+        log_equilibrium: newtonic.finite_result("log_equilibrium", log_k)?,
+        gibbs: newtonic.finite_result("gibbs", -newtonic.constants.R * temperature * log_k)?,
+    }
+}

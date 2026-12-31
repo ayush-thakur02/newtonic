@@ -1834,6 +1834,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":300.0,"constant":50000000000.0,"cutoff":100.0}"#,
             run: { a => try run_rotational_ensemble(a) },
         },
+        Tool {
+            name: "isotope_exchange",
+            doc: "Compute the equilibrium constant for exchanging light and heavy isotopes between two harmonic environments.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("light_a", .Number, "Hz", "Light mode at A. Must be positive."),
+                param("heavy_a", .Number, "Hz", "Heavy mode at A. Must be positive."),
+                param("light_b", .Number, "Hz", "Light mode at B. Must be positive."),
+                param("heavy_b", .Number, "Hz", "Heavy mode at B. Must be positive."),
+            ],
+            outputs: [
+                output("log_equilibrium", .Number, "", "Natural log K for moving heavy isotope from B to A."),
+                output("gibbs", .Number, "J/mol", "Exchange free energy."),
+            ],
+            example: r#"{"temperature":300.0,"light_a":10000000000000.0,"heavy_a":8000000000000.0,"light_b":20000000000000.0,"heavy_b":16000000000000.0}"#,
+            run: { a => try run_isotope_exchange(a) },
+        },
     ]
 }
 
@@ -3306,5 +3323,19 @@ priv fn run_rotational_ensemble(a: Args) -> std.json.Value fails { newtonic.Erro
         ("partition", result.partition),
         ("energy", result.energy),
         ("tail", result.tail),
+    ])
+}
+
+priv fn run_isotope_exchange(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.isotope_exchange(
+        a.number("temperature")?,
+        a.number("light_a")?,
+        a.number("heavy_a")?,
+        a.number("light_b")?,
+        a.number("heavy_b")?,
+    )?
+    record([
+        ("log_equilibrium", result.log_equilibrium),
+        ("gibbs", result.gibbs),
     ])
 }
