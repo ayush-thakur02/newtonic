@@ -71,7 +71,14 @@ pub struct Voyage {
 pub fn voyage(acceleration: f64, ship_time: f64) -> Voyage fails { newtonic.Error } {
     newtonic.require_positive("acceleration", acceleration)?
     newtonic.require_nonnegative("ship_time", ship_time)?
-    let rapidity = acceleration * ship_time / C
+    let impulse = acceleration * ship_time
+    let rapidity = impulse / C
+    // Below this threshold even the largest relative correction (gamma - 1)
+    // is at most 5e-17. Avoid forming C / acceleration for very weak thrust.
+    if rapidity < 1e-8 {
+        let distance = newtonic.finite_result("distance", 0.5 * impulse * ship_time)?
+        return Voyage { time: ship_time, distance, speed: impulse, lorentz_factor: 1.0 }
+    }
     let half = std.f64.sinh(0.5 * rapidity)
     let v = Voyage {
         time: C / acceleration * std.f64.sinh(rapidity),
