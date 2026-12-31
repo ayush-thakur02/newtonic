@@ -32,3 +32,14 @@ test "chain_scission agrees with one additional fragment per broken bond at the 
 test "chain_scission rejects invalid inputs" {
     assert (try chain_scission(1.0, 0.5, 1.0, 1.0)).is_err()
 }
+
+test "copolymer_drift agrees with the ideal random copolymer limit" {
+    let r = copolymer_drift(2.0, 1.0, 1.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.first, 2.0 * std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.second, std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.fraction, 2.0 / 3.0, 1e-7)
+}
+
+test "copolymer_drift rejects invalid inputs" {
+    assert (try copolymer_drift(2.0, 1.0, 2.0, 0.5, 1.0, -1.0)).is_err()
+}

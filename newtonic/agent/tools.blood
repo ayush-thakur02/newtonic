@@ -2006,6 +2006,27 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}"#,
             run: { a => try run_chain_scission(a) },
         },
+        Tool {
+            name: "copolymer_drift",
+            doc: "Integrate the terminal-model Mayo–Lewis composition law at a prescribed first-order total monomer depletion rate.",
+            params: [
+                param("first", .Number, "mol/m^3", "Initial first monomer. Must be positive."),
+                param("second", .Number, "mol/m^3", "Initial second monomer. Must be positive."),
+                param("ratio_a", .Number, "", "First reactivity ratio. Must be positive."),
+                param("ratio_b", .Number, "", "Second reactivity ratio. Must be positive."),
+                param("rate", .Number, "1/s", "Total depletion rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "mol/m^3", "Remaining first monomer."),
+                output("second", .Number, "mol/m^3", "Remaining second monomer."),
+                output("fraction", .Number, "", "First fraction in newly formed polymer."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_copolymer_drift(a) },
+        },
     ]
 }
 
@@ -3607,5 +3628,21 @@ priv fn run_chain_scission(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("bonds", result.bonds),
         ("fragments", result.fragments),
         ("degree", result.degree),
+    ])
+}
+
+priv fn run_copolymer_drift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.copolymer_drift(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("ratio_a")?,
+        a.number("ratio_b")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("fraction", result.fraction),
     ])
 }

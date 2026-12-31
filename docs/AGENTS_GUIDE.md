@@ -289,3 +289,4 @@ limits and shorten the time interval before retrying.
 | `step_growth` | `{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}` | Equal reactivity, no branching or ring closure |
 | `living_growth` | `{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}` | Instantaneous initiation, no termination, identical repeat masses |
 | `chain_scission` | `{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}` | No recombination or loss of fragments |
+| `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |

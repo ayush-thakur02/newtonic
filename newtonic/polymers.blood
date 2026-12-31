@@ -104,3 +104,47 @@ pub fn chain_scission(initial: f64, degree: f64, rate: f64, time: f64) -> ChainS
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Terminal-model incorporation probability. Scale out the total before forming products.
+priv fn incorporation(a: f64, b: f64, ra: f64, rb: f64) -> f64 {
+    let x = a / (a + b)
+    let y = b / (a + b)
+    let first = x * (ra * x + y)
+    first / (first + y * (rb * y + x))
+}
+
+/// Batch copolymer composition drift.
+@derive(Copy)
+pub struct CopolymerDriftResult {
+    /// Remaining first monomer. (mol/m^3)
+    pub first: f64
+    /// Remaining second monomer. (mol/m^3)
+    pub second: f64
+    /// First fraction in newly formed polymer. (dimensionless)
+    pub fraction: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate the terminal-model Mayo–Lewis composition law at a prescribed first-order total monomer depletion rate.
+/// Inputs in order are first (mol/m^3), second (mol/m^3), ratio_a (dimensionless), ratio_b (dimensionless), rate (1/s), time (s).
+pub fn copolymer_drift(first: f64, second: f64, ratio_a: f64, ratio_b: f64, rate: f64, time: f64) -> CopolymerDriftResult fails { newtonic.Error } {
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("ratio_a", ratio_a)?
+    newtonic.require_positive("ratio_b", ratio_b)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [first, second]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * (y[0] + y[1]) * incorporation(y[0], y[1], ratio_a, ratio_b)
+        d[1] = -rate * (y[0] + y[1]) * incorporation(y[1], y[0], ratio_b, ratio_a)
+    }?
+    CopolymerDriftResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        fraction: newtonic.finite_result("fraction", incorporation(state[0], state[1], ratio_a, ratio_b))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
