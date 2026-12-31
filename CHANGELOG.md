@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.astrodynamics` adds Blood functions and agent tools for orbital dynamics.
+
 - `newtonic.coherence` adds Blood functions and agent tools for quantum dynamics.
 
 - `newtonic.nonlinear` adds Blood functions and agent tools for nonlinear motion.

@@ -1,0 +1,40 @@
+/// Orbital dynamics in SI units.
+namespace newtonic.astrodynamics
+
+/// Relative satellite motion.
+@derive(Copy)
+pub struct HillMotionResult {
+    /// Radial offset. (m)
+    pub radial: f64
+    /// Along-track offset. (m)
+    pub along: f64
+    /// Radial velocity. (m/s)
+    pub vx: f64
+    /// Along-track velocity. (m/s)
+    pub vy: f64
+}
+
+/// Follow planar relative motion in a frame rotating with a circular reference orbit.
+/// Inputs in order are motion (rad/s), radial (m), along (m), vx (m/s), vy (m/s), time (s).
+pub fn hill_motion(motion: f64, radial: f64, along: f64, vx: f64, vy: f64, time: f64) -> HillMotionResult fails { newtonic.Error } {
+    newtonic.require_positive("motion", motion)?
+    newtonic.require_finite("radial", radial)?
+    newtonic.require_finite("along", along)?
+    newtonic.require_finite("vx", vx)?
+    newtonic.require_finite("vy", vy)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [radial, along, vx, vy]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[2]
+        d[1] = y[3]
+        d[2] = motion * (3.0 * motion * y[0] + 2.0 * y[3])
+        d[3] = -2.0 * motion * y[2]
+    }?
+    HillMotionResult {
+        radial: newtonic.finite_result("radial", state[0])?,
+        along: newtonic.finite_result("along", state[1])?,
+        vx: newtonic.finite_result("vx", state[2])?,
+        vy: newtonic.finite_result("vy", state[3])?,
+    }
+}

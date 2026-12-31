@@ -1109,6 +1109,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"pump":2.0,"stokes":2.0,"time":1.0}"#,
             run: { a => try run_lambda_transfer(a) },
         },
+        Tool {
+            name: "hill_motion",
+            doc: "Follow planar relative motion in a frame rotating with a circular reference orbit.",
+            params: [
+                param("motion", .Number, "rad/s", "Mean orbital angular speed. Must be positive."),
+                param("radial", .Number, "m", "Radial offset."),
+                param("along", .Number, "m", "Along-track offset."),
+                param("vx", .Number, "m/s", "Initial radial velocity."),
+                param("vy", .Number, "m/s", "Initial along-track velocity."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("radial", .Number, "m", "Radial offset."),
+                output("along", .Number, "m", "Along-track offset."),
+                output("vx", .Number, "m/s", "Radial velocity."),
+                output("vy", .Number, "m/s", "Along-track velocity."),
+            ],
+            example: r#"{"motion":1.0,"radial":1.0,"along":0.0,"vx":0.0,"vy":-2.0,"time":1.0}"#,
+            run: { a => try run_hill_motion(a) },
+        },
     ]
 }
 
@@ -2026,5 +2046,22 @@ priv fn run_lambda_transfer(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("initial", result.initial),
         ("intermediate", result.intermediate),
         ("target", result.target),
+    ])
+}
+
+priv fn run_hill_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.hill_motion(
+        a.number("motion")?,
+        a.number("radial")?,
+        a.number("along")?,
+        a.number("vx")?,
+        a.number("vy")?,
+        a.number("time")?,
+    )?
+    record([
+        ("radial", result.radial),
+        ("along", result.along),
+        ("vx", result.vx),
+        ("vy", result.vy),
     ])
 }
