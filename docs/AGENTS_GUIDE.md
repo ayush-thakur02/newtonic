@@ -202,3 +202,4 @@ limits and shorten the time interval before retrying.
 | `diprotic_speciation` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Fixed pH, ideal activities |
 | `pair_association` | `{"left":2.0,"right":3.0,"kd":2.0}` | One-to-one association with ideal activities |
 | `salt_precipitation` | `{"cation":3.0,"anion":2.0,"product":2.0}` | Fixed volume, ideal solution, no complexation |
+| `binary_flash` | `{"feed":0.5,"light":2.0,"heavy":0.5}` | Two phases with prescribed constant partition ratios |

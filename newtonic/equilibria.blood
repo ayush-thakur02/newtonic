@@ -129,3 +129,32 @@ pub fn salt_precipitation(cation: f64, anion: f64, product: f64) -> SaltPrecipit
         solid: newtonic.finite_result("solid", solid)?,
     }
 }
+
+/// Isothermal two-component flash separation.
+@derive(Copy)
+pub struct BinaryFlashResult {
+    /// Molar fraction vaporized. (dimensionless)
+    pub vapor_fraction: f64
+    /// Light fraction in liquid. (dimensionless)
+    pub liquid_light: f64
+    /// Light fraction in vapor. (dimensionless)
+    pub vapor_light: f64
+}
+
+/// Solve the binary Rachford–Rice balance for a feed strictly inside the two-phase region.
+/// Inputs in order are feed (dimensionless), light (dimensionless), heavy (dimensionless).
+pub fn binary_flash(feed: f64, light: f64, heavy: f64) -> BinaryFlashResult fails { newtonic.Error } {
+    newtonic.require_positive("feed", feed)?
+    newtonic.require_positive("light", light)?
+    newtonic.require_positive("heavy", heavy)?
+    if light <= 1.0 { fail newtonic.Error.invalid("light", "must exceed one") }
+    if heavy >= 1.0 { fail newtonic.Error.invalid("heavy", "must be below one") }
+    let x = (1.0 - heavy) / (light - heavy)
+    let y = light * x
+    if feed <= x || feed >= y { fail newtonic.Error.invalid("feed", "must lie strictly between the liquid and vapor compositions") }
+    BinaryFlashResult {
+        vapor_fraction: newtonic.finite_result("vapor_fraction", (feed - x) / (y - x))?,
+        liquid_light: newtonic.finite_result("liquid_light", x)?,
+        vapor_light: newtonic.finite_result("vapor_light", y)?,
+    }
+}

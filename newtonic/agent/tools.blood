@@ -1394,6 +1394,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"cation":3.0,"anion":2.0,"product":2.0}"#,
             run: { a => try run_salt_precipitation(a) },
         },
+        Tool {
+            name: "binary_flash",
+            doc: "Solve the binary Rachford–Rice balance for a feed strictly inside the two-phase region.",
+            params: [
+                param("feed", .Number, "", "Feed mole fraction of the more volatile component. Must be positive."),
+                param("light", .Number, "", "Light vapor to liquid ratio above one. Must be positive."),
+                param("heavy", .Number, "", "Heavy vapor to liquid ratio below one. Must be positive."),
+            ],
+            outputs: [
+                output("vapor_fraction", .Number, "", "Molar fraction vaporized."),
+                output("liquid_light", .Number, "", "Light fraction in liquid."),
+                output("vapor_light", .Number, "", "Light fraction in vapor."),
+            ],
+            example: r#"{"feed":0.5,"light":2.0,"heavy":0.5}"#,
+            run: { a => try run_binary_flash(a) },
+        },
     ]
 }
 
@@ -2521,5 +2537,18 @@ priv fn run_salt_precipitation(a: Args) -> std.json.Value fails { newtonic.Error
         ("cation", result.cation),
         ("anion", result.anion),
         ("solid", result.solid),
+    ])
+}
+
+priv fn run_binary_flash(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.binary_flash(
+        a.number("feed")?,
+        a.number("light")?,
+        a.number("heavy")?,
+    )?
+    record([
+        ("vapor_fraction", result.vapor_fraction),
+        ("liquid_light", result.liquid_light),
+        ("vapor_light", result.vapor_light),
     ])
 }
