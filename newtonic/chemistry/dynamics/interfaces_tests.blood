@@ -50,3 +50,14 @@ test "electrode_step agrees with the blocking electrode charging curve" {
 test "electrode_step rejects invalid inputs" {
     assert (try electrode_step(298.15, 0.05, 1.0, 0.5, 0.01, -1.0)).is_err()
 }
+
+test "langmuir_loading agrees with half saturation at reciprocal affinity" {
+    let r = langmuir_loading(100.0, 0.01, 2.0)?
+    assert newtonic.testing.close(r.coverage, 0.5, 1e-7)
+    assert newtonic.testing.close(r.loading, 1.0, 1e-7)
+    assert newtonic.testing.close(r.slope, 0.005, 1e-7)
+}
+
+test "langmuir_loading rejects invalid inputs" {
+    assert (try langmuir_loading(-1.0, 0.01, 2.0)).is_err()
+}

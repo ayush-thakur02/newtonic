@@ -2360,6 +2360,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"total":3.0,"association":1.0,"reverse":1.0}"#,
             run: { a => try run_dimer_relaxation(a) },
         },
+        Tool {
+            name: "langmuir_loading",
+            doc: "Compute single-species equilibrium adsorption and sensitivity to pressure.",
+            params: [
+                param("pressure", .Number, "Pa", "Gas pressure. Must be nonnegative."),
+                param("affinity", .Number, "1/Pa", "Equilibrium affinity. Must be positive."),
+                param("capacity", .Number, "mol/kg", "Saturation loading. Must be positive."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Occupied fraction."),
+                output("loading", .Number, "mol/kg", "Equilibrium uptake."),
+                output("slope", .Number, "mol/(kg Pa)", "Differential uptake."),
+            ],
+            example: r#"{"pressure":100.0,"affinity":0.01,"capacity":2.0}"#,
+            run: { a => try run_langmuir_loading(a) },
+        },
     ]
 }
 
@@ -4245,5 +4261,18 @@ priv fn run_dimer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error }
         ("monomer", result.monomer),
         ("dimer", result.dimer),
         ("time_constant", result.time_constant),
+    ])
+}
+
+priv fn run_langmuir_loading(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.langmuir_loading(
+        a.number("pressure")?,
+        a.number("affinity")?,
+        a.number("capacity")?,
+    )?
+    record([
+        ("coverage", result.coverage),
+        ("loading", result.loading),
+        ("slope", result.slope),
     ])
 }

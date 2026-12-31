@@ -174,3 +174,30 @@ pub fn electrode_step(temperature: f64, voltage: f64, resistance: f64, capacitan
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Langmuir loading and differential uptake.
+@derive(Copy)
+pub struct LangmuirLoadingResult {
+    /// Occupied fraction. (dimensionless)
+    pub coverage: f64
+    /// Equilibrium uptake. (mol/kg)
+    pub loading: f64
+    /// Differential uptake. (mol/(kg Pa))
+    pub slope: f64
+}
+
+/// Compute single-species equilibrium adsorption and sensitivity to pressure.
+/// Inputs in order are pressure (Pa), affinity (1/Pa), capacity (mol/kg).
+pub fn langmuir_loading(pressure: f64, affinity: f64, capacity: f64) -> LangmuirLoadingResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("pressure", pressure)?
+    newtonic.require_positive("affinity", affinity)?
+    newtonic.require_positive("capacity", capacity)?
+    let x = affinity * pressure
+    let vacant = 1.0 / (1.0 + x)
+    let coverage = if x > 1.0 { 1.0 - vacant } else { x * vacant }
+    LangmuirLoadingResult {
+        coverage: newtonic.finite_result("coverage", coverage)?,
+        loading: newtonic.finite_result("loading", capacity * coverage)?,
+        slope: newtonic.finite_result("slope", capacity * vacant * affinity * vacant)?,
+    }
+}

@@ -173,6 +173,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `equilibria.diprotic_buffer` | symmetric midpoint proton variance | 1e-7 or exact |
 | `thermochemistry.van_t_hoff` | a unit log change over a doubling of temperature | 1e-7 or exact |
 | `reaction_dynamics.dimer_relaxation` | balanced unit forward and reverse fluxes | 1e-7 or exact |
+| `interfaces.langmuir_loading` | half saturation at reciprocal affinity | 1e-7 or exact |
 
 ## Adaptive simulations
 

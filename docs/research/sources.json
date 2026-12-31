@@ -2214,5 +2214,21 @@
       "doi": "10.1007/s40828-024-00196-x",
       "url": "https://doi.org/10.1007/s40828-024-00196-x"
     }
+  },
+  "langmuir_loading": {
+    "role": "model",
+    "paper": {
+      "title": "THE ADSORPTION OF GASES ON PLANE SURFACES OF GLASS, MICA AND PLATINUM.",
+      "authors": [
+        "Irving Langmuir"
+      ],
+      "year": 1918,
+      "journal": "Journal of the American Chemical Society",
+      "volume": "40",
+      "issue": "9",
+      "page": "1361-1403",
+      "doi": "10.1021/ja02242a004",
+      "url": "https://doi.org/10.1021/ja02242a004"
+    }
   }
 }
