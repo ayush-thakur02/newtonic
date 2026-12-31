@@ -4,6 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- The 20 new time-domain tools report adaptive step counts and share the plan work limit.
+  Added example plans for a Rabi cycle and a restarted thermal simulation.
+
+- `newtonic.transport` adds Blood functions and agent tools for heat and mass transport.
+
+- `newtonic.astrodynamics` adds Blood functions and agent tools for orbital dynamics.
+
+- `newtonic.coherence` adds Blood functions and agent tools for quantum dynamics.
+
+- `newtonic.nonlinear` adds Blood functions and agent tools for nonlinear motion.
+
 - `newtonic.photonics` adds Blood functions and agent tools for photon physics.
 
 - `newtonic.acoustics` adds Blood functions and agent tools for acoustics.

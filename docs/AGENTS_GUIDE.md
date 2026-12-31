@@ -137,3 +137,59 @@ access without JSON, call the physics modules directly.
 | `compton_scattering` | `{"wavelength":1e-11,"angle":1.57}` | Stationary free electron, single scattering |
 | `radiation_pressure` | `{"power":0.01,"area":0.0001,"reflectance":0.8}` | Normal incidence, opaque target, specular reflection |
 | `optical_attenuation` | `{"power":0.01,"coefficient":25.0,"distance":0.04}` | Uniform absorption without scattering or saturation |
+
+## Time-domain simulations
+
+The following four groups use seconds for elapsed time. All angular rates are in radians per
+second unless a field explicitly specifies Hz. Each call starts from its supplied or documented
+initial state. Request several times from that same state to sample a trajectory.
+
+- [Rabi cycle](../examples/plans/rabi_cycle.json) samples a resonant drive of π rad/s. Convert
+  the returned Bloch coordinate to excited population with `(1 + z) / 2`.
+- [Heat exchange](../examples/plans/heat_exchange.json) restarts a time-independent system by
+  forwarding both temperatures. Restarting a driven system can reset its drive phase.
+
+The integer `steps` includes accepted and rejected attempts. Zero elapsed time costs zero steps.
+Each solve allows 20,000 attempts and charges its fraction of that budget to the plan. A solver
+failure can indicate rapid oscillation, stiffness or a singular trajectory. Inspect the model
+limits and shorten the time interval before retrying.
+
+## Nonlinear motion
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `duffing_motion` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}` | Cubic restoring force, finite time before escape |
+| `van_der_pol` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"rate":1.0,"scale":1.0,"time":1.0}` | Non-stiff regimes |
+| `parametric_motion` | `{"position":1.0,"velocity":0.0,"frequency":1.0,"depth":0.3,"omega":2.0,"time":1.0}` | Prescribed cosine modulation |
+| `pendulum_motion` | `{"angle":1.5,"spin":0.0,"length":1.0,"gravity":9.81,"torque":0.0,"time":1.0}` | Point bob and rigid massless arm |
+| `coupled_springs` | `{"left":1.0,"right":0.0,"frequency":1.0,"coupling":1.5,"time":1.0}` | Equal masses and linear springs |
+
+## Quantum dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `rabi_motion` | `{"drive":2.0,"detuning":1.0,"time":1.0}` | Rotating wave approximation, coherent drive |
+| `bloch_decay` | `{"drive":1.0,"decay":1.0,"dephasing":0.2,"time":1.0}` | Resonant drive, zero-temperature bath |
+| `avoided_crossing` | `{"drive":2.0,"detuning":1.0,"sweep":-2.0,"time":1.0}` | Finite linear sweep in the diabatic basis |
+| `cavity_exchange` | `{"coupling":1.0,"atomic_loss":0.1,"cavity_loss":0.1,"time":1.0}` | One excitation, no pumping |
+| `lambda_transfer` | `{"pump":2.0,"stokes":2.0,"time":1.0}` | Exact two-photon resonance without loss |
+
+## Orbital dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `hill_motion` | `{"motion":1.0,"radial":1.0,"along":0.0,"vx":0.0,"vy":-2.0,"time":1.0}` | Small separation relative to circular orbital radius |
+| `tidal_libration` | `{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}` | Planar principal-axis rotation, prescribed circular orbit |
+| `orbital_drag` | `{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}` | Point mass, constant linear drag, no surface detection |
+| `oblate_orbit` | `{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}` | Exterior field only, no surface detection |
+| `pulsar_spin` | `{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}` | Constant braking index, no glitches |
+
+## Heat and mass transport
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `thermal_exchange` | `{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}` | Uniform temperatures and constant heat capacities |
+| `radiative_cooling` | `{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}` | Unit view factor, fixed emissivity, no convection |
+| `thermal_wave` | `{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}` | One spatial mode in a homogeneous material |
+| `tracer_mode` | `{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}` | Periodic domain, signed perturbation about a mean |
+| `brownian_spread` | `{"diffusivity":0.5,"relaxation":1.0,"time":1.0}` | Ensemble moments in one dimension without confinement |

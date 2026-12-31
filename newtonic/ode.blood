@@ -165,3 +165,6 @@ pub fn dopri5(
     }
     stats
 }
+
+/// Adaptive trial steps allowed for each of the time-domain simulation tools.
+pub const SIMULATION_LIMIT: u64 = 20_000

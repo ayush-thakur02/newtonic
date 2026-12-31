@@ -70,6 +70,38 @@ What each module is compared with. Every row is a test that runs in CI.
 | `photonics.compton_scattering` | backscatter doubling the Compton wavelength shift and energy conservation | 1e-12 or exact |
 | `photonics.radiation_pressure` | one momentum transfer for absorption and two for reflection | 1e-12 or exact |
 | `photonics.optical_attenuation` | two half-value layers and the thin-layer limit | 1e-12 or exact |
+| `nonlinear.duffing_motion` | conserved quartic energy without drive or drag | 1e-7 or exact |
+| `nonlinear.van_der_pol` | the zero-gain harmonic limit | 1e-7 or exact |
+| `nonlinear.parametric_motion` | the doubled frequency for a static fourfold stiffness | 1e-7 or exact |
+| `nonlinear.pendulum_motion` | energy conservation at large amplitude | 1e-7 or exact |
+| `nonlinear.coupled_springs` | symmetric and antisymmetric normal mode superposition | 1e-7 or exact |
+| `coherence.rabi_motion` | the detuned transition probability and unit Bloch norm | 1e-7 or exact |
+| `coherence.bloch_decay` | undriven exponential population loss | 1e-7 or exact |
+| `coherence.avoided_crossing` | unitary evolution across a symmetric sweep | 1e-7 or exact |
+| `coherence.cavity_exchange` | equal-loss damped vacuum oscillations | 1e-7 or exact |
+| `coherence.lambda_transfer` | complete transfer after a symmetric bright-state cycle | 1e-7 or exact |
+| `astrodynamics.hill_motion` | the closed two-to-one relative ellipse | 1e-7 or exact |
+| `astrodynamics.tidal_libration` | conserved rotational and tidal energy | 1e-7 or exact |
+| `astrodynamics.orbital_drag` | exponential loss of specific angular momentum | 1e-7 or exact |
+| `astrodynamics.oblate_orbit` | a circular orbit in the perturbed field | 1e-7 or exact |
+| `astrodynamics.pulsar_spin` | the integrated magnetic dipole braking law | 1e-7 or exact |
+| `transport.thermal_exchange` | total energy conservation and exponential equilibration | 1e-7 or exact |
+| `transport.radiative_cooling` | the linear evolution of inverse cubed temperature in vacuum | 1e-7 or exact |
+| `transport.thermal_wave` | the critically damped repeated root | 1e-7 or exact |
+| `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
+| `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
+
+## Adaptive simulations
+
+The last twenty rows use the existing Dormand–Prince integrator with local relative tolerance
+1e-10 and absolute tolerance 1e-13. The tests use relative error for nonzero targets and absolute
+error at zero. Local tolerances do not guarantee global accuracy. Energy and norm checks can
+detect drift but cannot establish phase accuracy. Long chaotic trajectories may diverge even
+when invariants agree. The orbital models have no collision or surface event detection.
+
+For an independent restart check, run `dist/newtonic plan examples/plans/heat_exchange.json`.
+Compare both temperatures in `resumed` and `direct`. They should agree within 1e-7 K, while
+the two integrations can take different numbers of steps.
 
 ## Closed-form checks
 

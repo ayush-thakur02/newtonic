@@ -1,0 +1,50 @@
+namespace newtonic.transport
+
+test "thermal_exchange agrees with total energy conservation and exponential equilibration" {
+    let r = thermal_exchange(400.0, 300.0, 10.0, 20.0, 5.0, 1.0)?
+    assert newtonic.testing.close(r.first + 2.0 * r.second, 1000.0, 1e-7)
+    assert newtonic.testing.close(r.first - r.second, 100.0 * std.f64.exp(-0.75), 1e-7)
+}
+
+test "thermal_exchange rejects invalid inputs" {
+    assert (try thermal_exchange(400.0, 300.0, 10.0, 20.0, 5.0, -1.0)).is_err()
+}
+
+test "radiative_cooling agrees with the linear evolution of inverse cubed temperature in vacuum" {
+    let r = radiative_cooling(400.0, 0.0, 10.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(1.0 / (r.temperature * r.temperature * r.temperature), 1.0 / 64000000.0 + 0.3 * newtonic.constants.SIGMA, 1e-7)
+}
+
+test "radiative_cooling rejects invalid inputs" {
+    assert (try radiative_cooling(400.0, 0.0, 10.0, 1.0, 2.0, 1.0)).is_err()
+}
+
+test "thermal_wave agrees with the critically damped repeated root" {
+    let r = thermal_wave(1.0, 1.0, 0.25, 10.0, 1.0)?
+    assert newtonic.testing.close(r.amplitude, 30.0 * std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.derivative, -40.0 * std.f64.exp(-2.0), 1e-7)
+}
+
+test "thermal_wave rejects invalid inputs" {
+    assert (try thermal_wave(1.0, 1.0, 0.25, 10.0, -1.0)).is_err()
+}
+
+test "tracer_mode agrees with the translated and attenuated Fourier mode" {
+    let r = tracer_mode(1.0, 1.0, 2.0, 0.1, 1.0, 1.0)?
+    assert newtonic.testing.close(r.cosine, std.f64.exp(-1.1) * std.f64.cos(2.0), 1e-7)
+    assert newtonic.testing.close(r.sine, std.f64.exp(-1.1) * std.f64.sin(2.0), 1e-7)
+}
+
+test "tracer_mode rejects invalid inputs" {
+    assert (try tracer_mode(1.0, 1.0, 2.0, 0.1, 1.0, -1.0)).is_err()
+}
+
+test "brownian_spread agrees with the integral of the exponential velocity autocorrelation" {
+    let r = brownian_spread(0.5, 1.0, 1.0)?
+    assert newtonic.testing.close(r.variance, std.f64.exp(-1.0), 1e-7)
+    assert newtonic.testing.close(r.covariance, 0.5 * (1.0 - std.f64.exp(-1.0)), 1e-7)
+}
+
+test "brownian_spread rejects invalid inputs" {
+    assert (try brownian_spread(0.5, 1.0, -1.0)).is_err()
+}
