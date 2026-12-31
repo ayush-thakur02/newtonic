@@ -281,3 +281,9 @@ limits and shorten the time interval before retrying.
 | `intersystem_crossing` | `{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}` | First-order rates and no repumping |
 | `exciton_annihilation` | `{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}` | Homogeneous exciton population, constant pair coefficient |
 | `optical_shelving` | `{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}` | Incoherent pump, no stimulated emission |
+
+## Polymer dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `step_growth` | `{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}` | Equal reactivity, no branching or ring closure |

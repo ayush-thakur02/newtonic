@@ -1949,6 +1949,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}"#,
             run: { a => try run_optical_shelving(a) },
         },
+        Tool {
+            name: "step_growth",
+            doc: "Follow bifunctional AA and BB condensation without cycles using the two functional group concentrations.",
+            params: [
+                param("first", .Number, "mol/m^3", "Initial A groups. Must be positive."),
+                param("second", .Number, "mol/m^3", "Initial B groups. Must be positive."),
+                param("rate", .Number, "m^3/(mol s)", "Reaction coefficient. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "mol/m^3", "Unreacted A groups."),
+                output("second", .Number, "mol/m^3", "Unreacted B groups."),
+                output("degree", .Number, "", "Number-average degree of polymerization."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_step_growth(a) },
+        },
     ]
 }
 
@@ -3508,5 +3527,19 @@ priv fn run_optical_shelving(a: Args) -> std.json.Value fails { newtonic.Error }
         ("ground", result.ground),
         ("excited", result.excited),
         ("dark", result.dark),
+    ])
+}
+
+priv fn run_step_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.step_growth(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("degree", result.degree),
     ])
 }

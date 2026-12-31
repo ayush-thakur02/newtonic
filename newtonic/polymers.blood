@@ -1,0 +1,36 @@
+/// Polymer dynamics in SI units.
+namespace newtonic.polymers
+
+/// Stoichiometrically imbalanced step growth.
+@derive(Copy)
+pub struct StepGrowthResult {
+    /// Unreacted A groups. (mol/m^3)
+    pub first: f64
+    /// Unreacted B groups. (mol/m^3)
+    pub second: f64
+    /// Number-average degree of polymerization. (dimensionless)
+    pub degree: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow bifunctional AA and BB condensation without cycles using the two functional group concentrations.
+/// Inputs in order are first (mol/m^3), second (mol/m^3), rate (m^3/(mol s)), time (s).
+pub fn step_growth(first: f64, second: f64, rate: f64, time: f64) -> StepGrowthResult fails { newtonic.Error } {
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [first, second]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0] * y[1]
+        d[1] = -rate * y[0] * y[1]
+    }?
+    StepGrowthResult {
+        first: newtonic.finite_result("first", state[0])?,
+        second: newtonic.finite_result("second", state[1])?,
+        degree: newtonic.finite_result("degree", (first + second) / (state[0] + state[1]))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

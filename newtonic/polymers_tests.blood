@@ -1,0 +1,12 @@
+namespace newtonic.polymers
+
+test "step_growth agrees with the balanced Carothers growth law" {
+    let r = step_growth(2.0, 2.0, 1.0, 1.0)?
+    assert newtonic.testing.close(r.degree, 3.0, 1e-7)
+    assert newtonic.testing.close(r.first, 2.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.second, r.first, 1e-7)
+}
+
+test "step_growth rejects invalid inputs" {
+    assert (try step_growth(2.0, 2.0, 1.0, -1.0)).is_err()
+}
