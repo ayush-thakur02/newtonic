@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics that programs and AI agents can trust" width="100%"></picture>
 
-[![CI](https://github.com/ayush-thakur02/newtonic/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic/actions/workflows/ci.yml)
+[![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
 [![MCP server](https://img.shields.io/badge/MCP-33_tools-00b894)](docs/AGENTS_GUIDE.md)
@@ -46,7 +46,7 @@ Every picture on this page is drawn from the engine's own output, by
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
 
 ```sh
-git clone https://github.com/ayush-thakur02/newtonic && cd newtonic
+git clone https://github.com/ayush-thakur02/newtonic-blood && cd newtonic-blood
 blood pkg fetch
 blood build newtonic_cli.main -o dist/newtonic
 ```
@@ -157,7 +157,7 @@ itself.
 
 ```blood
 deps: [
-    Dep { name: "newtonic", source: .Git { url: "https://github.com/ayush-thakur02/newtonic", branch: "main", path: "newtonic" }, caps: [] }
+    Dep { name: "newtonic", source: .Git { url: "https://github.com/ayush-thakur02/newtonic-blood", branch: "main", path: "newtonic" }, caps: [] }
     Dep { name: "math", source: .Blood, caps: [] }
 ]
 ```
@@ -228,7 +228,7 @@ Bug reports, corrections and new physics are welcome. Fork the repository, make 
 request. The maintainer reviews and merges every change. [CONTRIBUTING.md](CONTRIBUTING.md) explains
 the one firm rule: compare every result with something other than itself.
 
-Good places to start are the [open issues](https://github.com/ayush-thakur02/newtonic/issues) and the
+Good places to start are the [open issues](https://github.com/ayush-thakur02/newtonic-blood/issues) and the
 [roadmap](docs/ROADMAP.md).
 
 ## License
