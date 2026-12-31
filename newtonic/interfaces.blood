@@ -134,3 +134,43 @@ pub fn film_transfer(bulk: f64, transfer: f64, thickness: f64, reaction: f64, ti
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Double-layer charging with Butler–Volmer kinetics.
+@derive(Copy)
+pub struct ElectrodeStepResult {
+    /// Interfacial overpotential. (V)
+    pub overpotential: f64
+    /// Total current density. (A/m^2)
+    pub current: f64
+    /// Integrated reaction charge. (C/m^2)
+    pub faradaic_charge: f64
+    /// Double-layer charge. (C/m^2)
+    pub stored_charge: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Resolve a potential step across a series resistance and a capacitive electrode with symmetric one-electron charge transfer.
+/// Inputs in order are temperature (K), voltage (V), resistance (ohm m^2), capacitance (F/m^2), exchange (A/m^2), time (s).
+pub fn electrode_step(temperature: f64, voltage: f64, resistance: f64, capacitance: f64, exchange: f64, time: f64) -> ElectrodeStepResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("voltage", voltage)?
+    newtonic.require_positive("resistance", resistance)?
+    newtonic.require_positive("capacitance", capacitance)?
+    newtonic.require_nonnegative("exchange", exchange)?
+    newtonic.require_nonnegative("time", time)?
+    let beta = newtonic.constants.EV / (2.0 * newtonic.constants.K_B * temperature)
+    let state: Vec<f64> = [0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = ((voltage - y[0]) / resistance - 2.0 * exchange * std.f64.sinh(beta * y[0])) / capacitance
+        d[1] = 2.0 * exchange * std.f64.sinh(beta * y[0])
+    }?
+    ElectrodeStepResult {
+        overpotential: newtonic.finite_result("overpotential", state[0])?,
+        current: newtonic.finite_result("current", (voltage - state[0]) / resistance)?,
+        faradaic_charge: newtonic.finite_result("faradaic_charge", state[1])?,
+        stored_charge: newtonic.finite_result("stored_charge", capacitance * state[0])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

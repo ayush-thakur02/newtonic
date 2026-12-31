@@ -1669,6 +1669,28 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}"#,
             run: { a => try run_film_transfer(a) },
         },
+        Tool {
+            name: "electrode_step",
+            doc: "Resolve a potential step across a series resistance and a capacitive electrode with symmetric one-electron charge transfer.",
+            params: [
+                param("temperature", .Number, "K", "Electrode temperature. Must be positive."),
+                param("voltage", .Number, "V", "Applied step relative to equilibrium."),
+                param("resistance", .Number, "ohm m^2", "Area-specific resistance. Must be positive."),
+                param("capacitance", .Number, "F/m^2", "Double-layer capacitance per area. Must be positive."),
+                param("exchange", .Number, "A/m^2", "Exchange current density. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("overpotential", .Number, "V", "Interfacial overpotential."),
+                output("current", .Number, "A/m^2", "Total current density."),
+                output("faradaic_charge", .Number, "C/m^2", "Integrated reaction charge."),
+                output("stored_charge", .Number, "C/m^2", "Double-layer charge."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}"#,
+            run: { a => try run_electrode_step(a) },
+        },
     ]
 }
 
@@ -3008,5 +3030,22 @@ priv fn run_film_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("film", result.film),
         ("flux", result.flux),
         ("consumed", result.consumed),
+    ])
+}
+
+priv fn run_electrode_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.electrode_step(
+        a.number("temperature")?,
+        a.number("voltage")?,
+        a.number("resistance")?,
+        a.number("capacitance")?,
+        a.number("exchange")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("overpotential", result.overpotential),
+        ("current", result.current),
+        ("faradaic_charge", result.faradaic_charge),
+        ("stored_charge", result.stored_charge),
     ])
 }

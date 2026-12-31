@@ -39,3 +39,14 @@ test "film_transfer agrees with the matched transport and reaction timescale sol
 test "film_transfer rejects invalid inputs" {
     assert (try film_transfer(2.0, 0.001, 0.001, 1.0, -1.0)).is_err()
 }
+
+test "electrode_step agrees with the blocking electrode charging curve" {
+    let r = electrode_step(298.15, 0.05, 1.0, 0.5, 0.0, 1.0)?
+    assert newtonic.testing.close(r.overpotential, 0.05 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.faradaic_charge, 0.0, 1e-7)
+    assert newtonic.testing.close(r.stored_charge, 0.5 * r.overpotential, 1e-7)
+}
+
+test "electrode_step rejects invalid inputs" {
+    assert (try electrode_step(298.15, 0.05, 1.0, 0.5, 0.01, -1.0)).is_err()
+}
