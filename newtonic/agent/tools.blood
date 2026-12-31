@@ -1410,6 +1410,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"feed":0.5,"light":2.0,"heavy":0.5}"#,
             run: { a => try run_binary_flash(a) },
         },
+        Tool {
+            name: "reaction_free_energy",
+            doc: "Integrate a constant reaction heat capacity and compute standard Gibbs energy and the natural logarithm of the equilibrium constant.",
+            params: [
+                param("temperature", .Number, "K", "Target temperature. Must be positive."),
+                param("reference", .Number, "K", "Reference temperature. Must be positive."),
+                param("enthalpy", .Number, "J/mol", "Reference reaction enthalpy."),
+                param("entropy", .Number, "J/(mol K)", "Reference reaction entropy."),
+                param("capacity", .Number, "J/(mol K)", "Change in heat capacity."),
+            ],
+            outputs: [
+                output("enthalpy", .Number, "J/mol", "Corrected enthalpy."),
+                output("entropy", .Number, "J/(mol K)", "Corrected entropy."),
+                output("gibbs", .Number, "J/mol", "Standard Gibbs energy."),
+                output("log_equilibrium", .Number, "", "Natural logarithm of the equilibrium constant."),
+            ],
+            example: r#"{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}"#,
+            run: { a => try run_reaction_free_energy(a) },
+        },
     ]
 }
 
@@ -2550,5 +2569,21 @@ priv fn run_binary_flash(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("vapor_fraction", result.vapor_fraction),
         ("liquid_light", result.liquid_light),
         ("vapor_light", result.vapor_light),
+    ])
+}
+
+priv fn run_reaction_free_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.reaction_free_energy(
+        a.number("temperature")?,
+        a.number("reference")?,
+        a.number("enthalpy")?,
+        a.number("entropy")?,
+        a.number("capacity")?,
+    )?
+    record([
+        ("enthalpy", result.enthalpy),
+        ("entropy", result.entropy),
+        ("gibbs", result.gibbs),
+        ("log_equilibrium", result.log_equilibrium),
     ])
 }

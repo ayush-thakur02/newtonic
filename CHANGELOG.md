@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.thermochemistry` adds Blood functions and agent tools for chemical thermodynamics.
+
 - `newtonic.equilibria` adds Blood functions and agent tools for chemical equilibria.
 
 - The 20 new time-domain tools report adaptive step counts and share the plan work limit.

@@ -203,3 +203,9 @@ limits and shorten the time interval before retrying.
 | `pair_association` | `{"left":2.0,"right":3.0,"kd":2.0}` | One-to-one association with ideal activities |
 | `salt_precipitation` | `{"cation":3.0,"anion":2.0,"product":2.0}` | Fixed volume, ideal solution, no complexation |
 | `binary_flash` | `{"feed":0.5,"light":2.0,"heavy":0.5}` | Two phases with prescribed constant partition ratios |
+
+## Chemical thermodynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `reaction_free_energy` | `{"temperature":400.0,"reference":300.0,"enthalpy":-30000.0,"entropy":-75.0,"capacity":20.0}` | Constant heat capacity and fixed standard states |

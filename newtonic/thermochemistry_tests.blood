@@ -1,0 +1,12 @@
+namespace newtonic.thermochemistry
+
+test "reaction_free_energy agrees with zero free energy at the enthalpy to entropy crossover" {
+    let r = reaction_free_energy(400.0, 300.0, -30000.0, -75.0, 0.0)?
+    assert newtonic.testing.close(r.gibbs, 0.0, 1e-7)
+    assert newtonic.testing.close(r.log_equilibrium, 0.0, 1e-7)
+    assert newtonic.testing.close(r.enthalpy, -30000.0, 1e-7)
+}
+
+test "reaction_free_energy rejects invalid inputs" {
+    assert (try reaction_free_energy(-1.0, 300.0, -30000.0, -75.0, 20.0)).is_err()
+}

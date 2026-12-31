@@ -32,6 +32,7 @@ math (Blood)           f64 vectors, matrices, quaternions
 | `newtonic/astrodynamics.blood` | Orbital dynamics |
 | `newtonic/transport.blood` | Heat and mass transport |
 | `newtonic/equilibria.blood` | Chemical equilibria |
+| `newtonic/thermochemistry.blood` | Chemical thermodynamics |
 | `newtonic/fluids.blood` | Gas dynamics and pipe flow |
 | `newtonic/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 

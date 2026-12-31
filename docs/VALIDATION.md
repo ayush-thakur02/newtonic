@@ -95,6 +95,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `equilibria.pair_association` | a unit concentration of complex at the specified totals | 1e-7 or exact |
 | `equilibria.salt_precipitation` | saturation and unchanged ion excess | 1e-7 or exact |
 | `equilibria.binary_flash` | the symmetric lever rule and vapor normalization | 1e-7 or exact |
+| `thermochemistry.reaction_free_energy` | zero free energy at the enthalpy to entropy crossover | 1e-7 or exact |
 
 ## Adaptive simulations
 

@@ -1,0 +1,34 @@
+/// Chemical thermodynamics in SI units.
+namespace newtonic.thermochemistry
+
+/// Heat-capacity corrected reaction equilibrium.
+@derive(Copy)
+pub struct ReactionFreeEnergyResult {
+    /// Corrected enthalpy. (J/mol)
+    pub enthalpy: f64
+    /// Corrected entropy. (J/(mol K))
+    pub entropy: f64
+    /// Standard Gibbs energy. (J/mol)
+    pub gibbs: f64
+    /// Natural logarithm of the equilibrium constant. (dimensionless)
+    pub log_equilibrium: f64
+}
+
+/// Integrate a constant reaction heat capacity and compute standard Gibbs energy and the natural logarithm of the equilibrium constant.
+/// Inputs in order are temperature (K), reference (K), enthalpy (J/mol), entropy (J/(mol K)), capacity (J/(mol K)).
+pub fn reaction_free_energy(temperature: f64, reference: f64, enthalpy: f64, entropy: f64, capacity: f64) -> ReactionFreeEnergyResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("reference", reference)?
+    newtonic.require_finite("enthalpy", enthalpy)?
+    newtonic.require_finite("entropy", entropy)?
+    newtonic.require_finite("capacity", capacity)?
+    let h = enthalpy + capacity * (temperature - reference)
+    let s = entropy + capacity * (std.f64.ln(temperature) - std.f64.ln(reference))
+    let g = h - temperature * s
+    ReactionFreeEnergyResult {
+        enthalpy: newtonic.finite_result("enthalpy", h)?,
+        entropy: newtonic.finite_result("entropy", s)?,
+        gibbs: newtonic.finite_result("gibbs", g)?,
+        log_equilibrium: newtonic.finite_result("log_equilibrium", -g / newtonic.constants.R / temperature)?,
+    }
+}
