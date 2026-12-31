@@ -642,6 +642,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}"#,
             run: { a => try run_series_resonance(a) },
         },
+        Tool {
+            name: "series_impedance",
+            doc: "Compute the steady sinusoidal current, phase and real power of a series RLC load.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+                param("frequency", .Number, "Hz", "Source frequency. Must be positive."),
+                param("voltage", .Number, "V", "Root mean square voltage. Must be nonnegative."),
+            ],
+            outputs: [
+                output("impedance", .Number, "ohm", "Magnitude of impedance."),
+                output("phase", .Number, "rad", "Voltage phase minus current phase."),
+                output("current", .Number, "A", "Root mean square current."),
+                output("power", .Number, "W", "Mean power dissipated."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}"#,
+            run: { a => try run_series_impedance(a) },
+        },
     ]
 }
 
@@ -1173,5 +1192,21 @@ priv fn run_series_resonance(a: Args) -> std.json.Value fails { newtonic.Error }
         ("lower", result.lower),
         ("upper", result.upper),
         ("bandwidth", result.bandwidth),
+    ])
+}
+
+priv fn run_series_impedance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.series_impedance(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("capacitance")?,
+        a.number("frequency")?,
+        a.number("voltage")?,
+    )?
+    record([
+        ("impedance", result.impedance),
+        ("phase", result.phase),
+        ("current", result.current),
+        ("power", result.power),
     ])
 }

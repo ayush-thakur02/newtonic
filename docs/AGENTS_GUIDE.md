@@ -91,3 +91,4 @@ access without JSON, call the physics modules directly.
 | `rc_step` | `{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}` | Ideal series resistor and capacitor, constant source |
 | `rl_step` | `{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}` | Linear inductor without saturation |
 | `series_resonance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}` | Series RLC with frequency-independent losses |
+| `series_impedance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}` | Sinusoidal steady state with RMS input |

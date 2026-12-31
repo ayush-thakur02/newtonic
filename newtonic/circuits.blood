@@ -100,3 +100,36 @@ pub fn series_resonance(resistance: f64, inductance: f64, capacitance: f64) -> S
         bandwidth: newtonic.finite_result("bandwidth", width)?,
     }
 }
+
+/// sinusoidal impedance and power.
+@derive(Copy)
+pub struct SeriesImpedanceResult {
+    /// Magnitude of impedance. (ohm)
+    pub impedance: f64
+    /// Voltage phase minus current phase. (rad)
+    pub phase: f64
+    /// Root mean square current. (A)
+    pub current: f64
+    /// Mean power dissipated. (W)
+    pub power: f64
+}
+
+/// Compute the steady sinusoidal current, phase and real power of a series RLC load.
+/// Inputs in order are resistance (ohm), inductance (H), capacitance (F), frequency (Hz), voltage (V).
+pub fn series_impedance(resistance: f64, inductance: f64, capacitance: f64, frequency: f64, voltage: f64) -> SeriesImpedanceResult fails { newtonic.Error } {
+    newtonic.require_positive("resistance", resistance)?
+    newtonic.require_positive("inductance", inductance)?
+    newtonic.require_positive("capacitance", capacitance)?
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_nonnegative("voltage", voltage)?
+    let w = std.f64.TAU * frequency
+    let x = w * inductance - 1.0 / (w * capacitance)
+    let z = newtonic.finite_result("impedance", std.f64.hypot(resistance, x))?
+    let i = voltage / z
+    SeriesImpedanceResult {
+        impedance: newtonic.finite_result("impedance", z)?,
+        phase: newtonic.finite_result("phase", std.f64.atan2(x, resistance))?,
+        current: newtonic.finite_result("current", i)?,
+        power: newtonic.finite_result("power", i * resistance * i)?,
+    }
+}
