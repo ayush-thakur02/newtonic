@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {
+      "id": "source",
+      "tool": "spherical_sound",
+      "args": {"density": 1.2, "speed": 343, "power": 0.01, "radius": 10}
+    },
+    {
+      "id": "meter",
+      "tool": "plane_sound",
+      "args": {"density": 1.2, "speed": 343, "pressure": {"$ref": "source.pressure"}, "reference": 0.00002}
+    }
+  ]
+}

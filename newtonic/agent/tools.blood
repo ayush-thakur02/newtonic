@@ -586,6 +586,352 @@ pub fn tools() -> Vec<Tool> {
             run: { a => try run_pipe_flow(a) },
             aliases: [("rate", "flow_rate"), ("reynolds", "flow_rate")],
         },
+        Tool {
+            name: "rc_step",
+            doc: "Follow a capacitor from its initial voltage after a constant voltage step.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+                param("voltage", .Number, "V", "Applied voltage."),
+                param("initial", .Number, "V", "Initial capacitor voltage."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("time_constant", .Number, "s", "Time to close 63.2 percent of the gap."),
+                output("capacitor_voltage", .Number, "V", "Voltage across the capacitor."),
+                output("current", .Number, "A", "Current into the capacitor."),
+                output("energy", .Number, "J", "Stored electric energy."),
+            ],
+            example: r#"{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}"#,
+            run: { a => try run_rc_step(a) },
+        },
+        Tool {
+            name: "rl_step",
+            doc: "Track current and magnetic energy after switching a series resistor and inductor to a fixed voltage.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("voltage", .Number, "V", "Applied voltage."),
+                param("initial", .Number, "A", "Initial current."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("time_constant", .Number, "s", "Current decay time."),
+                output("current", .Number, "A", "Inductor current."),
+                output("inductor_voltage", .Number, "V", "Voltage drop across the inductor."),
+                output("energy", .Number, "J", "Stored magnetic energy."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}"#,
+            run: { a => try run_rl_step(a) },
+        },
+        Tool {
+            name: "series_resonance",
+            doc: "Find the resonant frequency, quality factor and half-power band of a series RLC circuit.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Resonance frequency."),
+                output("quality", .Number, "", "Quality factor."),
+                output("lower", .Number, "Hz", "Lower half-power frequency."),
+                output("upper", .Number, "Hz", "Upper half-power frequency."),
+                output("bandwidth", .Number, "Hz", "Width between half-power points."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}"#,
+            run: { a => try run_series_resonance(a) },
+        },
+        Tool {
+            name: "series_impedance",
+            doc: "Compute the steady sinusoidal current, phase and real power of a series RLC load.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+                param("frequency", .Number, "Hz", "Source frequency. Must be positive."),
+                param("voltage", .Number, "V", "Root mean square voltage. Must be nonnegative."),
+            ],
+            outputs: [
+                output("impedance", .Number, "ohm", "Magnitude of impedance."),
+                output("phase", .Number, "rad", "Voltage phase minus current phase."),
+                output("current", .Number, "A", "Root mean square current."),
+                output("power", .Number, "W", "Mean power dissipated."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}"#,
+            run: { a => try run_series_impedance(a) },
+        },
+        Tool {
+            name: "loaded_divider",
+            doc: "Resolve a resistive divider with a finite load across its lower leg.",
+            params: [
+                param("voltage", .Number, "V", "Supply voltage."),
+                param("upper", .Number, "ohm", "Upper resistor. Must be positive."),
+                param("lower", .Number, "ohm", "Lower resistor. Must be positive."),
+                param("load", .Number, "ohm", "Parallel load. Must be positive."),
+            ],
+            outputs: [
+                output("output_voltage", .Number, "V", "Voltage across load."),
+                output("supply_current", .Number, "A", "Source current."),
+                output("load_power", .Number, "W", "Power delivered to load."),
+                output("loss", .Number, "W", "Power dissipated in the divider."),
+            ],
+            example: r#"{"voltage":12.0,"upper":1000.0,"lower":1000.0,"load":1000.0}"#,
+            run: { a => try run_loaded_divider(a) },
+        },
+        Tool {
+            name: "axial_bar",
+            doc: "Find signed stress, strain and extension of a uniform bar under an axial force. Tension is positive.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("area", .Number, "m^2", "Cross-sectional area. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("force", .Number, "N", "Applied load."),
+            ],
+            outputs: [
+                output("stress", .Number, "Pa", "Normal stress."),
+                output("strain", .Number, "", "Axial strain."),
+                output("extension", .Number, "m", "Length change."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}"#,
+            run: { a => try run_axial_bar(a) },
+        },
+        Tool {
+            name: "cantilever_tip",
+            doc: "Evaluate a slender clamped beam carrying a transverse point load at its free end.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("second_moment", .Number, "m^4", "Area moment about the bending axis. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("force", .Number, "N", "Applied load."),
+            ],
+            outputs: [
+                output("deflection", .Number, "m", "Tip displacement along the load axis."),
+                output("rotation", .Number, "rad", "Tip slope in the small-angle limit."),
+                output("moment", .Number, "N m", "Signed bending moment at the root."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}"#,
+            run: { a => try run_cantilever_tip(a) },
+        },
+        Tool {
+            name: "column_buckling",
+            doc: "Estimate the first elastic instability of an ideal slender column using its effective length factor.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("second_moment", .Number, "m^4", "Area moment about the bending axis. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("area", .Number, "m^2", "Cross-sectional area. Must be positive."),
+                param("factor", .Number, "", "Effective length divided by physical length, one for pinned ends. Must be positive."),
+            ],
+            outputs: [
+                output("critical_load", .Number, "N", "First buckling load."),
+                output("critical_stress", .Number, "Pa", "Average compression at onset."),
+                output("slenderness", .Number, "", "Effective length over radius of gyration."),
+            ],
+            example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}"#,
+            run: { a => try run_column_buckling(a) },
+        },
+        Tool {
+            name: "shaft_twist",
+            doc: "Find twist and outer shear stress under a constant torque on a circular shaft.",
+            params: [
+                param("shear", .Number, "Pa", "Shear modulus. Must be positive."),
+                param("outer", .Number, "m", "Outer radius. Must be positive."),
+                param("inner", .Number, "m", "Bore radius, zero for a solid shaft. Must be nonnegative."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("torque", .Number, "N m", "Signed applied torque."),
+            ],
+            outputs: [
+                output("polar_moment", .Number, "m^4", "Polar area moment."),
+                output("angle", .Number, "rad", "End rotation."),
+                output("stress", .Number, "Pa", "Signed surface shear."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"shear":80000000000.0,"outer":0.025,"inner":0.01,"length":2.0,"torque":100.0}"#,
+            run: { a => try run_shaft_twist(a) },
+        },
+        Tool {
+            name: "elastic_speeds",
+            doc: "Recover the elastic moduli and longitudinal and transverse wave speeds in a homogeneous isotropic solid.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("poisson", .Number, "", "Poisson ratio strictly between -1 and 0.5."),
+                param("density", .Number, "kg/m^3", "Mass density. Must be positive."),
+            ],
+            outputs: [
+                output("shear", .Number, "Pa", "Shear modulus."),
+                output("bulk", .Number, "Pa", "Bulk modulus."),
+                output("longitudinal", .Number, "m/s", "Compressional speed."),
+                output("transverse", .Number, "m/s", "Shear speed."),
+            ],
+            example: r#"{"young":200000000000.0,"poisson":0.3,"density":7850.0}"#,
+            run: { a => try run_elastic_speeds(a) },
+        },
+        Tool {
+            name: "plane_sound",
+            doc: "Convert RMS acoustic pressure to velocity, mean intensity and pressure level relative to a reference.",
+            params: [
+                param("density", .Number, "kg/m^3", "Ambient density. Must be positive."),
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("pressure", .Number, "Pa", "Root mean square pressure. Must be positive."),
+                param("reference", .Number, "Pa", "Reference pressure, typically 0.00002 in air. Must be positive."),
+            ],
+            outputs: [
+                output("impedance", .Number, "Pa s/m", "Characteristic impedance."),
+                output("velocity", .Number, "m/s", "Root mean square particle velocity."),
+                output("intensity", .Number, "W/m^2", "Mean energy flux."),
+                output("level", .Number, "dB", "Sound pressure level."),
+            ],
+            example: r#"{"density":1.2,"speed":343.0,"pressure":1.0,"reference":2e-05}"#,
+            run: { a => try run_plane_sound(a) },
+        },
+        Tool {
+            name: "sound_interface",
+            doc: "Resolve pressure amplitudes and power fractions at normal incidence between two lossless media.",
+            params: [
+                param("incident", .Number, "Pa s/m", "Incident medium impedance. Must be positive."),
+                param("other", .Number, "Pa s/m", "Second medium impedance. Must be positive."),
+            ],
+            outputs: [
+                output("reflection", .Number, "", "Reflected pressure over incident pressure."),
+                output("transmission", .Number, "", "Transmitted pressure over incident pressure."),
+                output("reflectance", .Number, "", "Reflected power fraction."),
+                output("transmittance", .Number, "", "Transmitted power fraction."),
+            ],
+            example: r#"{"incident":412.0,"other":1480000.0}"#,
+            run: { a => try run_sound_interface(a) },
+        },
+        Tool {
+            name: "sound_doppler",
+            doc: "Compute wavelength and received frequency along a line. Both velocities are positive from source toward receiver.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("frequency", .Number, "Hz", "Emitted frequency. Must be positive."),
+                param("source", .Number, "m/s", "Subsonic source velocity."),
+                param("receiver", .Number, "m/s", "Subsonic receiver velocity."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Forward wavelength in the medium."),
+                output("observed", .Number, "Hz", "Received frequency."),
+                output("ratio", .Number, "", "Received over emitted frequency."),
+            ],
+            example: r#"{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}"#,
+            run: { a => try run_sound_doppler(a) },
+        },
+        Tool {
+            name: "helmholtz_resonator",
+            doc: "Estimate the resonance of a compact cavity with one neck. Include end corrections in the neck length.",
+            params: [
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("area", .Number, "m^2", "Neck cross section. Must be positive."),
+                param("volume", .Number, "m^3", "Cavity volume. Must be positive."),
+                param("length", .Number, "m", "Effective neck length. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Resonance frequency."),
+                output("wavelength", .Number, "m", "Acoustic wavelength at resonance."),
+            ],
+            example: r#"{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}"#,
+            run: { a => try run_helmholtz_resonator(a) },
+        },
+        Tool {
+            name: "spherical_sound",
+            doc: "Predict mean intensity and far-field RMS pressure from the total acoustic power of an isotropic source.",
+            params: [
+                param("density", .Number, "kg/m^3", "Ambient density. Must be positive."),
+                param("speed", .Number, "m/s", "Sound speed in the stationary medium. Must be positive."),
+                param("power", .Number, "W", "Radiated acoustic power. Must be nonnegative."),
+                param("radius", .Number, "m", "Distance from the source. Must be positive."),
+            ],
+            outputs: [
+                output("intensity", .Number, "W/m^2", "Mean outward flux."),
+                output("pressure", .Number, "Pa", "Far-field RMS pressure."),
+            ],
+            example: r#"{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}"#,
+            run: { a => try run_spherical_sound(a) },
+        },
+        Tool {
+            name: "photon_beam",
+            doc: "Convert wavelength and monochromatic optical power to photon properties and mean arrival rate.",
+            params: [
+                param("wavelength", .Number, "m", "Vacuum wavelength. Must be positive."),
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Optical frequency."),
+                output("energy", .Number, "J", "Energy per photon."),
+                output("momentum", .Number, "kg m/s", "Momentum magnitude."),
+                output("rate", .Number, "1/s", "Mean photons per second."),
+            ],
+            example: r#"{"wavelength":5e-07,"power":0.01}"#,
+            run: { a => try run_photon_beam(a) },
+        },
+        Tool {
+            name: "photoelectric_effect",
+            doc: "Compute maximum emitted electron energy and stopping potential. Both are zero below threshold.",
+            params: [
+                param("energy", .Number, "J", "Incident photon energy. Must be positive."),
+                param("work", .Number, "J", "Material work function. Must be positive."),
+            ],
+            outputs: [
+                output("threshold", .Number, "Hz", "Minimum photon frequency."),
+                output("kinetic", .Number, "J", "Maximum kinetic energy."),
+                output("stopping_voltage", .Number, "V", "Magnitude of retarding potential."),
+            ],
+            example: r#"{"energy":4e-19,"work":3e-19}"#,
+            run: { a => try run_photoelectric_effect(a) },
+        },
+        Tool {
+            name: "compton_scattering",
+            doc: "Scatter a photon through a specified angle from a free electron initially at rest.",
+            params: [
+                param("wavelength", .Number, "m", "Vacuum wavelength. Must be positive."),
+                param("angle", .Number, "rad", "Photon scattering angle from zero to pi. Must be nonnegative."),
+            ],
+            outputs: [
+                output("shift", .Number, "m", "Increase in wavelength."),
+                output("scattered", .Number, "m", "Outgoing photon wavelength."),
+                output("energy", .Number, "J", "Outgoing photon energy."),
+                output("recoil", .Number, "J", "Electron kinetic energy."),
+            ],
+            example: r#"{"wavelength":1e-11,"angle":1.57}"#,
+            run: { a => try run_compton_scattering(a) },
+        },
+        Tool {
+            name: "radiation_pressure",
+            doc: "Find force, pressure and absorbed power at normal incidence on a partially reflecting opaque surface.",
+            params: [
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+                param("area", .Number, "m^2", "Illuminated area. Must be positive."),
+                param("reflectance", .Number, "", "Specular power fraction from zero to one. Must be nonnegative."),
+            ],
+            outputs: [
+                output("force", .Number, "N", "Normal force."),
+                output("pressure", .Number, "Pa", "Mean pressure."),
+                output("absorbed", .Number, "W", "Absorbed power."),
+            ],
+            example: r#"{"power":0.01,"area":0.0001,"reflectance":0.8}"#,
+            run: { a => try run_radiation_pressure(a) },
+        },
+        Tool {
+            name: "optical_attenuation",
+            doc: "Track monochromatic power through a uniform absorbing layer without surface reflection.",
+            params: [
+                param("power", .Number, "W", "Incident optical power. Must be nonnegative."),
+                param("coefficient", .Number, "1/m", "Power absorption coefficient. Must be nonnegative."),
+                param("distance", .Number, "m", "Optical path length. Must be nonnegative."),
+            ],
+            outputs: [
+                output("depth", .Number, "", "Optical depth."),
+                output("transmission", .Number, "", "Transmitted fraction."),
+                output("transmitted", .Number, "W", "Emerging optical power."),
+                output("absorbed", .Number, "W", "Power deposited in the layer."),
+            ],
+            example: r#"{"power":0.01,"coefficient":25.0,"distance":0.04}"#,
+            run: { a => try run_optical_attenuation(a) },
+        },
     ]
 }
 
@@ -1071,4 +1417,290 @@ priv fn run_pipe_flow(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("roughness")?,
     )?
     record([("velocity", p.velocity), ("reynolds", p.reynolds), ("friction_factor", p.friction), ("pressure_drop", p.pressure_drop)])
+}
+
+priv fn run_rc_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.rc_step(
+        a.number("resistance")?,
+        a.number("capacitance")?,
+        a.number("voltage")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    record([
+        ("time_constant", result.time_constant),
+        ("capacitor_voltage", result.capacitor_voltage),
+        ("current", result.current),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_rl_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.rl_step(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("voltage")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    record([
+        ("time_constant", result.time_constant),
+        ("current", result.current),
+        ("inductor_voltage", result.inductor_voltage),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_series_resonance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.series_resonance(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("capacitance")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("quality", result.quality),
+        ("lower", result.lower),
+        ("upper", result.upper),
+        ("bandwidth", result.bandwidth),
+    ])
+}
+
+priv fn run_series_impedance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.series_impedance(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("capacitance")?,
+        a.number("frequency")?,
+        a.number("voltage")?,
+    )?
+    record([
+        ("impedance", result.impedance),
+        ("phase", result.phase),
+        ("current", result.current),
+        ("power", result.power),
+    ])
+}
+
+priv fn run_loaded_divider(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.loaded_divider(
+        a.number("voltage")?,
+        a.number("upper")?,
+        a.number("lower")?,
+        a.number("load")?,
+    )?
+    record([
+        ("output_voltage", result.output_voltage),
+        ("supply_current", result.supply_current),
+        ("load_power", result.load_power),
+        ("loss", result.loss),
+    ])
+}
+
+priv fn run_axial_bar(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.axial_bar(
+        a.number("young")?,
+        a.number("area")?,
+        a.number("length")?,
+        a.number("force")?,
+    )?
+    record([
+        ("stress", result.stress),
+        ("strain", result.strain),
+        ("extension", result.extension),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_cantilever_tip(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.cantilever_tip(
+        a.number("young")?,
+        a.number("second_moment")?,
+        a.number("length")?,
+        a.number("force")?,
+    )?
+    record([
+        ("deflection", result.deflection),
+        ("rotation", result.rotation),
+        ("moment", result.moment),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_column_buckling(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.column_buckling(
+        a.number("young")?,
+        a.number("second_moment")?,
+        a.number("length")?,
+        a.number("area")?,
+        a.number("factor")?,
+    )?
+    record([
+        ("critical_load", result.critical_load),
+        ("critical_stress", result.critical_stress),
+        ("slenderness", result.slenderness),
+    ])
+}
+
+priv fn run_shaft_twist(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.shaft_twist(
+        a.number("shear")?,
+        a.number("outer")?,
+        a.number("inner")?,
+        a.number("length")?,
+        a.number("torque")?,
+    )?
+    record([
+        ("polar_moment", result.polar_moment),
+        ("angle", result.angle),
+        ("stress", result.stress),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_elastic_speeds(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.elastic_speeds(
+        a.number("young")?,
+        a.number("poisson")?,
+        a.number("density")?,
+    )?
+    record([
+        ("shear", result.shear),
+        ("bulk", result.bulk),
+        ("longitudinal", result.longitudinal),
+        ("transverse", result.transverse),
+    ])
+}
+
+priv fn run_plane_sound(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.plane_sound(
+        a.number("density")?,
+        a.number("speed")?,
+        a.number("pressure")?,
+        a.number("reference")?,
+    )?
+    record([
+        ("impedance", result.impedance),
+        ("velocity", result.velocity),
+        ("intensity", result.intensity),
+        ("level", result.level),
+    ])
+}
+
+priv fn run_sound_interface(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.sound_interface(
+        a.number("incident")?,
+        a.number("other")?,
+    )?
+    record([
+        ("reflection", result.reflection),
+        ("transmission", result.transmission),
+        ("reflectance", result.reflectance),
+        ("transmittance", result.transmittance),
+    ])
+}
+
+priv fn run_sound_doppler(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.sound_doppler(
+        a.number("speed")?,
+        a.number("frequency")?,
+        a.number("source")?,
+        a.number("receiver")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("observed", result.observed),
+        ("ratio", result.ratio),
+    ])
+}
+
+priv fn run_helmholtz_resonator(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.helmholtz_resonator(
+        a.number("speed")?,
+        a.number("area")?,
+        a.number("volume")?,
+        a.number("length")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("wavelength", result.wavelength),
+    ])
+}
+
+priv fn run_spherical_sound(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.acoustics.spherical_sound(
+        a.number("density")?,
+        a.number("speed")?,
+        a.number("power")?,
+        a.number("radius")?,
+    )?
+    record([
+        ("intensity", result.intensity),
+        ("pressure", result.pressure),
+    ])
+}
+
+priv fn run_photon_beam(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.photon_beam(
+        a.number("wavelength")?,
+        a.number("power")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("energy", result.energy),
+        ("momentum", result.momentum),
+        ("rate", result.rate),
+    ])
+}
+
+priv fn run_photoelectric_effect(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.photoelectric_effect(
+        a.number("energy")?,
+        a.number("work")?,
+    )?
+    record([
+        ("threshold", result.threshold),
+        ("kinetic", result.kinetic),
+        ("stopping_voltage", result.stopping_voltage),
+    ])
+}
+
+priv fn run_compton_scattering(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.compton_scattering(
+        a.number("wavelength")?,
+        a.number("angle")?,
+    )?
+    record([
+        ("shift", result.shift),
+        ("scattered", result.scattered),
+        ("energy", result.energy),
+        ("recoil", result.recoil),
+    ])
+}
+
+priv fn run_radiation_pressure(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.radiation_pressure(
+        a.number("power")?,
+        a.number("area")?,
+        a.number("reflectance")?,
+    )?
+    record([
+        ("force", result.force),
+        ("pressure", result.pressure),
+        ("absorbed", result.absorbed),
+    ])
+}
+
+priv fn run_optical_attenuation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.optical_attenuation(
+        a.number("power")?,
+        a.number("coefficient")?,
+        a.number("distance")?,
+    )?
+    record([
+        ("depth", result.depth),
+        ("transmission", result.transmission),
+        ("transmitted", result.transmitted),
+        ("absorbed", result.absorbed),
+    ])
 }

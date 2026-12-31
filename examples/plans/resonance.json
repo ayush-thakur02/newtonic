@@ -1,0 +1,21 @@
+{
+  "steps": [
+    {
+      "id": "band",
+      "tool": "series_resonance",
+      "args": {"resistance": 10, "inductance": 0.1, "capacitance": 0.00001}
+    },
+    {
+      "id": "peak",
+      "tool": "series_impedance",
+      "args": {"resistance": 10, "inductance": 0.1, "capacitance": 0.00001,
+               "frequency": {"$ref": "band.frequency"}, "voltage": 10}
+    },
+    {
+      "id": "edge",
+      "tool": "series_impedance",
+      "args": {"resistance": 10, "inductance": 0.1, "capacitance": 0.00001,
+               "frequency": {"$ref": "band.upper"}, "voltage": 10}
+    }
+  ]
+}

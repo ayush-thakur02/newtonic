@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "id": "filter",
+      "tool": "optical_attenuation",
+      "args": {"power": 0.01, "coefficient": 25, "distance": 0.04}
+    },
+    {
+      "id": "beam",
+      "tool": "photon_beam",
+      "args": {"power": {"$ref": "filter.transmitted"}, "wavelength": 5e-7}
+    },
+    {
+      "id": "detector",
+      "tool": "photoelectric_effect",
+      "args": {"energy": {"$ref": "beam.energy"}, "work": 3e-19}
+    }
+  ]
+}

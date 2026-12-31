@@ -50,6 +50,33 @@ What each module is compared with. Every row is a test that runs in CI.
 | `fluids.riemann` | Star states of Toro's five tests; the three shock balances on random jumps; 40,000 jumps up to 95% of the way to a vacuum | five printed digits; 1e-8; 1e-11 |
 | `fluids.Tube` | The exact shock tube; a standing sound wave; mass and energy between closed ends | mean 2e-3 at 400 cells; order above 1.8; 1e-12 |
 | `fluids` shocks and pipes | NACA Report 1135 at Mach 2; Poiseuille's law; Colebrook's equation put back | 2e-4; 1e-12; 1e-12 |
+| `circuits.rc_step` | the half-charge time and the initial slope | 1e-12 or exact |
+| `circuits.rl_step` | Kirchhoff voltage balance and quarter energy at half current | 1e-12 or exact |
+| `circuits.series_resonance` | the half-power reactance condition at both band edges | 1e-12 or exact |
+| `circuits.series_impedance` | a purely resistive load at resonance | 1e-12 or exact |
+| `circuits.loaded_divider` | power conservation for three equal resistors | 1e-12 or exact |
+| `elasticity.axial_bar` | a linear spring of stiffness 1000 N/m in compression | 1e-12 or exact |
+| `elasticity.cantilever_tip` | the integral of triangular bending curvature | 1e-12 or exact |
+| `elasticity.column_buckling` | the pinned sine mode and the fixed-free quarter load | 1e-12 or exact |
+| `elasticity.shaft_twist` | the solid disk moment and removal of a half-radius core | 1e-12 or exact |
+| `elasticity.elastic_speeds` | equal Lamé parameters at Poisson ratio one quarter | 1e-12 or exact |
+| `acoustics.plane_sound` | a tenfold pressure increase and unit energy flux | 1e-12 or exact |
+| `acoustics.sound_interface` | pressure continuity, power conservation and phase reversal | 1e-12 or exact |
+| `acoustics.sound_doppler` | co-moving observers and a half-sonic approaching source | 1e-12 or exact |
+| `acoustics.helmholtz_resonator` | the mass and spring limit and inverse square root volume scaling | 1e-12 or exact |
+| `acoustics.spherical_sound` | integrated source power and halved pressure at twice the radius | 1e-12 or exact |
+| `photonics.photon_beam` | one electronvolt photons and the massless energy relation | 1e-12 or exact |
+| `photonics.photoelectric_effect` | a two electronvolt work function above and below threshold | 1e-12 or exact |
+| `photonics.compton_scattering` | backscatter doubling the Compton wavelength shift and energy conservation | 1e-12 or exact |
+| `photonics.radiation_pressure` | one momentum transfer for absorption and two for reflection | 1e-12 or exact |
+| `photonics.optical_attenuation` | two half-value layers and the thin-layer limit | 1e-12 or exact |
+
+## Closed-form checks
+
+The circuits, elasticity, acoustics and photon tests use relative error for nonzero targets,
+absolute error for residuals near zero and exact comparisons for representable identities.
+Each model has a separate rejection test. The catalog test also executes every example twice
+and checks the returned field names and order.
 
 ## Known limits
 

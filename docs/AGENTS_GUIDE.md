@@ -74,6 +74,20 @@ References may copy at most a million values in all, and a plan stops once it ha
 four calls at their limits. The result maps each `id` to that step's output. The first failure stops the plan, and its `at` starts
 with the step's id: `later.time`.
 
+### How to connect tools
+
+A reference copies a number without changing its units. Use `describe` to check the output and
+input descriptions before connecting them. These examples include checks you can repeat.
+
+- [Resonance](../examples/plans/resonance.json) uses the same component values at both frequencies.
+  The ratio of `edge.power` to `peak.power` should be 0.5 within rounding.
+- [Sound level](../examples/plans/sound_level.json) uses the far-field approximation. Both steps
+  should give the same intensity. Doubling the radius lowers the level by about 6.02 dB.
+- [Filtered beam](../examples/plans/filtered_beam.json) gives about 3.68 mW after the filter.
+  Increasing absorption reduces the photon rate. At a fixed wavelength the energy per photon
+  stays constant, so the stopping voltage stays at about 0.607 V. The model does not predict
+  photocurrent.
+
 ## From Blood
 
 ```blood
@@ -83,3 +97,43 @@ let result = newtonic.agent.call("carnot", args)?
 
 `newtonic.agent.tools()` returns the registry itself, and `newtonic.agent.run_plan` runs plans. For typed
 access without JSON, call the physics modules directly.
+
+## Linear circuits
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `rc_step` | `{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}` | Ideal series resistor and capacitor, constant source |
+| `rl_step` | `{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}` | Linear inductor without saturation |
+| `series_resonance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}` | Series RLC with frequency-independent losses |
+| `series_impedance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}` | Sinusoidal steady state with RMS input |
+| `loaded_divider` | `{"voltage":12.0,"upper":1000.0,"lower":1000.0,"load":1000.0}` | Resistive DC load in parallel with the lower leg |
+
+## Linear elasticity
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `axial_bar` | `{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}` | Small strain, no buckling or plasticity |
+| `cantilever_tip` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}` | Euler–Bernoulli beam, small rotation, no shear deflection |
+| `column_buckling` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}` | Perfect slender column, elastic onset only, no design factors |
+| `shaft_twist` | `{"shear":80000000000.0,"outer":0.025,"inner":0.01,"length":2.0,"torque":100.0}` | Uniform circular section, elastic torsion |
+| `elastic_speeds` | `{"young":200000000000.0,"poisson":0.3,"density":7850.0}` | Infinite isotropic elastic medium, no attenuation |
+
+## Acoustics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `plane_sound` | `{"density":1.2,"speed":343.0,"pressure":1.0,"reference":2e-05}` | Travelling plane wave, positive RMS pressure |
+| `sound_interface` | `{"incident":412.0,"other":1480000.0}` | Normal incidence, real impedances, no mode conversion |
+| `sound_doppler` | `{"speed":343.0,"frequency":440.0,"source":30.0,"receiver":0.0}` | Collinear subsonic motion, stationary medium |
+| `helmholtz_resonator` | `{"speed":343.0,"area":0.0003,"volume":0.002,"length":0.04}` | Compact cavity, single neck, negligible damping |
+| `spherical_sound` | `{"density":1.2,"speed":343.0,"power":1.0,"radius":5.0}` | Far field, no absorption or reflections |
+
+## Photon physics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `photon_beam` | `{"wavelength":5e-07,"power":0.01}` | Monochromatic light in vacuum |
+| `photoelectric_effect` | `{"energy":4e-19,"work":3e-19}` | Single-photon emission, no yield or surface corrections |
+| `compton_scattering` | `{"wavelength":1e-11,"angle":1.57}` | Stationary free electron, single scattering |
+| `radiation_pressure` | `{"power":0.01,"area":0.0001,"reflectance":0.8}` | Normal incidence, opaque target, specular reflection |
+| `optical_attenuation` | `{"power":0.01,"coefficient":25.0,"distance":0.04}` | Uniform absorption without scattering or saturation |
