@@ -1,6 +1,6 @@
 # Simulation domains
 
-Build the CLI from source. Each tool returns the state at the requested elapsed time
+Use the v0.3.0 CLI or build it from source. Each tool returns the state at the requested elapsed time
 or iteration count. Use `dist/newtonic describe TOOL` for the full schema and
 `dist/newtonic cite TOOL` for the publication metadata alone. The [bibliography](research/README.md)
 links to publisher records. The equations below include simplifying assumptions
