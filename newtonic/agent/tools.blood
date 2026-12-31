@@ -1238,6 +1238,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}"#,
             run: { a => try run_radiative_cooling(a) },
         },
+        Tool {
+            name: "thermal_wave",
+            doc: "Propagate one temperature Fourier mode under the Maxwell–Cattaneo heat equation from zero initial flux.",
+            params: [
+                param("wave_number", .Number, "rad/m", "Spatial angular wave number. Must be positive."),
+                param("diffusivity", .Number, "m^2/s", "Diffusion coefficient. Must be positive."),
+                param("relaxation", .Number, "s", "Flux relaxation time. Must be positive."),
+                param("amplitude", .Number, "K", "Initial cosine amplitude."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("amplitude", .Number, "K", "Signed temperature amplitude."),
+                output("derivative", .Number, "K/s", "Amplitude rate."),
+            ],
+            example: r#"{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}"#,
+            run: { a => try run_thermal_wave(a) },
+        },
     ]
 }
 
@@ -2263,5 +2280,19 @@ priv fn run_radiative_cooling(a: Args) -> std.json.Value fails { newtonic.Error 
     record([
         ("temperature", result.temperature),
         ("released", result.released),
+    ])
+}
+
+priv fn run_thermal_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.thermal_wave(
+        a.number("wave_number")?,
+        a.number("diffusivity")?,
+        a.number("relaxation")?,
+        a.number("amplitude")?,
+        a.number("time")?,
+    )?
+    record([
+        ("amplitude", result.amplitude),
+        ("derivative", result.derivative),
     ])
 }

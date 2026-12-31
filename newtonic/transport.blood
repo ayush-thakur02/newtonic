@@ -64,3 +64,33 @@ pub fn radiative_cooling(temperature: f64, bath: f64, capacity: f64, area: f64, 
         released: newtonic.finite_result("released", capacity * (temperature - state[0]))?,
     }
 }
+
+/// Finite-relaxation heat propagation.
+@derive(Copy)
+pub struct ThermalWaveResult {
+    /// Signed temperature amplitude. (K)
+    pub amplitude: f64
+    /// Amplitude rate. (K/s)
+    pub derivative: f64
+}
+
+/// Propagate one temperature Fourier mode under the Maxwell–Cattaneo heat equation from zero initial flux.
+/// Inputs in order are wave_number (rad/m), diffusivity (m^2/s), relaxation (s), amplitude (K), time (s).
+pub fn thermal_wave(wave_number: f64, diffusivity: f64, relaxation: f64, amplitude: f64, time: f64) -> ThermalWaveResult fails { newtonic.Error } {
+    newtonic.require_positive("wave_number", wave_number)?
+    newtonic.require_positive("diffusivity", diffusivity)?
+    newtonic.require_positive("relaxation", relaxation)?
+    newtonic.require_finite("amplitude", amplitude)?
+    newtonic.require_nonnegative("time", time)?
+    let rate = diffusivity * wave_number * wave_number
+    let state: Vec<f64> = [amplitude, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = -(y[1] + rate * y[0]) / relaxation
+    }?
+    ThermalWaveResult {
+        amplitude: newtonic.finite_result("amplitude", state[0])?,
+        derivative: newtonic.finite_result("derivative", state[1])?,
+    }
+}

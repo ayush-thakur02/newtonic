@@ -18,3 +18,13 @@ test "radiative_cooling agrees with the linear evolution of inverse cubed temper
 test "radiative_cooling rejects invalid inputs" {
     assert (try radiative_cooling(400.0, 0.0, 10.0, 1.0, 2.0, 1.0)).is_err()
 }
+
+test "thermal_wave agrees with the critically damped repeated root" {
+    let r = thermal_wave(1.0, 1.0, 0.25, 10.0, 1.0)?
+    assert newtonic.testing.close(r.amplitude, 30.0 * std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.derivative, -40.0 * std.f64.exp(-2.0), 1e-7)
+}
+
+test "thermal_wave rejects invalid inputs" {
+    assert (try thermal_wave(1.0, 1.0, 0.25, 10.0, -1.0)).is_err()
+}

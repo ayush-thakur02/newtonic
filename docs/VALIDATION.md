@@ -87,6 +87,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `astrodynamics.pulsar_spin` | the integrated magnetic dipole braking law | 1e-7 or exact |
 | `transport.thermal_exchange` | total energy conservation and exponential equilibration | 1e-7 or exact |
 | `transport.radiative_cooling` | the linear evolution of inverse cubed temperature in vacuum | 1e-7 or exact |
+| `transport.thermal_wave` | the critically damped repeated root | 1e-7 or exact |
 
 ## Closed-form checks
 
