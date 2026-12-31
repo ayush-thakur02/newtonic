@@ -2328,6 +2328,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
             run: { a => try run_diprotic_buffer(a) },
         },
+        Tool {
+            name: "van_t_hoff",
+            doc: "Infer reaction enthalpy and entropy from two logarithmic equilibrium constants.",
+            params: [
+                param("cold", .Number, "K", "Lower temperature. Must be positive."),
+                param("hot", .Number, "K", "Higher temperature. Must be positive."),
+                param("log_cold", .Number, "", "Natural log of K at lower temperature."),
+                param("log_hot", .Number, "", "Natural log of K at higher temperature."),
+            ],
+            outputs: [
+                output("enthalpy", .Number, "J/mol", "Reaction enthalpy."),
+                output("entropy", .Number, "J/(mol K)", "Reaction entropy."),
+            ],
+            example: r#"{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}"#,
+            run: { a => try run_van_t_hoff(a) },
+        },
     ]
 }
 
@@ -4187,5 +4203,18 @@ priv fn run_diprotic_buffer(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("charge", result.charge),
         ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_van_t_hoff(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.thermochemistry.van_t_hoff(
+        a.number("cold")?,
+        a.number("hot")?,
+        a.number("log_cold")?,
+        a.number("log_hot")?,
+    )?
+    record([
+        ("enthalpy", result.enthalpy),
+        ("entropy", result.entropy),
     ])
 }

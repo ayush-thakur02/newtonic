@@ -171,6 +171,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `astrodynamics.hill_closure` | the shear of a neighboring circular orbit | 1e-7 or exact |
 | `transport.velocity_memory` | exponential memory at the correlation half-life | 1e-7 or exact |
 | `equilibria.diprotic_buffer` | symmetric midpoint proton variance | 1e-7 or exact |
+| `thermochemistry.van_t_hoff` | a unit log change over a doubling of temperature | 1e-7 or exact |
 
 ## Adaptive simulations
 

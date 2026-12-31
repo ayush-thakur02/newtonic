@@ -137,3 +137,27 @@ pub fn redox_potential(temperature: f64, standard: f64, electrons: f64, log_quot
         log_equilibrium: newtonic.finite_result("log_equilibrium", standard / thermal)?,
     }
 }
+
+/// Equilibrium enthalpy from two temperatures.
+@derive(Copy)
+pub struct VanTHoffResult {
+    /// Reaction enthalpy. (J/mol)
+    pub enthalpy: f64
+    /// Reaction entropy. (J/(mol K))
+    pub entropy: f64
+}
+
+/// Infer reaction enthalpy and entropy from two logarithmic equilibrium constants.
+/// Inputs in order are cold (K), hot (K), log_cold (dimensionless), log_hot (dimensionless).
+pub fn van_t_hoff(cold: f64, hot: f64, log_cold: f64, log_hot: f64) -> VanTHoffResult fails { newtonic.Error } {
+    newtonic.require_positive("cold", cold)?
+    newtonic.require_positive("hot", hot)?
+    newtonic.require_finite("log_cold", log_cold)?
+    newtonic.require_finite("log_hot", log_hot)?
+    if hot <= cold { fail newtonic.Error.invalid("hot", "must exceed cold") }
+    let h = newtonic.constants.R * (log_hot - log_cold) * (cold / (hot - cold)) * hot
+    VanTHoffResult {
+        enthalpy: newtonic.finite_result("enthalpy", h)?,
+        entropy: newtonic.finite_result("entropy", newtonic.constants.R * log_cold + h / cold)?,
+    }
+}
