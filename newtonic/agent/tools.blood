@@ -1987,6 +1987,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}"#,
             run: { a => try run_living_growth(a) },
         },
+        Tool {
+            name: "chain_scission",
+            doc: "Follow surviving bonds and fragment counts in linear chains whose bonds break independently.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial concentration of chains. Must be positive."),
+                param("degree", .Number, "", "Initial number-average degree at least one. Must be positive."),
+                param("rate", .Number, "1/s", "Cleavage rate per bond. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("bonds", .Number, "mol/m^3", "Unbroken bonds."),
+                output("fragments", .Number, "mol/m^3", "All chains including monomers."),
+                output("degree", .Number, "", "Final number-average length."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_chain_scission(a) },
+        },
     ]
 }
 
@@ -3574,5 +3593,19 @@ priv fn run_living_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("remaining", result.remaining),
         ("degree", result.degree),
         ("dispersity", result.dispersity),
+    ])
+}
+
+priv fn run_chain_scission(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.chain_scission(
+        a.number("initial")?,
+        a.number("degree")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("bonds", result.bonds),
+        ("fragments", result.fragments),
+        ("degree", result.degree),
     ])
 }

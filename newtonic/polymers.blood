@@ -69,3 +69,38 @@ pub fn living_growth(monomer: f64, chains: f64, propagation: f64, time: f64) -> 
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Random backbone scission.
+@derive(Copy)
+pub struct ChainScissionResult {
+    /// Unbroken bonds. (mol/m^3)
+    pub bonds: f64
+    /// All chains including monomers. (mol/m^3)
+    pub fragments: f64
+    /// Final number-average length. (dimensionless)
+    pub degree: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Follow surviving bonds and fragment counts in linear chains whose bonds break independently.
+/// Inputs in order are initial (mol/m^3), degree (dimensionless), rate (1/s), time (s).
+pub fn chain_scission(initial: f64, degree: f64, rate: f64, time: f64) -> ChainScissionResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("degree", degree)?
+    newtonic.require_positive("rate", rate)?
+    newtonic.require_nonnegative("time", time)?
+    if degree < 1.0 { fail newtonic.Error.invalid("degree", "must be at least one") }
+    let state: Vec<f64> = [initial * (degree - 1.0), initial]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -rate * y[0]
+        d[1] = rate * y[0]
+    }?
+    ChainScissionResult {
+        bonds: newtonic.finite_result("bonds", state[0])?,
+        fragments: newtonic.finite_result("fragments", state[1])?,
+        degree: newtonic.finite_result("degree", 1.0 + state[0] / state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
