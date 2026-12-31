@@ -38,3 +38,28 @@ pub fn react(mut concentration: Vec<f64>, reactions: [Reaction], time: f64, opti
     }
     newtonic.ode.radau5(mut concentration, 0.0, time, options) { _, c, dc => change(reactions, c, mut dc) }?
 }
+
+/// Peak time of a reaction intermediate.
+@derive(Copy)
+pub struct IntermediatePeakResult {
+    /// Time of maximum B. (s)
+    pub time: f64
+    /// Maximum B. (mol/m^3)
+    pub concentration: f64
+}
+
+/// Find the maximum B concentration in consecutive first-order reactions A to B to C.
+/// Inputs in order are initial (mol/m^3), first (1/s), second (1/s).
+pub fn intermediate_peak(initial: f64, first: f64, second: f64) -> IntermediatePeakResult fails { newtonic.Error } {
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_positive("first", first)?
+    newtonic.require_positive("second", second)?
+    let low = std.f64.min(first, second)
+    let high = std.f64.max(first, second)
+    let delta = high - low
+    let peak = if delta == 0.0 { 1.0 / low } else if delta < low { std.f64.log1p(delta / low) / delta } else { (std.f64.ln(high) - std.f64.ln(low)) / delta }
+    IntermediatePeakResult {
+        time: newtonic.finite_result("time", peak)?,
+        concentration: newtonic.finite_result("concentration", initial * std.f64.exp(-low * peak) * (first / high))?,
+    }
+}

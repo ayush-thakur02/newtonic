@@ -2129,6 +2129,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"incident":1.0,"substrate":4.0,"wavelength":8e-07}"#,
             run: { a => try run_quarter_wave(a) },
         },
+        Tool {
+            name: "intermediate_peak",
+            doc: "Find the maximum B concentration in consecutive first-order reactions A to B to C.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial A. Must be positive."),
+                param("first", .Number, "1/s", "First rate. Must be positive."),
+                param("second", .Number, "1/s", "Second rate. Must be positive."),
+            ],
+            outputs: [
+                output("time", .Number, "s", "Time of maximum B."),
+                output("concentration", .Number, "mol/m^3", "Maximum B."),
+            ],
+            example: r#"{"initial":1.0,"first":1.0,"second":2.0}"#,
+            run: { a => try run_intermediate_peak(a) },
+        },
     ]
 }
 
@@ -3828,5 +3843,17 @@ priv fn run_quarter_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("index", result.index),
         ("thickness", result.thickness),
         ("reflectance", result.reflectance),
+    ])
+}
+
+priv fn run_intermediate_peak(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.kinetics.intermediate_peak(
+        a.number("initial")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("time", result.time),
+        ("concentration", result.concentration),
     ])
 }

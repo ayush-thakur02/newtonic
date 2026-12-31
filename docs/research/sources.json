@@ -1960,5 +1960,22 @@
       "doi": "10.1103/physrevb.45.3784",
       "url": "https://doi.org/10.1103/physrevb.45.3784"
     }
+  },
+  "intermediate_peak": {
+    "role": "related study",
+    "paper": {
+      "title": "Optimal policies for first-order consecutive reversible reactions",
+      "authors": [
+        "R.S.H. Mah",
+        "R. Aris"
+      ],
+      "year": 1964,
+      "journal": "Chemical Engineering Science",
+      "volume": "19",
+      "issue": "8",
+      "page": "541-553",
+      "doi": "10.1016/0009-2509(64)85046-6",
+      "url": "https://doi.org/10.1016/0009-2509(64)85046-6"
+    }
   }
 }

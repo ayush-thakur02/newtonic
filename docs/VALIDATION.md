@@ -158,6 +158,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `contact.normal_impact` | momentum and relative rebound speed | 1e-7 or exact |
 | `thermo.blackbody_peak` | Wien displacement and integrated flux at 1000 K | 1e-7 or exact |
 | `optics.quarter_wave` | destructive interference at the design wavelength | 1e-7 or exact |
+| `kinetics.intermediate_peak` | the difference of two exponentials | 1e-7 or exact |
 
 ## Adaptive simulations
 
