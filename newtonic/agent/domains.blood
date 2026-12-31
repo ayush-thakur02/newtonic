@@ -1,0 +1,202 @@
+/// Additional simulation domains, in catalog order.
+namespace newtonic.agent
+
+priv fn append_domains(mut all: Vec<Tool>) {
+    all.push(Tool {
+        name: "lorenz_convection",
+        doc: "Follow the three-mode Lorenz convection truncation. The states describe circulation, horizontal temperature contrast and vertical temperature distortion. Time is scaled by thermal diffusion. This low-order system cannot forecast weather.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("sigma", .Number, "", "Sigma. Must be positive."),
+            param("rho", .Number, "", "Rho. Must be positive."),
+            param("beta", .Number, "", "Beta. Must be positive."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":1.0,"y":1.0,"z":1.0,"sigma":10.0,"rho":28.0,"beta":2.6666666666666665,"time":0.5}"#,
+        run: { a => try run_lorenz_convection(a) },
+    })
+    all.push(Tool {
+        name: "rossler_flow",
+        doc: "Advance the Rössler spiral flow in dimensionless time. The linear rotation couples to a nonlinear third coordinate through z(x − c). Long trajectories depend sensitively on initial conditions.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("a", .Number, "", "A."),
+            param("b", .Number, "", "B."),
+            param("c", .Number, "", "C."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":1.0,"y":1.0,"z":1.0,"a":0.2,"b":0.2,"c":5.7,"time":2.0}"#,
+        run: { a => try run_rossler_flow(a) },
+    })
+    all.push(Tool {
+        name: "chua_scroll",
+        doc: "Simulate a Chua circuit with a symmetric piecewise-linear resistor. Two capacitor voltages and an inductor current are normalized. The inner and outer conductance slopes change at x = ±1. The inductor is ideal.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("z", .Number, "", "Initial z."),
+            param("alpha", .Number, "", "Alpha. Must be positive."),
+            param("beta", .Number, "", "Beta. Must be positive."),
+            param("inner", .Number, "", "Inner slope."),
+            param("outer", .Number, "", "Outer slope."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("z", .Number, "", "Final z."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"x":0.1,"y":0.0,"z":0.0,"alpha":15.6,"beta":28.0,"inner":-1.143,"outer":-0.714,"time":2.0}"#,
+        run: { a => try run_chua_scroll(a) },
+    })
+    all.push(Tool {
+        name: "phase_locking",
+        doc: "Evolve a pair of mutually coupled Sakaguchi–Kuramoto rotators. Coupling is per neighbour, without self-interaction. Phases are unwrapped. Coherence is the magnitude of the mean of the two unit phasors.",
+        params: [
+            param("first", .Number, "rad", "First initial phase."),
+            param("second", .Number, "rad", "Second initial phase."),
+            param("omega_a", .Number, "rad/s", "First natural frequency."),
+            param("omega_b", .Number, "rad/s", "Second natural frequency."),
+            param("coupling", .Number, "1/s", "Coupling."),
+            param("lag", .Number, "rad", "Phase lag."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("first", .Number, "rad", "Final first."),
+            output("second", .Number, "rad", "Final second."),
+            output("coherence", .Number, "", "Magnitude of the mean phasor."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"first":0.0,"second":1.0,"omega_a":1.0,"omega_b":1.2,"coupling":2.0,"lag":0.1,"time":3.0}"#,
+        run: { a => try run_phase_locking(a) },
+    })
+    all.push(Tool {
+        name: "toda_pair",
+        doc: "Evolve two equal unit masses coupled by one Toda bond. Free ends and dimensionless displacements give a bond potential exp(−r) + r − 1 for extension r. Equal and opposite forces conserve momentum.",
+        params: [
+            param("left", .Number, "", "Initial left displacement."),
+            param("right", .Number, "", "Initial right displacement."),
+            param("speed_a", .Number, "", "First initial velocity."),
+            param("speed_b", .Number, "", "Second initial velocity."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("left", .Number, "", "Final left."),
+            output("right", .Number, "", "Final right."),
+            output("speed_a", .Number, "", "Final speed a."),
+            output("speed_b", .Number, "", "Final speed b."),
+            output("energy", .Number, "", "Final energy."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"left":0.0,"right":0.5,"speed_a":0.0,"speed_b":0.0,"time":1.0}"#,
+        run: { a => try run_toda_pair(a) },
+    })
+}
+
+priv fn run_lorenz_convection(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.lorenz_convection(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("sigma")?,
+        a.number("rho")?,
+        a.number("beta")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_rossler_flow(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.rossler_flow(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("a")?,
+        a.number("b")?,
+        a.number("c")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_chua_scroll(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.chua_scroll(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("z")?,
+        a.number("alpha")?,
+        a.number("beta")?,
+        a.number("inner")?,
+        a.number("outer")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_phase_locking(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.phase_locking(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("omega_a")?,
+        a.number("omega_b")?,
+        a.number("coupling")?,
+        a.number("lag")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("coherence", result.coherence),
+    ])
+}
+
+priv fn run_toda_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.toda_pair(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("speed_a")?,
+        a.number("speed_b")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("left", result.left),
+        ("right", result.right),
+        ("speed_a", result.speed_a),
+        ("speed_b", result.speed_b),
+        ("energy", result.energy),
+    ])
+}

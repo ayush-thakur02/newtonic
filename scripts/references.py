@@ -9,6 +9,7 @@ docs = root / "docs/research"
 sources = json.loads((docs / "sources.json").read_text())
 registry = (root / "newtonic/agent/tools.blood").read_text()
 registry += (root / "newtonic/agent/analysis/registry.blood").read_text()
+registry += (root / "newtonic/agent/domains.blood").read_text()
 names = re.findall(r'Tool \{\s+name: "(\w+)"', registry)
 if set(names) != set(sources) or len(names) != len(sources):
     raise SystemExit(f"Registry mismatch: {set(names) ^ set(sources)}")
@@ -56,7 +57,8 @@ for name, entry in sorted(sources.items()):
         if not model.get("authors") or model["url"] != "https://doi.org/" + model["doi"]:
             raise ValueError(name)
         secondary = f'{entry["model_role"]} · [{model["title"].replace("|", "&#124;")}, {model["year"]}](<{model["url"]}>)'
-    md += f'| `{name}` | {entry["role"]} | {text}. [DOI {p["doi"]}](<{p["url"]}>) | {secondary} |\n'
+    url = p["url"].replace("<", "%3C").replace(">", "%3E")
+    md += f'| `{name}` | {entry["role"]} | {text}. [DOI {p["doi"]}](<{url}>) | {secondary} |\n'
     raw = json.dumps(p, ensure_ascii=False, separators=(",", ":"))
     if '"#' in raw:
         raise ValueError(name)

@@ -2294,6 +2294,89 @@
       "url": "https://doi.org/10.1021/ja01237a052"
     }
   },
+  "lorenz_convection": {
+    "role": "model",
+    "paper": {
+      "title": "Deterministic Nonperiodic Flow",
+      "authors": [
+        "Edward N. Lorenz"
+      ],
+      "year": 1963,
+      "journal": "Journal of the Atmospheric Sciences",
+      "volume": "20",
+      "issue": "2",
+      "page": "130-141",
+      "doi": "10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2",
+      "url": "https://doi.org/10.1175/1520-0469(1963)020<0130:dnf>2.0.co;2"
+    }
+  },
+  "rossler_flow": {
+    "role": "model",
+    "paper": {
+      "title": "An equation for continuous chaos",
+      "authors": [
+        "O.E. Rössler"
+      ],
+      "year": 1976,
+      "journal": "Physics Letters A",
+      "volume": "57",
+      "issue": "5",
+      "page": "397-398",
+      "doi": "10.1016/0375-9601(76)90101-8",
+      "url": "https://doi.org/10.1016/0375-9601(76)90101-8"
+    }
+  },
+  "chua_scroll": {
+    "role": "model",
+    "paper": {
+      "title": "The double scroll family",
+      "authors": [
+        "L. Chua",
+        "M. Komuro",
+        "T. Matsumoto"
+      ],
+      "year": 1986,
+      "journal": "IEEE Transactions on Circuits and Systems",
+      "volume": "33",
+      "issue": "11",
+      "page": "1072-1118",
+      "doi": "10.1109/tcs.1986.1085869",
+      "url": "https://doi.org/10.1109/tcs.1986.1085869"
+    }
+  },
+  "phase_locking": {
+    "role": "model",
+    "paper": {
+      "title": "A Soluble Active Rotator Model Showing Phase Transitions via Mutual Entrainment",
+      "authors": [
+        "Hidetsugu Sakaguchi",
+        "Yoshiki Kuramoto"
+      ],
+      "year": 1986,
+      "journal": "Progress of Theoretical Physics",
+      "volume": "76",
+      "issue": "3",
+      "page": "576-581",
+      "doi": "10.1143/ptp.76.576",
+      "url": "https://doi.org/10.1143/ptp.76.576"
+    }
+  },
+  "toda_pair": {
+    "role": "model",
+    "paper": {
+      "title": "Vibration of a Chain with Nonlinear Interaction",
+      "authors": [
+        "Morikazu Toda"
+      ],
+      "year": 1967,
+      "journal": "Journal of the Physical Society of Japan",
+      "volume": "22",
+      "issue": "2",
+      "page": "431-436",
+      "doi": "10.1143/jpsj.22.431",
+      "url": "https://doi.org/10.1143/jpsj.22.431"
+    }
+  },
   "ringdown_sensitivity": {
     "role": "method",
     "paper": {

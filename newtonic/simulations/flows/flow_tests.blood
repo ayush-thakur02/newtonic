@@ -1,0 +1,25 @@
+namespace newtonic.domains
+
+test "convection equilibria and the decoupled Rossler rotation" {
+    let p = lorenz_convection(2.0, 2.0, 2.0, 10.0, 3.0, 2.0, 1.0)?
+    assert p.x == 2.0 && p.y == 2.0 && p.z == 2.0
+    let q = rossler_flow(1.0, 0.0, 0.0, 0.0, 0.0, 5.7, std.f64.PI / 2.0)?
+    assert q.x.abs() < 1e-9
+    assert (q.y - 1.0).abs() < 1e-9
+    assert q.z == 0.0
+}
+
+test "Chua odd symmetry survives crossing the resistor breakpoint" {
+    let a = chua_scroll(0.9, 1.0, 0.0, 10.0, 14.0, -1.1, -0.7, 0.1)?
+    let b = chua_scroll(-0.9, -1.0, 0.0, 10.0, 14.0, -1.1, -0.7, 0.1)?
+    assert a.x > 1.0
+    assert (a.x + b.x).abs() + (a.y + b.y).abs() + (a.z + b.z).abs() < 1e-11
+}
+
+test "identical locked rotators share a phase and Toda momentum and energy are conserved" {
+    let p = phase_locking(0.0, 0.0, 2.0, 2.0, 1.0, 0.0, 1.5)?
+    assert (p.first - 3.0).abs() < 1e-12 && p.coherence == 1.0
+    let pair = toda_pair(0.0, 0.5, 0.1, 0.2, 4.0)?
+    assert (pair.speed_a + pair.speed_b - 0.3).abs() < 1e-11
+    assert (pair.energy - (std.f64.expm1(-0.5) + 0.525)).abs() < 1e-9
+}

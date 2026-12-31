@@ -1,0 +1,44 @@
+/// Nonlinear electronics.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.chua_scroll]].
+@derive(Copy)
+pub struct ChuaScrollResult {
+    /// Final x. (dimensionless)
+    pub x: f64
+    /// Final y. (dimensionless)
+    pub y: f64
+    /// Final z. (dimensionless)
+    pub z: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Simulate a Chua circuit with a symmetric piecewise-linear resistor.
+/// Two capacitor voltages and an inductor current are normalized. The inner and outer conductance slopes change at x = ±1. The inductor is ideal.
+/// Inputs in order are x (dimensionless), y (dimensionless), z (dimensionless), alpha (dimensionless), beta (dimensionless), inner (dimensionless), outer (dimensionless), time (dimensionless).
+pub fn chua_scroll(x: f64, y: f64, z: f64, alpha: f64, beta: f64, inner: f64, outer: f64, time: f64) -> ChuaScrollResult fails { newtonic.Error } {
+    newtonic.require_finite("x", x)?
+    newtonic.require_finite("y", y)?
+    newtonic.require_finite("z", z)?
+    newtonic.require_positive("alpha", alpha)?
+    newtonic.require_positive("beta", beta)?
+    newtonic.require_finite("inner", inner)?
+    newtonic.require_finite("outer", outer)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [x, y, z]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        let clipped = std.f64.min(1.0, std.f64.max(-1.0, y[0]))
+        let current = outer * y[0] + (inner - outer) * clipped
+        d[0] = alpha * (y[1] - y[0] - current)
+        d[1] = y[0] - y[1] + y[2]
+        d[2] = -beta * y[1]
+    }?
+    ChuaScrollResult {
+        x: newtonic.finite_result("x", state[0])?,
+        y: newtonic.finite_result("y", state[1])?,
+        z: newtonic.finite_result("z", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}
