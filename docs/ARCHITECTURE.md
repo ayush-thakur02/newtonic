@@ -36,6 +36,7 @@ math (Blood)           f64 vectors, matrices, quaternions
 | `newtonic/reaction_dynamics.blood` | Reaction dynamics |
 | `newtonic/interfaces.blood` | Surface and electrochemical dynamics |
 | `newtonic/spectroscopy.blood` | Molecular spectroscopy |
+| `newtonic/ensembles.blood` | Statistical thermodynamics |
 | `newtonic/fluids.blood` | Gas dynamics and pipe flow |
 | `newtonic/agent/` | `spec` (schemas), `args` (checking), `tools` (registry), `call` (calls and plans) |
 

@@ -261,3 +261,9 @@ limits and shorten the time interval before retrying.
 | `morse_line` | `{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}` | Single Morse coordinate below dissociation |
 | `raman_pair` | `{"laser":5e-07,"frequency":10000000000000.0,"temperature":300.0}` | Nonresonant scattering, equal collection efficiencies |
 | `doppler_profile` | `{"center":500000000000000.0,"offset":100000000.0,"particle":5e-26,"temperature":300.0}` | Nonrelativistic thermal motion without collisional broadening |
+
+## Statistical thermodynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `vibrational_ensemble` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic mode |

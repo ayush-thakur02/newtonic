@@ -1771,6 +1771,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"center":500000000000000.0,"offset":100000000.0,"particle":5e-26,"temperature":300.0}"#,
             run: { a => try run_doppler_profile(a) },
         },
+        Tool {
+            name: "vibrational_ensemble",
+            doc: "Evaluate a quantum harmonic mode in thermal equilibrium excluding the constant zero-point energy.",
+            params: [
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("occupation", .Number, "", "Mean excitation number."),
+                output("energy", .Number, "J/mol", "Thermal energy above the ground state."),
+                output("capacity", .Number, "J/(mol K)", "Molar heat capacity."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_vibrational_ensemble(a) },
+        },
     ]
 }
 
@@ -3192,5 +3207,17 @@ priv fn run_doppler_profile(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("width", result.width),
         ("density", result.density),
         ("relative", result.relative),
+    ])
+}
+
+priv fn run_vibrational_ensemble(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.vibrational_ensemble(
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("occupation", result.occupation),
+        ("energy", result.energy),
+        ("capacity", result.capacity),
     ])
 }

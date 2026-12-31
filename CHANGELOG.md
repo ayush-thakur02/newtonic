@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.ensembles` adds Blood functions and agent tools for statistical thermodynamics.
+
 - `newtonic.spectroscopy` adds Blood functions and agent tools for molecular spectroscopy.
 
 - `newtonic.interfaces` adds Blood functions and agent tools for surface and electrochemical dynamics.

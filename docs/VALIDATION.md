@@ -127,6 +127,7 @@ for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
 | `spectroscopy.morse_line` | a well ten harmonic quanta deep | 1e-7 or exact |
 | `spectroscopy.raman_pair` | symmetric frequency shifts and a Boltzmann factor of one half | 1e-7 or exact |
 | `spectroscopy.doppler_profile` | half height at one half-width for unit frequency variance | 1e-7 or exact |
+| `ensembles.vibrational_ensemble` | the geometric distribution with adjacent weight ratio one half | 1e-7 or exact |
 
 ## Adaptive simulations
 

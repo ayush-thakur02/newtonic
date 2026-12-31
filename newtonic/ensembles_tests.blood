@@ -1,0 +1,11 @@
+namespace newtonic.ensembles
+
+test "vibrational_ensemble agrees with the geometric distribution with adjacent weight ratio one half" {
+    let r = vibrational_ensemble(1e13, newtonic.constants.H * 1e13 / newtonic.constants.K_B / std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.occupation, 1.0, 1e-7)
+    assert newtonic.testing.close(r.capacity, 2.0 * newtonic.constants.R * std.f64.ln(2.0) * std.f64.ln(2.0), 1e-7)
+}
+
+test "vibrational_ensemble rejects invalid inputs" {
+    assert (try vibrational_ensemble(-1.0, 300.0)).is_err()
+}

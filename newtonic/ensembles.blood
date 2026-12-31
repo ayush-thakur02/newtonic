@@ -1,0 +1,29 @@
+/// Statistical thermodynamics in SI units.
+namespace newtonic.ensembles
+
+/// Vibrational occupation and heat capacity.
+@derive(Copy)
+pub struct VibrationalEnsembleResult {
+    /// Mean excitation number. (dimensionless)
+    pub occupation: f64
+    /// Thermal energy above the ground state. (J/mol)
+    pub energy: f64
+    /// Molar heat capacity. (J/(mol K))
+    pub capacity: f64
+}
+
+/// Evaluate a quantum harmonic mode in thermal equilibrium excluding the constant zero-point energy.
+/// Inputs in order are frequency (Hz), temperature (K).
+pub fn vibrational_ensemble(frequency: f64, temperature: f64) -> VibrationalEnsembleResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("temperature", temperature)?
+    let x = newtonic.constants.H / newtonic.constants.K_B * (frequency / temperature)
+    let q = std.f64.exp(-x)
+    let gap = -std.f64.expm1(-x)
+    let factor = x * std.f64.exp(-0.5 * x) / gap
+    VibrationalEnsembleResult {
+        occupation: newtonic.finite_result("occupation", q / gap)?,
+        energy: newtonic.finite_result("energy", newtonic.constants.R * temperature * (x * q / gap))?,
+        capacity: newtonic.finite_result("capacity", newtonic.constants.R * factor * factor)?,
+    }
+}
