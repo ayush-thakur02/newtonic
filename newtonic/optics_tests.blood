@@ -145,3 +145,11 @@ test "an object at the focus has no image, and slits may not overlap" {
     assert (try grating_intensity(3, 2e-6, 1e-6, 5e-7, 0.1)).is_err()
     assert grating_intensity(1, 2e-6, 1e-6, 5e-7, 0.0)? == 1.0
 }
+
+test "Snell's law depends on index ratios even outside the range of squared indices" {
+    for scale in [1e-200f64, 1e200] {
+        let theta = refraction_angle(scale, 2.0 * scale, PI / 6.0)? ?? -1.0
+        assert newtonic.testing.close(std.f64.sin(theta), 0.25, 1e-14)
+        assert refraction_angle(2.0 * scale, scale, PI / 3.0)?.is_none()
+    }
+}

@@ -28,8 +28,13 @@ priv fn along_normal_sq(n1: f64, n: f64, angle: f64) -> f64 {
 /// the light is reflected.
 pub fn refraction_angle(n1: f64, n2: f64, angle: f64) -> Option<f64> fails { newtonic.Error } {
     check_side(n1, n2, angle)?
-    let q = along_normal_sq(n1, n2, angle)
-    if q < 0.0 { .None } else { .Some(std.f64.atan2(n1 * std.f64.sin(angle), std.f64.sqrt(q))) }
+    if angle == 0.0 { return .Some(0.0) }
+    if n1 == n2 { return .Some(angle) }
+    let scale = std.f64.max(n1, n2)
+    let a = n1 / scale
+    let b = n2 / scale
+    let q = along_normal_sq(a, b, angle)
+    if q < 0.0 { .None } else { .Some(std.f64.atan2(a * std.f64.sin(angle), std.f64.sqrt(q))) }
 }
 
 /// The angle beyond which light in `n1` cannot leave into `n2`. Fails unless `n1` is the larger.
