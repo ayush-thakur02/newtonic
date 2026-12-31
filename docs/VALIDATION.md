@@ -51,6 +51,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `fluids.Tube` | The exact shock tube; a standing sound wave; mass and energy between closed ends | mean 2e-3 at 400 cells; order above 1.8; 1e-12 |
 | `fluids` shocks and pipes | NACA Report 1135 at Mach 2; Poiseuille's law; Colebrook's equation put back | 2e-4; 1e-12; 1e-12 |
 | `circuits.rc_step` | the half-charge time and the initial slope | 1e-12 relative or exact |
+| `circuits.rl_step` | Kirchhoff voltage balance and quarter energy at half current | 1e-12 relative or exact |
 
 ## Known limits
 

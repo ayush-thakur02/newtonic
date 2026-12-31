@@ -11,3 +11,14 @@ test "rc_step agrees with the half-charge time and the initial slope" {
 test "rc_step rejects invalid inputs" {
     assert (try rc_step(0.0, 1.0, 1.0, 0.0, 0.0)).is_err()
 }
+
+test "rl_step agrees with Kirchhoff voltage balance and quarter energy at half current" {
+    let r = rl_step(2.0, 2.0, 0.0, 4.0, std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.energy, 4.0, 1e-12)
+    assert (r.inductor_voltage + 2.0 * r.current).abs() < 1e-12
+    assert rl_step(1.0, 1.0, 5.0, 2.0, 0.0)?.current == 2.0
+}
+
+test "rl_step rejects invalid inputs" {
+    assert (try rl_step(1.0, 0.0, 2.0, 1.0, 0.0)).is_err()
+}

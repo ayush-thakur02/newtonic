@@ -33,3 +33,36 @@ pub fn rc_step(resistance: f64, capacitance: f64, voltage: f64, initial: f64, ti
         energy: newtonic.finite_result("energy", 0.5 * capacitance * v * v)?,
     }
 }
+
+/// inductor switching transients.
+@derive(Copy)
+pub struct RlStepResult {
+    /// Current decay time. (s)
+    pub time_constant: f64
+    /// Inductor current. (A)
+    pub current: f64
+    /// Voltage drop across the inductor. (V)
+    pub inductor_voltage: f64
+    /// Stored magnetic energy. (J)
+    pub energy: f64
+}
+
+/// Track current and magnetic energy after switching a series resistor and inductor to a fixed voltage.
+/// Inputs in order are resistance (ohm), inductance (H), voltage (V), initial (A), time (s).
+pub fn rl_step(resistance: f64, inductance: f64, voltage: f64, initial: f64, time: f64) -> RlStepResult fails { newtonic.Error } {
+    newtonic.require_positive("resistance", resistance)?
+    newtonic.require_positive("inductance", inductance)?
+    newtonic.require_finite("voltage", voltage)?
+    newtonic.require_finite("initial", initial)?
+    newtonic.require_nonnegative("time", time)?
+    let tau = inductance / resistance
+    let x = time / tau
+    let target = voltage / resistance
+    let i = if x < 0.5 { initial + (initial - target) * std.f64.expm1(-x) } else { target + (initial - target) * std.f64.exp(-x) }
+    RlStepResult {
+        time_constant: newtonic.finite_result("time_constant", tau)?,
+        current: newtonic.finite_result("current", i)?,
+        inductor_voltage: newtonic.finite_result("inductor_voltage", (voltage - initial * resistance) * std.f64.exp(-x))?,
+        energy: newtonic.finite_result("energy", 0.5 * inductance * i * i)?,
+    }
+}

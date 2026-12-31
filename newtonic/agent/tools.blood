@@ -605,6 +605,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}"#,
             run: { a => try run_rc_step(a) },
         },
+        Tool {
+            name: "rl_step",
+            doc: "Track current and magnetic energy after switching a series resistor and inductor to a fixed voltage.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("voltage", .Number, "V", "Applied voltage."),
+                param("initial", .Number, "A", "Initial current."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("time_constant", .Number, "s", "Current decay time."),
+                output("current", .Number, "A", "Inductor current."),
+                output("inductor_voltage", .Number, "V", "Voltage drop across the inductor."),
+                output("energy", .Number, "J", "Stored magnetic energy."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}"#,
+            run: { a => try run_rl_step(a) },
+        },
     ]
 }
 
@@ -1104,6 +1123,22 @@ priv fn run_rc_step(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("time_constant", result.time_constant),
         ("capacitor_voltage", result.capacitor_voltage),
         ("current", result.current),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_rl_step(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.rl_step(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("voltage")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    record([
+        ("time_constant", result.time_constant),
+        ("current", result.current),
+        ("inductor_voltage", result.inductor_voltage),
         ("energy", result.energy),
     ])
 }

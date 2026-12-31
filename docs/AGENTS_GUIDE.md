@@ -89,3 +89,4 @@ access without JSON, call the physics modules directly.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `rc_step` | `{"resistance":1000.0,"capacitance":1e-06,"voltage":5.0,"initial":0.0,"time":0.001}` | Ideal series resistor and capacitor, constant source |
+| `rl_step` | `{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}` | Linear inductor without saturation |
