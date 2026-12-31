@@ -106,3 +106,38 @@ pub fn intersystem_crossing(forward: f64, back: f64, singlet_loss: f64, triplet_
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Bimolecular exciton annihilation.
+@derive(Copy)
+pub struct ExcitonAnnihilationResult {
+    /// Exciton concentration. (mol/m^3)
+    pub remaining: f64
+    /// Integrated pair events. (mol/m^3)
+    pub events: f64
+    /// Integrated linear losses. (mol/m^3)
+    pub linear: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Integrate linear decay and pair annihilation after an excitation pulse, counting each event as removal of two excitations.
+/// Inputs in order are decay (1/s), pair (m^3/(mol s)), initial (mol/m^3), time (s).
+pub fn exciton_annihilation(decay: f64, pair: f64, initial: f64, time: f64) -> ExcitonAnnihilationResult fails { newtonic.Error } {
+    newtonic.require_positive("decay", decay)?
+    newtonic.require_positive("pair", pair)?
+    newtonic.require_positive("initial", initial)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [initial, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -decay * y[0] - 2.0 * pair * y[0] * y[0]
+        d[1] = pair * y[0] * y[0]
+        d[2] = decay * y[0]
+    }?
+    ExcitonAnnihilationResult {
+        remaining: newtonic.finite_result("remaining", state[0])?,
+        events: newtonic.finite_result("events", state[1])?,
+        linear: newtonic.finite_result("linear", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

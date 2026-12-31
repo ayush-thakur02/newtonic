@@ -1910,6 +1910,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}"#,
             run: { a => try run_intersystem_crossing(a) },
         },
+        Tool {
+            name: "exciton_annihilation",
+            doc: "Integrate linear decay and pair annihilation after an excitation pulse, counting each event as removal of two excitations.",
+            params: [
+                param("decay", .Number, "1/s", "Intrinsic decay rate. Must be positive."),
+                param("pair", .Number, "m^3/(mol s)", "Pair event coefficient. Must be positive."),
+                param("initial", .Number, "mol/m^3", "Initial exciton concentration. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Exciton concentration."),
+                output("events", .Number, "mol/m^3", "Integrated pair events."),
+                output("linear", .Number, "mol/m^3", "Integrated linear losses."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}"#,
+            run: { a => try run_exciton_annihilation(a) },
+        },
     ]
 }
 
@@ -3440,5 +3459,19 @@ priv fn run_intersystem_crossing(a: Args) -> std.json.Value fails { newtonic.Err
     simulation_record(result.steps, [
         ("singlet", result.singlet),
         ("triplet", result.triplet),
+    ])
+}
+
+priv fn run_exciton_annihilation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.exciton_annihilation(
+        a.number("decay")?,
+        a.number("pair")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("events", result.events),
+        ("linear", result.linear),
     ])
 }

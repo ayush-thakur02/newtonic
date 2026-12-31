@@ -30,3 +30,13 @@ test "intersystem_crossing agrees with the symmetric and antisymmetric populatio
 test "intersystem_crossing rejects invalid inputs" {
     assert (try intersystem_crossing(1.0, 1.0, 0.5, 0.5, -1.0)).is_err()
 }
+
+test "exciton_annihilation agrees with the Bernoulli equation solution and two-particle balance" {
+    let r = exciton_annihilation(1.0, 0.5, 1.0, 1.0)?
+    assert newtonic.testing.close(r.remaining, 1.0 / (2.0 * std.f64.exp(1.0) - 1.0), 1e-7)
+    assert newtonic.testing.close(r.remaining + 2.0 * r.events + r.linear, 1.0, 1e-7)
+}
+
+test "exciton_annihilation rejects invalid inputs" {
+    assert (try exciton_annihilation(1.0, 0.5, 1.0, -1.0)).is_err()
+}
