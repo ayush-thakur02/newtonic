@@ -1146,6 +1146,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}"#,
             run: { a => try run_tidal_libration(a) },
         },
+        Tool {
+            name: "orbital_drag",
+            doc: "Evolve planar polar motion with drag acceleration proportional to velocity, starting at zero radial speed.",
+            params: [
+                param("mu", .Number, "m^3/s^2", "Central gravitational parameter. Must be positive."),
+                param("radius", .Number, "m", "Initial distance from center. Must be positive."),
+                param("speed", .Number, "m/s", "Initial tangential velocity."),
+                param("drag", .Number, "1/s", "Linear drag rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("radius", .Number, "m", "Final distance."),
+                output("radial", .Number, "m/s", "Radial velocity."),
+                output("angle", .Number, "rad", "Accumulated azimuth."),
+                output("momentum", .Number, "m^2/s", "Specific angular momentum."),
+            ],
+            example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}"#,
+            run: { a => try run_orbital_drag(a) },
+        },
     ]
 }
 
@@ -2094,5 +2113,21 @@ priv fn run_tidal_libration(a: Args) -> std.json.Value fails { newtonic.Error } 
     record([
         ("angle", result.angle),
         ("spin", result.spin),
+    ])
+}
+
+priv fn run_orbital_drag(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.orbital_drag(
+        a.number("mu")?,
+        a.number("radius")?,
+        a.number("speed")?,
+        a.number("drag")?,
+        a.number("time")?,
+    )?
+    record([
+        ("radius", result.radius),
+        ("radial", result.radial),
+        ("angle", result.angle),
+        ("momentum", result.momentum),
     ])
 }

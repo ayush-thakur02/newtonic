@@ -68,3 +68,40 @@ pub fn tidal_libration(motion: f64, shape: f64, angle: f64, spin: f64, time: f64
         spin: newtonic.finite_result("spin", state[1])?,
     }
 }
+
+/// Orbital decay in a stationary medium.
+@derive(Copy)
+pub struct OrbitalDragResult {
+    /// Final distance. (m)
+    pub radius: f64
+    /// Radial velocity. (m/s)
+    pub radial: f64
+    /// Accumulated azimuth. (rad)
+    pub angle: f64
+    /// Specific angular momentum. (m^2/s)
+    pub momentum: f64
+}
+
+/// Evolve planar polar motion with drag acceleration proportional to velocity, starting at zero radial speed.
+/// Inputs in order are mu (m^3/s^2), radius (m), speed (m/s), drag (1/s), time (s).
+pub fn orbital_drag(mu: f64, radius: f64, speed: f64, drag: f64, time: f64) -> OrbitalDragResult fails { newtonic.Error } {
+    newtonic.require_positive("mu", mu)?
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_finite("speed", speed)?
+    newtonic.require_nonnegative("drag", drag)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [radius, 0.0, 0.0, radius * speed]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = (y[3] * y[3] / y[0] - mu) / (y[0] * y[0]) - drag * y[1]
+        d[2] = y[3] / (y[0] * y[0])
+        d[3] = -drag * y[3]
+    }?
+    OrbitalDragResult {
+        radius: newtonic.finite_result("radius", state[0])?,
+        radial: newtonic.finite_result("radial", state[1])?,
+        angle: newtonic.finite_result("angle", state[2])?,
+        momentum: newtonic.finite_result("momentum", state[3])?,
+    }
+}

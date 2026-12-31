@@ -164,3 +164,4 @@ access without JSON, call the physics modules directly.
 | --- | --- | --- |
 | `hill_motion` | `{"motion":1.0,"radial":1.0,"along":0.0,"vx":0.0,"vy":-2.0,"time":1.0}` | Small separation relative to circular orbital radius |
 | `tidal_libration` | `{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}` | Planar principal-axis rotation, prescribed circular orbit |
+| `orbital_drag` | `{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}` | Point mass, constant linear drag, no surface detection |

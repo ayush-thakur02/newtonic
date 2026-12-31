@@ -18,3 +18,12 @@ test "tidal_libration agrees with conserved rotational and tidal energy" {
 test "tidal_libration rejects invalid inputs" {
     assert (try tidal_libration(1.0, 1.1, 0.5, 0.0, 1.0)).is_err()
 }
+
+test "orbital_drag agrees with exponential loss of specific angular momentum" {
+    let r = orbital_drag(1.0, 2.0, 0.6, 0.1, 1.0)?
+    assert newtonic.testing.close(r.momentum, 1.2 * std.f64.exp(-0.1), 1e-7)
+}
+
+test "orbital_drag rejects invalid inputs" {
+    assert (try orbital_drag(1.0, 2.0, 0.6, 0.1, -1.0)).is_err()
+}
