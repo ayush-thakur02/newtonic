@@ -661,6 +661,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}"#,
             run: { a => try run_series_impedance(a) },
         },
+        Tool {
+            name: "loaded_divider",
+            doc: "Resolve a resistive divider with a finite load across its lower leg.",
+            params: [
+                param("voltage", .Number, "V", "Supply voltage."),
+                param("upper", .Number, "ohm", "Upper resistor. Must be positive."),
+                param("lower", .Number, "ohm", "Lower resistor. Must be positive."),
+                param("load", .Number, "ohm", "Parallel load. Must be positive."),
+            ],
+            outputs: [
+                output("output_voltage", .Number, "V", "Voltage across load."),
+                output("supply_current", .Number, "A", "Source current."),
+                output("load_power", .Number, "W", "Power delivered to load."),
+                output("loss", .Number, "W", "Power dissipated in the divider."),
+            ],
+            example: r#"{"voltage":12.0,"upper":1000.0,"lower":1000.0,"load":1000.0}"#,
+            run: { a => try run_loaded_divider(a) },
+        },
     ]
 }
 
@@ -1208,5 +1226,20 @@ priv fn run_series_impedance(a: Args) -> std.json.Value fails { newtonic.Error }
         ("phase", result.phase),
         ("current", result.current),
         ("power", result.power),
+    ])
+}
+
+priv fn run_loaded_divider(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.loaded_divider(
+        a.number("voltage")?,
+        a.number("upper")?,
+        a.number("lower")?,
+        a.number("load")?,
+    )?
+    record([
+        ("output_voltage", result.output_voltage),
+        ("supply_current", result.supply_current),
+        ("load_power", result.load_power),
+        ("loss", result.loss),
     ])
 }

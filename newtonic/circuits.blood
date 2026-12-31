@@ -133,3 +133,36 @@ pub fn series_impedance(resistance: f64, inductance: f64, capacitance: f64, freq
         power: newtonic.finite_result("power", i * resistance * i)?,
     }
 }
+
+/// voltage divider loading and power loss.
+@derive(Copy)
+pub struct LoadedDividerResult {
+    /// Voltage across load. (V)
+    pub output_voltage: f64
+    /// Source current. (A)
+    pub supply_current: f64
+    /// Power delivered to load. (W)
+    pub load_power: f64
+    /// Power dissipated in the divider. (W)
+    pub loss: f64
+}
+
+/// Resolve a resistive divider with a finite load across its lower leg.
+/// Inputs in order are voltage (V), upper (ohm), lower (ohm), load (ohm).
+pub fn loaded_divider(voltage: f64, upper: f64, lower: f64, load: f64) -> LoadedDividerResult fails { newtonic.Error } {
+    newtonic.require_finite("voltage", voltage)?
+    newtonic.require_positive("upper", upper)?
+    newtonic.require_positive("lower", lower)?
+    newtonic.require_positive("load", load)?
+    let small = std.f64.min(lower, load)
+    let parallel = small / (1.0 + small / std.f64.max(lower, load))
+    let scale = std.f64.max(upper, parallel)
+    let i = (voltage / scale) / (upper / scale + parallel / scale)
+    let v = parallel * i
+    LoadedDividerResult {
+        output_voltage: newtonic.finite_result("output_voltage", v)?,
+        supply_current: newtonic.finite_result("supply_current", i)?,
+        load_power: newtonic.finite_result("load_power", v / load * v)?,
+        loss: newtonic.finite_result("loss", i * upper * i + v / lower * v)?,
+    }
+}

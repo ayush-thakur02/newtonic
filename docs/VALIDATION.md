@@ -54,6 +54,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `circuits.rl_step` | Kirchhoff voltage balance and quarter energy at half current | 1e-12 relative or exact |
 | `circuits.series_resonance` | the half-power reactance condition at both band edges | 1e-12 relative or exact |
 | `circuits.series_impedance` | a purely resistive load at resonance | 1e-12 relative or exact |
+| `circuits.loaded_divider` | power conservation for three equal resistors | 1e-12 relative or exact |
 
 ## Known limits
 
