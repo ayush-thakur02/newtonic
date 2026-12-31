@@ -251,3 +251,63 @@ limits and shorten the time interval before retrying.
 | `surface_turnover` | `{"uptake":1.0,"release":0.5,"reaction":0.5,"time":1.0}` | Constant feed, no product readsorption |
 | `film_transfer` | `{"bulk":2.0,"transfer":0.001,"thickness":0.001,"reaction":1.0,"time":1.0}` | Lumped film with uniform concentration |
 | `electrode_step` | `{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}` | Fixed activities, symmetric transfer, no diffusion limitation |
+
+## Molecular model conventions
+
+Use ordinary frequencies in Hz, vacuum wavelengths in metres and masses in kg per molecule.
+Divide wavenumbers in 1/m by 100 to obtain conventional inverse centimetres. The Morse depth
+is in joules per molecule. The harmonic zero-point energy is in joules per mole.
+
+- [Bond spectrum](../examples/plans/bond_spectrum.json) uses the same mode and temperature
+  for both results. Divide the anti-Stokes to Stokes intensity ratio by the fourth power
+  of the Stokes to anti-Stokes wavelength ratio. The result should equal n/(1+n), where n
+  is the mean vibrational occupation.
+- The rotor sum includes J = 0 through the supplied cutoff. Repeat with a larger cutoff
+  and compare the energy and partition sum. The last population alone does not bound the
+  omitted tail.
+- [Polymer aging](../examples/plans/polymer_aging.json) assumes one seed unit per chain.
+  The second stage stops growth and tracks only the polymer. Add unreacted monomer back
+  when comparing total repeat units before and after fragmentation.
+- Excited-state and polymer simulations report the state after the specified elapsed time
+  in seconds. Each uses at most 20,000 adaptive step attempts. Use these models for
+  non-stiff regimes and avoid interpreting small numerical residuals as measured populations.
+
+## Molecular spectroscopy
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `bond_vibration` | `{"mass":1e-26,"stiffness":400.0}` | Isolated harmonic bond with no mode mixing |
+| `rotor_line` | `{"mass":1e-26,"length":1e-10,"level":2.0}` | Rigid rotor, line positions only |
+| `morse_line` | `{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}` | Single Morse coordinate below dissociation |
+| `raman_pair` | `{"laser":5e-07,"frequency":10000000000000.0,"temperature":300.0}` | Nonresonant scattering, equal collection efficiencies |
+| `doppler_profile` | `{"center":500000000000000.0,"offset":100000000.0,"particle":5e-26,"temperature":300.0}` | Nonrelativistic thermal motion without collisional broadening |
+
+## Statistical thermodynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `vibrational_ensemble` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic mode |
+| `conformer_population` | `{"temperature":300.0,"energy":5000.0,"weight":3.0}` | Two families with temperature-independent energies and statistical weights |
+| `translation_entropy` | `{"temperature":300.0,"pressure":100000.0,"particle":6.6335209e-26}` | Classical dilute gas, excludes internal states |
+| `rotational_ensemble` | `{"temperature":300.0,"constant":50000000000.0,"cutoff":100.0}` | Finite sum, increase the cutoff to check convergence |
+| `isotope_exchange` | `{"temperature":300.0,"light_a":10000000000000.0,"heavy_a":8000000000000.0,"light_b":20000000000000.0,"heavy_b":16000000000000.0}` | One mode per environment, all other partition factors cancel |
+
+## Excited-state dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `fluorescence_quench` | `{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}` | Single excited state, fixed quencher reservoir |
+| `resonance_transfer` | `{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}` | One isolated pair with irreversible energy transfer |
+| `intersystem_crossing` | `{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}` | First-order rates and no repumping |
+| `exciton_annihilation` | `{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}` | Homogeneous exciton population, constant pair coefficient |
+| `optical_shelving` | `{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}` | Incoherent pump, no stimulated emission |
+
+## Polymer dynamics
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `step_growth` | `{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}` | Equal reactivity, no branching or ring closure |
+| `living_growth` | `{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}` | Instantaneous initiation, no termination, identical repeat masses |
+| `chain_scission` | `{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}` | No recombination or loss of fragments |
+| `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |
+| `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |

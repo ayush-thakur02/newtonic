@@ -122,6 +122,37 @@ The trace tests check 1e-20 mol/m³ free solute and a 1e-25 (mol/m³)² solubili
 to 1e-12 relative error. Direct subtraction from the original totals loses these residues.
 The kinetic tests include exactly solvable limits. These checks do not establish accuracy
 for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
+| `spectroscopy.bond_vibration` | a spring with angular frequency 2e14 radians per second | 1e-7 or exact |
+| `spectroscopy.rotor_line` | the J equals two angular momentum eigenvalue | 1e-7 or exact |
+| `spectroscopy.morse_line` | a well ten harmonic quanta deep | 1e-7 or exact |
+| `spectroscopy.raman_pair` | symmetric frequency shifts and a Boltzmann factor of one half | 1e-7 or exact |
+| `spectroscopy.doppler_profile` | half height at one half-width for unit frequency variance | 1e-7 or exact |
+| `ensembles.vibrational_ensemble` | the geometric distribution with adjacent weight ratio one half | 1e-7 or exact |
+| `ensembles.conformer_population` | degeneracy exactly compensating an energy gap | 1e-7 or exact |
+| `ensembles.translation_entropy` | a prescribed phase space density of one thousandth | 1e-7 or exact |
+| `ensembles.rotational_ensemble` | equal total weights for the first two rotational levels | 1e-7 or exact |
+| `ensembles.isotope_exchange` | unit equilibrium constant for equivalent environments | 1e-7 or exact |
+| `photophysics.fluorescence_quench` | first-order survival and radiative branching | 1e-7 or exact |
+| `photophysics.resonance_transfer` | half transfer efficiency at the Förster radius and matched lifetimes | 1e-7 or exact |
+| `photophysics.intersystem_crossing` | the symmetric and antisymmetric population modes | 1e-7 or exact |
+| `photophysics.exciton_annihilation` | the Bernoulli equation solution and two-particle balance | 1e-7 or exact |
+| `photophysics.optical_shelving` | the two-state saturation limit without shelving | 1e-7 or exact |
+| `polymers.step_growth` | the balanced Carothers growth law | 1e-7 or exact |
+| `polymers.living_growth` | the shifted Poisson variance and monomer balance | 1e-7 or exact |
+| `polymers.chain_scission` | one additional fragment per broken bond at the bond half-life | 1e-7 or exact |
+| `polymers.copolymer_drift` | the ideal random copolymer limit | 1e-7 or exact |
+| `polymers.polymer_relaxation` | the Prony series and recoverable energy | 1e-7 or exact |
+
+## Molecular model checks
+
+The bond spectrum test compares the frequency-corrected Raman ratio with the quantum
+oscillator population ratio to 1e-12 relative error. The polymer aging test checks both
+repeat-unit conservation and half the original bond count after one bond half-life.
+For copolymer reactivity ratios 2 and 0.5, the rate ratio reduces to 2A/B. Integrating
+gives constant A/B², tested alongside total monomer decay to 1e-8 relative error.
+
+These are checks of idealized equations. Experimental line intensities can also depend
+on the instrument response. The chain models omit spatial correlations.
 
 ## Adaptive simulations
 

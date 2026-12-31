@@ -1691,6 +1691,363 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":298.15,"voltage":0.05,"resistance":1.0,"capacitance":0.5,"exchange":0.01,"time":1.0}"#,
             run: { a => try run_electrode_step(a) },
         },
+        Tool {
+            name: "bond_vibration",
+            doc: "Convert bond stiffness and reduced mass to a vibrational frequency, spectroscopic wavenumber and zero-point energy.",
+            params: [
+                param("mass", .Number, "kg", "Reduced mass per molecule. Must be positive."),
+                param("stiffness", .Number, "N/m", "Harmonic force constant. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Fundamental frequency."),
+                output("wavenumber", .Number, "1/m", "Vacuum wavenumber."),
+                output("zero_point", .Number, "J/mol", "Molar ground energy."),
+            ],
+            example: r#"{"mass":1e-26,"stiffness":400.0}"#,
+            run: { a => try run_bond_vibration(a) },
+        },
+        Tool {
+            name: "rotor_line",
+            doc: "Compute the transition from angular momentum J to J plus one for a linear rigid molecule.",
+            params: [
+                param("mass", .Number, "kg", "Reduced mass per molecule. Must be positive."),
+                param("length", .Number, "m", "Internuclear separation. Must be positive."),
+                param("level", .Number, "", "Initial rotational quantum number. Must be nonnegative."),
+            ],
+            outputs: [
+                output("constant", .Number, "Hz", "Rotational constant."),
+                output("frequency", .Number, "Hz", "Transition frequency."),
+                output("energy", .Number, "J", "Initial rotational energy."),
+            ],
+            example: r#"{"mass":1e-26,"length":1e-10,"level":2.0}"#,
+            run: { a => try run_rotor_line(a) },
+        },
+        Tool {
+            name: "morse_line",
+            doc: "Resolve adjacent bound vibrational levels of a Morse oscillator from its harmonic frequency and well depth.",
+            params: [
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("depth", .Number, "J", "Dissociation energy from the potential minimum. Must be positive."),
+                param("level", .Number, "", "Lower vibrational quantum number. Must be nonnegative."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Absorption frequency."),
+                output("energy", .Number, "J", "Lower energy above the well minimum."),
+                output("anharmonicity", .Number, "", "Dimensionless Morse constant."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"depth":6.62607015e-20,"level":1.0}"#,
+            run: { a => try run_morse_line(a) },
+        },
+        Tool {
+            name: "raman_pair",
+            doc: "Predict Stokes and anti-Stokes wavelengths and the anti-Stokes to Stokes radiant intensity ratio.",
+            params: [
+                param("laser", .Number, "m", "Incident vacuum wavelength. Must be positive."),
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("stokes", .Number, "m", "Stokes wavelength."),
+                output("anti_stokes", .Number, "m", "Anti-Stokes wavelength."),
+                output("ratio", .Number, "", "Anti-Stokes intensity over Stokes intensity."),
+            ],
+            example: r#"{"laser":5e-07,"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_raman_pair(a) },
+        },
+        Tool {
+            name: "doppler_profile",
+            doc: "Evaluate a normalized Gaussian absorption line and its full width at half maximum.",
+            params: [
+                param("center", .Number, "Hz", "Rest frequency. Must be positive."),
+                param("offset", .Number, "Hz", "Signed frequency offset."),
+                param("particle", .Number, "kg", "Mass of one molecule. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("width", .Number, "Hz", "Full width at half maximum."),
+                output("density", .Number, "1/Hz", "Normalized spectral density."),
+                output("relative", .Number, "", "Height relative to line center."),
+            ],
+            example: r#"{"center":500000000000000.0,"offset":100000000.0,"particle":5e-26,"temperature":300.0}"#,
+            run: { a => try run_doppler_profile(a) },
+        },
+        Tool {
+            name: "vibrational_ensemble",
+            doc: "Evaluate a quantum harmonic mode in thermal equilibrium excluding the constant zero-point energy.",
+            params: [
+                param("frequency", .Number, "Hz", "Mode frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("occupation", .Number, "", "Mean excitation number."),
+                output("energy", .Number, "J/mol", "Thermal energy above the ground state."),
+                output("capacity", .Number, "J/(mol K)", "Molar heat capacity."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_vibrational_ensemble(a) },
+        },
+        Tool {
+            name: "conformer_population",
+            doc: "Resolve two conformer families with a signed molar energy gap and a statistical weight ratio.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("energy", .Number, "J/mol", "Second energy minus first."),
+                param("weight", .Number, "", "Second statistical weight divided by first. Must be positive."),
+            ],
+            outputs: [
+                output("first", .Number, "", "First family fraction."),
+                output("second", .Number, "", "Second family fraction."),
+                output("capacity", .Number, "J/(mol K)", "Population contribution to heat capacity."),
+            ],
+            example: r#"{"temperature":300.0,"energy":5000.0,"weight":3.0}"#,
+            run: { a => try run_conformer_population(a) },
+        },
+        Tool {
+            name: "translation_entropy",
+            doc: "Calculate the translational contribution to molar entropy and the phase space density of an ideal gas.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("pressure", .Number, "Pa", "Gas pressure. Must be positive."),
+                param("particle", .Number, "kg", "Mass of a single particle. Must be positive."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Thermal de Broglie wavelength."),
+                output("entropy", .Number, "J/(mol K)", "Molar translational entropy."),
+                output("degeneracy", .Number, "", "Number density times thermal wavelength cubed."),
+            ],
+            example: r#"{"temperature":300.0,"pressure":100000.0,"particle":6.6335209e-26}"#,
+            run: { a => try run_translation_entropy(a) },
+        },
+        Tool {
+            name: "rotational_ensemble",
+            doc: "Sum rotational states of a heteronuclear linear rotor through a specified angular momentum and return the cutoff population.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("constant", .Number, "Hz", "Rigid rotor rotational constant. Must be positive."),
+                param("cutoff", .Number, "", "Largest included J up to 4096. Must be nonnegative."),
+            ],
+            outputs: [
+                output("partition", .Number, "", "Rotational partition sum."),
+                output("energy", .Number, "J/mol", "Mean molar rotational energy."),
+                output("tail", .Number, "", "Population of the last included level."),
+            ],
+            example: r#"{"temperature":300.0,"constant":50000000000.0,"cutoff":100.0}"#,
+            run: { a => try run_rotational_ensemble(a) },
+        },
+        Tool {
+            name: "isotope_exchange",
+            doc: "Compute the equilibrium constant for exchanging light and heavy isotopes between two harmonic environments.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("light_a", .Number, "Hz", "Light mode at A. Must be positive."),
+                param("heavy_a", .Number, "Hz", "Heavy mode at A. Must be positive."),
+                param("light_b", .Number, "Hz", "Light mode at B. Must be positive."),
+                param("heavy_b", .Number, "Hz", "Heavy mode at B. Must be positive."),
+            ],
+            outputs: [
+                output("log_equilibrium", .Number, "", "Natural log K for moving heavy isotope from B to A."),
+                output("gibbs", .Number, "J/mol", "Exchange free energy."),
+            ],
+            example: r#"{"temperature":300.0,"light_a":10000000000000.0,"heavy_a":8000000000000.0,"light_b":20000000000000.0,"heavy_b":16000000000000.0}"#,
+            run: { a => try run_isotope_exchange(a) },
+        },
+        Tool {
+            name: "fluorescence_quench",
+            doc: "Follow an excited population after a pulse and integrate radiative emission in the presence of a constant quencher concentration.",
+            params: [
+                param("radiative", .Number, "1/s", "Radiative rate. Must be positive."),
+                param("dark", .Number, "1/s", "Nonradiative rate. Must be nonnegative."),
+                param("quenching", .Number, "m^3/(mol s)", "Bimolecular quenching coefficient. Must be nonnegative."),
+                param("concentration", .Number, "mol/m^3", "Quencher concentration. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("excited", .Number, "", "Remaining excited fraction."),
+                output("emitted", .Number, "", "Photons per initial excitation."),
+                output("lifetime", .Number, "s", "Mean lifetime."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"radiative":1.0,"dark":0.5,"quenching":0.25,"concentration":2.0,"time":1.0}"#,
+            run: { a => try run_fluorescence_quench(a) },
+        },
+        Tool {
+            name: "resonance_transfer",
+            doc: "Simulate donor decay and acceptor excitation after an impulsive donor excitation using the sixth-power Förster law.",
+            params: [
+                param("lifetime", .Number, "s", "Unquenched donor lifetime. Must be positive."),
+                param("radius", .Number, "m", "Förster radius. Must be positive."),
+                param("distance", .Number, "m", "Fixed separation. Must be positive."),
+                param("acceptor", .Number, "1/s", "Acceptor decay rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("donor", .Number, "", "Excited donor fraction."),
+                output("acceptor", .Number, "", "Excited acceptor fraction."),
+                output("transferred", .Number, "", "Cumulative transfer probability."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}"#,
+            run: { a => try run_resonance_transfer(a) },
+        },
+        Tool {
+            name: "intersystem_crossing",
+            doc: "Resolve singlet and triplet populations after singlet excitation with independent losses and reverse crossing.",
+            params: [
+                param("forward", .Number, "1/s", "Singlet to triplet rate. Must be positive."),
+                param("back", .Number, "1/s", "Triplet to singlet rate. Must be nonnegative."),
+                param("singlet_loss", .Number, "1/s", "Singlet decay rate. Must be nonnegative."),
+                param("triplet_loss", .Number, "1/s", "Triplet decay rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("singlet", .Number, "", "Singlet fraction."),
+                output("triplet", .Number, "", "Triplet fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}"#,
+            run: { a => try run_intersystem_crossing(a) },
+        },
+        Tool {
+            name: "exciton_annihilation",
+            doc: "Integrate linear decay and pair annihilation after an excitation pulse, counting each event as removal of two excitations.",
+            params: [
+                param("decay", .Number, "1/s", "Intrinsic decay rate. Must be positive."),
+                param("pair", .Number, "m^3/(mol s)", "Pair event coefficient. Must be positive."),
+                param("initial", .Number, "mol/m^3", "Initial exciton concentration. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Exciton concentration."),
+                output("events", .Number, "mol/m^3", "Integrated pair events."),
+                output("linear", .Number, "mol/m^3", "Integrated linear losses."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}"#,
+            run: { a => try run_exciton_annihilation(a) },
+        },
+        Tool {
+            name: "optical_shelving",
+            doc: "Illuminate an initially unexcited ensemble with constant incoherent pumping and reversible dark-state trapping.",
+            params: [
+                param("pump", .Number, "1/s", "Pump rate. Must be positive."),
+                param("decay", .Number, "1/s", "Intrinsic decay rate. Must be positive."),
+                param("trap", .Number, "1/s", "Dark state trapping rate. Must be nonnegative."),
+                param("recovery", .Number, "1/s", "Dark state recovery rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("ground", .Number, "", "Ground fraction."),
+                output("excited", .Number, "", "Bright fraction."),
+                output("dark", .Number, "", "Shelved fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}"#,
+            run: { a => try run_optical_shelving(a) },
+        },
+        Tool {
+            name: "step_growth",
+            doc: "Follow bifunctional AA and BB condensation without cycles using the two functional group concentrations.",
+            params: [
+                param("first", .Number, "mol/m^3", "Initial A groups. Must be positive."),
+                param("second", .Number, "mol/m^3", "Initial B groups. Must be positive."),
+                param("rate", .Number, "m^3/(mol s)", "Reaction coefficient. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "mol/m^3", "Unreacted A groups."),
+                output("second", .Number, "mol/m^3", "Unreacted B groups."),
+                output("degree", .Number, "", "Number-average degree of polymerization."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":2.0,"second":2.0,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_step_growth(a) },
+        },
+        Tool {
+            name: "living_growth",
+            doc: "Track monomer depletion and the chain length distribution for identical active chains starting with one repeat unit each.",
+            params: [
+                param("monomer", .Number, "mol/m^3", "Initial free monomer. Must be positive."),
+                param("chains", .Number, "mol/m^3", "Concentration of active chains. Must be positive."),
+                param("propagation", .Number, "m^3/(mol s)", "Propagation coefficient. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("remaining", .Number, "mol/m^3", "Free monomer."),
+                output("degree", .Number, "", "Number-average chain length."),
+                output("dispersity", .Number, "", "Weight-average over number-average length."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"monomer":10.0,"chains":1.0,"propagation":1.0,"time":1.0}"#,
+            run: { a => try run_living_growth(a) },
+        },
+        Tool {
+            name: "chain_scission",
+            doc: "Follow surviving bonds and fragment counts in linear chains whose bonds break independently.",
+            params: [
+                param("initial", .Number, "mol/m^3", "Initial concentration of chains. Must be positive."),
+                param("degree", .Number, "", "Initial number-average degree at least one. Must be positive."),
+                param("rate", .Number, "1/s", "Cleavage rate per bond. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("bonds", .Number, "mol/m^3", "Unbroken bonds."),
+                output("fragments", .Number, "mol/m^3", "All chains including monomers."),
+                output("degree", .Number, "", "Final number-average length."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"initial":1.0,"degree":9.0,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_chain_scission(a) },
+        },
+        Tool {
+            name: "copolymer_drift",
+            doc: "Integrate the terminal-model Mayo–Lewis composition law at a prescribed first-order total monomer depletion rate.",
+            params: [
+                param("first", .Number, "mol/m^3", "Initial first monomer. Must be positive."),
+                param("second", .Number, "mol/m^3", "Initial second monomer. Must be positive."),
+                param("ratio_a", .Number, "", "First reactivity ratio. Must be positive."),
+                param("ratio_b", .Number, "", "Second reactivity ratio. Must be positive."),
+                param("rate", .Number, "1/s", "Total depletion rate. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "mol/m^3", "Remaining first monomer."),
+                output("second", .Number, "mol/m^3", "Remaining second monomer."),
+                output("fraction", .Number, "", "First fraction in newly formed polymer."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}"#,
+            run: { a => try run_copolymer_drift(a) },
+        },
+        Tool {
+            name: "polymer_relaxation",
+            doc: "Relax a generalized Maxwell material following a small strain step with two transient modes and an equilibrium spring.",
+            params: [
+                param("strain", .Number, "", "Imposed engineering strain."),
+                param("plateau", .Number, "Pa", "Equilibrium modulus. Must be nonnegative."),
+                param("fast", .Number, "Pa", "First mode modulus. Must be positive."),
+                param("slow", .Number, "Pa", "Second mode modulus. Must be positive."),
+                param("short", .Number, "s", "First relaxation time. Must be positive."),
+                param("long", .Number, "s", "Second relaxation time. Must be positive."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("stress", .Number, "Pa", "Total remaining stress."),
+                output("energy", .Number, "J/m^3", "Recoverable elastic energy density."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}"#,
+            run: { a => try run_polymer_relaxation(a) },
+        },
     ]
 }
 
@@ -3047,5 +3404,282 @@ priv fn run_electrode_step(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("current", result.current),
         ("faradaic_charge", result.faradaic_charge),
         ("stored_charge", result.stored_charge),
+    ])
+}
+
+priv fn run_bond_vibration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.bond_vibration(
+        a.number("mass")?,
+        a.number("stiffness")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("wavenumber", result.wavenumber),
+        ("zero_point", result.zero_point),
+    ])
+}
+
+priv fn run_rotor_line(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.rotor_line(
+        a.number("mass")?,
+        a.number("length")?,
+        a.number("level")?,
+    )?
+    record([
+        ("constant", result.constant),
+        ("frequency", result.frequency),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_morse_line(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.morse_line(
+        a.number("frequency")?,
+        a.number("depth")?,
+        a.number("level")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("energy", result.energy),
+        ("anharmonicity", result.anharmonicity),
+    ])
+}
+
+priv fn run_raman_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.raman_pair(
+        a.number("laser")?,
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("stokes", result.stokes),
+        ("anti_stokes", result.anti_stokes),
+        ("ratio", result.ratio),
+    ])
+}
+
+priv fn run_doppler_profile(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.doppler_profile(
+        a.number("center")?,
+        a.number("offset")?,
+        a.number("particle")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("width", result.width),
+        ("density", result.density),
+        ("relative", result.relative),
+    ])
+}
+
+priv fn run_vibrational_ensemble(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.vibrational_ensemble(
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("occupation", result.occupation),
+        ("energy", result.energy),
+        ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_conformer_population(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.conformer_population(
+        a.number("temperature")?,
+        a.number("energy")?,
+        a.number("weight")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
+        ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_translation_entropy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.translation_entropy(
+        a.number("temperature")?,
+        a.number("pressure")?,
+        a.number("particle")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("entropy", result.entropy),
+        ("degeneracy", result.degeneracy),
+    ])
+}
+
+priv fn run_rotational_ensemble(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.rotational_ensemble(
+        a.number("temperature")?,
+        a.number("constant")?,
+        a.number("cutoff")?,
+    )?
+    record([
+        ("partition", result.partition),
+        ("energy", result.energy),
+        ("tail", result.tail),
+    ])
+}
+
+priv fn run_isotope_exchange(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.isotope_exchange(
+        a.number("temperature")?,
+        a.number("light_a")?,
+        a.number("heavy_a")?,
+        a.number("light_b")?,
+        a.number("heavy_b")?,
+    )?
+    record([
+        ("log_equilibrium", result.log_equilibrium),
+        ("gibbs", result.gibbs),
+    ])
+}
+
+priv fn run_fluorescence_quench(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.fluorescence_quench(
+        a.number("radiative")?,
+        a.number("dark")?,
+        a.number("quenching")?,
+        a.number("concentration")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("excited", result.excited),
+        ("emitted", result.emitted),
+        ("lifetime", result.lifetime),
+    ])
+}
+
+priv fn run_resonance_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.resonance_transfer(
+        a.number("lifetime")?,
+        a.number("radius")?,
+        a.number("distance")?,
+        a.number("acceptor")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("donor", result.donor),
+        ("acceptor", result.acceptor),
+        ("transferred", result.transferred),
+    ])
+}
+
+priv fn run_intersystem_crossing(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.intersystem_crossing(
+        a.number("forward")?,
+        a.number("back")?,
+        a.number("singlet_loss")?,
+        a.number("triplet_loss")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("singlet", result.singlet),
+        ("triplet", result.triplet),
+    ])
+}
+
+priv fn run_exciton_annihilation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.exciton_annihilation(
+        a.number("decay")?,
+        a.number("pair")?,
+        a.number("initial")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("events", result.events),
+        ("linear", result.linear),
+    ])
+}
+
+priv fn run_optical_shelving(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.optical_shelving(
+        a.number("pump")?,
+        a.number("decay")?,
+        a.number("trap")?,
+        a.number("recovery")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("ground", result.ground),
+        ("excited", result.excited),
+        ("dark", result.dark),
+    ])
+}
+
+priv fn run_step_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.step_growth(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("degree", result.degree),
+    ])
+}
+
+priv fn run_living_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.living_growth(
+        a.number("monomer")?,
+        a.number("chains")?,
+        a.number("propagation")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("remaining", result.remaining),
+        ("degree", result.degree),
+        ("dispersity", result.dispersity),
+    ])
+}
+
+priv fn run_chain_scission(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.chain_scission(
+        a.number("initial")?,
+        a.number("degree")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("bonds", result.bonds),
+        ("fragments", result.fragments),
+        ("degree", result.degree),
+    ])
+}
+
+priv fn run_copolymer_drift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.copolymer_drift(
+        a.number("first")?,
+        a.number("second")?,
+        a.number("ratio_a")?,
+        a.number("ratio_b")?,
+        a.number("rate")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("first", result.first),
+        ("second", result.second),
+        ("fraction", result.fraction),
+    ])
+}
+
+priv fn run_polymer_relaxation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.polymers.polymer_relaxation(
+        a.number("strain")?,
+        a.number("plateau")?,
+        a.number("fast")?,
+        a.number("slow")?,
+        a.number("short")?,
+        a.number("long")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("stress", result.stress),
+        ("energy", result.energy),
     ])
 }

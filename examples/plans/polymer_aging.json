@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "grown", "tool": "living_growth",
+     "args": {"monomer": 10, "chains": 1, "propagation": 1, "time": 1}},
+    {"id": "aged", "tool": "chain_scission",
+     "args": {"initial": 1, "degree": {"$ref": "grown.degree"}, "rate": 0.1, "time": 6.931471805599453}}
+  ]
+}

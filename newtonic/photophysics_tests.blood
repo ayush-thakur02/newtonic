@@ -1,0 +1,53 @@
+namespace newtonic.photophysics
+
+test "fluorescence_quench agrees with first-order survival and radiative branching" {
+    let r = fluorescence_quench(1.0, 0.5, 0.25, 2.0, 1.0)?
+    assert newtonic.testing.close(r.excited, std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.emitted, 0.5 * (1.0 - r.excited), 1e-7)
+    assert newtonic.testing.close(r.lifetime, 0.5, 1e-7)
+}
+
+test "fluorescence_quench rejects invalid inputs" {
+    assert (try fluorescence_quench(1.0, 0.5, 0.25, 2.0, -1.0)).is_err()
+}
+
+test "resonance_transfer agrees with half transfer efficiency at the Förster radius and matched lifetimes" {
+    let r = resonance_transfer(1.0, 5e-09, 5e-09, 2.0, 1.0)?
+    assert newtonic.testing.close(r.acceptor, std.f64.exp(-2.0), 1e-7)
+    assert newtonic.testing.close(r.transferred, 0.5 * (1.0 - r.donor), 1e-7)
+}
+
+test "resonance_transfer rejects invalid inputs" {
+    assert (try resonance_transfer(1.0, 5e-09, 5e-09, 2.0, -1.0)).is_err()
+}
+
+test "intersystem_crossing agrees with the symmetric and antisymmetric population modes" {
+    let r = intersystem_crossing(1.0, 1.0, 0.5, 0.5, 1.0)?
+    assert newtonic.testing.close(r.singlet + r.triplet, std.f64.exp(-0.5), 1e-7)
+    assert newtonic.testing.close(r.singlet - r.triplet, std.f64.exp(-2.5), 1e-7)
+}
+
+test "intersystem_crossing rejects invalid inputs" {
+    assert (try intersystem_crossing(1.0, 1.0, 0.5, 0.5, -1.0)).is_err()
+}
+
+test "exciton_annihilation agrees with the Bernoulli equation solution and two-particle balance" {
+    let r = exciton_annihilation(1.0, 0.5, 1.0, 1.0)?
+    assert newtonic.testing.close(r.remaining, 1.0 / (2.0 * std.f64.exp(1.0) - 1.0), 1e-7)
+    assert newtonic.testing.close(r.remaining + 2.0 * r.events + r.linear, 1.0, 1e-7)
+}
+
+test "exciton_annihilation rejects invalid inputs" {
+    assert (try exciton_annihilation(1.0, 0.5, 1.0, -1.0)).is_err()
+}
+
+test "optical_shelving agrees with the two-state saturation limit without shelving" {
+    let r = optical_shelving(1.0, 1.0, 0.0, 0.2, 1.0)?
+    assert newtonic.testing.close(r.excited, 0.5 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.ground + r.excited, 1.0, 1e-7)
+    assert newtonic.testing.close(r.dark, 0.0, 1e-7)
+}
+
+test "optical_shelving rejects invalid inputs" {
+    assert (try optical_shelving(1.0, 1.0, 0.5, 0.2, -1.0)).is_err()
+}

@@ -4,6 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- Added runnable bond spectroscopy and polymer aging plans with cross-model tests.
+
+- `newtonic.polymers` adds Blood functions and agent tools for polymer dynamics.
+
+- `newtonic.photophysics` adds Blood functions and agent tools for excited-state dynamics.
+
+- `newtonic.ensembles` adds Blood functions and agent tools for statistical thermodynamics.
+
+- `newtonic.spectroscopy` adds Blood functions and agent tools for molecular spectroscopy.
+
 - `newtonic.interfaces` adds Blood functions and agent tools for surface and electrochemical dynamics.
 
 - `newtonic.reaction_dynamics` adds Blood functions and agent tools for reaction dynamics.

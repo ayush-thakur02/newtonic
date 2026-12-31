@@ -5,11 +5,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-93_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-113_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 93 tools](#the-93-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 113 tools](#the-113-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -21,7 +21,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 93 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 113 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -148,7 +148,20 @@ simulations. The [redox plan](examples/plans/redox_balance.json) checks that the
 vanishes at equilibrium. Read the [chemistry conventions](docs/AGENTS_GUIDE.md#chemistry-conventions)
 before combining tools. In particular, 1 mol/L is 1,000 mol/m³.
 
-## The 93 tools
+### Connect molecular models
+
+Run `dist/newtonic plan examples/plans/bond_spectrum.json` to turn a bond stiffness and
+reduced mass into a vibrational frequency. At 300 K with a 532 nm laser, the example
+predicts a Stokes line at 563.85 nm and an anti-Stokes line at 503.56 nm.
+
+- [Bond spectrum](examples/plans/bond_spectrum.json) passes the same frequency to a thermal
+  ensemble and a Raman calculation. The [molecular guide](docs/AGENTS_GUIDE.md#molecular-model-conventions)
+  explains how to compare their predictions.
+- [Polymer aging](examples/plans/polymer_aging.json) passes the mean length of growing chains
+  into a random scission simulation. After one bond half-life, the mean length drops from
+  7.32 to 1.76 repeat units while the number of fragments increases.
+
+## The 113 tools
 
 | Area | Tools |
 | --- | --- |
@@ -173,6 +186,10 @@ before combining tools. In particular, 1 mol/L is 1,000 mol/m³.
 | Chemical thermodynamics | `reaction_free_energy` `transition_rate` `regular_solution` `vapor_curve` `redox_potential` |
 | Reaction dynamics | `reversible_dimer` `reaction_cascade` `temperature_ramp` `mixed_reactor` `photoisomerization` |
 | Surface and electrochemical dynamics | `competitive_adsorption` `dissociative_uptake` `surface_turnover` `film_transfer` `electrode_step` |
+| Molecular spectroscopy | `bond_vibration` `rotor_line` `morse_line` `raman_pair` `doppler_profile` |
+| Statistical thermodynamics | `vibrational_ensemble` `conformer_population` `translation_entropy` `rotational_ensemble` `isotope_exchange` |
+| Excited-state dynamics | `fluorescence_quench` `resonance_transfer` `intersystem_crossing` `exciton_annihilation` `optical_shelving` |
+| Polymer dynamics | `step_growth` `living_growth` `chain_scission` `copolymer_drift` `polymer_relaxation` |
 
 ## As a library
 
