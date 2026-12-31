@@ -93,3 +93,9 @@ access without JSON, call the physics modules directly.
 | `series_resonance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}` | Series RLC with frequency-independent losses |
 | `series_impedance` | `{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06,"frequency":500.0,"voltage":10.0}` | Sinusoidal steady state with RMS input |
 | `loaded_divider` | `{"voltage":12.0,"upper":1000.0,"lower":1000.0,"load":1000.0}` | Resistive DC load in parallel with the lower leg |
+
+## Linear elasticity
+
+| Tool | Example arguments | Model limits |
+| --- | --- | --- |
+| `axial_bar` | `{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}` | Small strain, no buckling or plasticity |

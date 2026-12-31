@@ -679,6 +679,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"voltage":12.0,"upper":1000.0,"lower":1000.0,"load":1000.0}"#,
             run: { a => try run_loaded_divider(a) },
         },
+        Tool {
+            name: "axial_bar",
+            doc: "Find signed stress, strain and extension of a uniform bar under an axial force. Tension is positive.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("area", .Number, "m^2", "Cross-sectional area. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("force", .Number, "N", "Applied load."),
+            ],
+            outputs: [
+                output("stress", .Number, "Pa", "Normal stress."),
+                output("strain", .Number, "", "Axial strain."),
+                output("extension", .Number, "m", "Length change."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}"#,
+            run: { a => try run_axial_bar(a) },
+        },
     ]
 }
 
@@ -1241,5 +1259,20 @@ priv fn run_loaded_divider(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("supply_current", result.supply_current),
         ("load_power", result.load_power),
         ("loss", result.loss),
+    ])
+}
+
+priv fn run_axial_bar(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.axial_bar(
+        a.number("young")?,
+        a.number("area")?,
+        a.number("length")?,
+        a.number("force")?,
+    )?
+    record([
+        ("stress", result.stress),
+        ("strain", result.strain),
+        ("extension", result.extension),
+        ("energy", result.energy),
     ])
 }

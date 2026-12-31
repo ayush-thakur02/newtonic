@@ -1,0 +1,33 @@
+/// Linear elasticity in SI units.
+namespace newtonic.elasticity
+
+/// uniaxial deformation and strain energy.
+@derive(Copy)
+pub struct AxialBarResult {
+    /// Normal stress. (Pa)
+    pub stress: f64
+    /// Axial strain. (dimensionless)
+    pub strain: f64
+    /// Length change. (m)
+    pub extension: f64
+    /// Elastic energy. (J)
+    pub energy: f64
+}
+
+/// Find signed stress, strain and extension of a uniform bar under an axial force. Tension is positive.
+/// Inputs in order are young (Pa), area (m^2), length (m), force (N).
+pub fn axial_bar(young: f64, area: f64, length: f64, force: f64) -> AxialBarResult fails { newtonic.Error } {
+    newtonic.require_positive("young", young)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_finite("force", force)?
+    let stress = force / area
+    let strain = stress / young
+    let extension = strain * length
+    AxialBarResult {
+        stress: newtonic.finite_result("stress", stress)?,
+        strain: newtonic.finite_result("strain", strain)?,
+        extension: newtonic.finite_result("extension", extension)?,
+        energy: newtonic.finite_result("energy", 0.5 * force * extension)?,
+    }
+}

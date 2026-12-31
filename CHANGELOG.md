@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- `newtonic.elasticity` adds Blood functions and agent tools for linear elasticity.
+
 - `newtonic.circuits` adds Blood functions and agent tools for linear circuits.
 
 - Mechanics and relativity now handle vertical launches, extreme pendulum periods, weak thrust
