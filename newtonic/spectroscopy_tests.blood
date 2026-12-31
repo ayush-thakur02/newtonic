@@ -41,3 +41,13 @@ test "raman_pair agrees with symmetric frequency shifts and a Boltzmann factor o
 test "raman_pair rejects invalid inputs" {
     assert (try raman_pair(-1.0, 10000000000000.0, 300.0)).is_err()
 }
+
+test "doppler_profile agrees with half height at one half-width for unit frequency variance" {
+    let r = doppler_profile(newtonic.constants.C, std.f64.sqrt(2.0 * std.f64.ln(2.0)), newtonic.constants.K_B * 300.0, 300.0)?
+    assert newtonic.testing.close(r.relative, 0.5, 1e-7)
+    assert newtonic.testing.close(r.width, 2.0 * std.f64.sqrt(2.0 * std.f64.ln(2.0)), 1e-7)
+}
+
+test "doppler_profile rejects invalid inputs" {
+    assert (try doppler_profile(-1.0, 100000000.0, 5e-26, 300.0)).is_err()
+}

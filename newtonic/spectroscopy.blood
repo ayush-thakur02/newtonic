@@ -108,3 +108,30 @@ pub fn raman_pair(laser: f64, frequency: f64, temperature: f64) -> RamanPairResu
         ratio: newtonic.finite_result("ratio", std.f64.exp(log_ratio))?,
     }
 }
+
+/// Thermal Doppler line profiles.
+@derive(Copy)
+pub struct DopplerProfileResult {
+    /// Full width at half maximum. (Hz)
+    pub width: f64
+    /// Normalized spectral density. (1/Hz)
+    pub density: f64
+    /// Height relative to line center. (dimensionless)
+    pub relative: f64
+}
+
+/// Evaluate a normalized Gaussian absorption line and its full width at half maximum.
+/// Inputs in order are center (Hz), offset (Hz), particle (kg), temperature (K).
+pub fn doppler_profile(center: f64, offset: f64, particle: f64, temperature: f64) -> DopplerProfileResult fails { newtonic.Error } {
+    newtonic.require_positive("center", center)?
+    newtonic.require_finite("offset", offset)?
+    newtonic.require_positive("particle", particle)?
+    newtonic.require_positive("temperature", temperature)?
+    let sigma = center / newtonic.constants.C * std.f64.sqrt(newtonic.constants.K_B * temperature / particle)
+    let z = offset / sigma
+    DopplerProfileResult {
+        width: newtonic.finite_result("width", 2.0 * std.f64.sqrt(2.0 * std.f64.ln(2.0)) * sigma)?,
+        density: newtonic.finite_result("density", std.f64.exp(-0.5 * z * z) / std.f64.sqrt(std.f64.TAU) / sigma)?,
+        relative: newtonic.finite_result("relative", std.f64.exp(-0.5 * z * z))?,
+    }
+}

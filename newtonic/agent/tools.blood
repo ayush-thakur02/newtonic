@@ -1754,6 +1754,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"laser":5e-07,"frequency":10000000000000.0,"temperature":300.0}"#,
             run: { a => try run_raman_pair(a) },
         },
+        Tool {
+            name: "doppler_profile",
+            doc: "Evaluate a normalized Gaussian absorption line and its full width at half maximum.",
+            params: [
+                param("center", .Number, "Hz", "Rest frequency. Must be positive."),
+                param("offset", .Number, "Hz", "Signed frequency offset."),
+                param("particle", .Number, "kg", "Mass of one molecule. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("width", .Number, "Hz", "Full width at half maximum."),
+                output("density", .Number, "1/Hz", "Normalized spectral density."),
+                output("relative", .Number, "", "Height relative to line center."),
+            ],
+            example: r#"{"center":500000000000000.0,"offset":100000000.0,"particle":5e-26,"temperature":300.0}"#,
+            run: { a => try run_doppler_profile(a) },
+        },
     ]
 }
 
@@ -3161,5 +3178,19 @@ priv fn run_raman_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("stokes", result.stokes),
         ("anti_stokes", result.anti_stokes),
         ("ratio", result.ratio),
+    ])
+}
+
+priv fn run_doppler_profile(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.doppler_profile(
+        a.number("center")?,
+        a.number("offset")?,
+        a.number("particle")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("width", result.width),
+        ("density", result.density),
+        ("relative", result.relative),
     ])
 }
