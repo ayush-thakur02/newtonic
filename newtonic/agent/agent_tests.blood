@@ -250,3 +250,13 @@ test "adaptive simulations report work and preserve the initial state at zero ti
     let steps = whole_in(later, "steps")
     assert steps > 0 && steps <= newtonic.ode.SIMULATION_LIMIT
 }
+
+test "every tool has an offline source record and unknown names fail" {
+    for tool in tools() {
+        let paper = std.json.Value.parse(citation(tool.name)?)?
+        for field in ["title", "journal", "authors", "year", "doi", "url"] {
+            assert paper.get_view(field).is_some()
+        }
+    }
+    assert (try citation("missing_tool")).is_err()
+}

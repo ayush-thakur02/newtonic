@@ -65,3 +65,10 @@ After the tag workflow publishes the binary, verify its checksum. From the match
 run `python3 scripts/starter.py /path/to/extracted/newtonic` to exercise every catalog example
 and plan against the release binary. Attach the resulting starter ZIP and its separate
 SHA-256 checksum to the release. Check the versioned README links and installation commands.
+
+## Research citations
+
+Add the paper's Crossref metadata and scope to `docs/research/sources.json`. Link the original
+publication by DOI. Use `model`, `method` or `related study` to describe its role. Run
+`python3 scripts/references.py` and commit both outputs. Verify with
+`python3 scripts/references.py --check` and `blood test`. Keep validation tests independent.

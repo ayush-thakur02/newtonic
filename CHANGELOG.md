@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- Added offline `cite` lookup, a DOI bibliography and nested source directories.
+
 ## 0.2.0 — 2026-12-31
 
 First public GitHub release. Newtonic includes 113 physics and chemistry tools, an MCP

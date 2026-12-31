@@ -110,6 +110,7 @@ dist/newtonic call orbit_elements '{"position":[7000000,0,0],"velocity":[0,7800,
 | Command | What it does |
 | --- | --- |
 | `newtonic catalog` | Prints every tool with its schemas, as one JSON array |
+| `newtonic cite TOOL` | Returns one publication record as JSON |
 | `newtonic describe TOOL` | Prints one tool |
 | `newtonic call TOOL JSON` | Runs a tool |
 | `newtonic plan FILE` | Runs several tools, feeding results forward |
@@ -206,6 +207,17 @@ predicts a Stokes line at 563.85 nm and an anti-Stokes line at 503.56 nm.
 - [Polymer aging](examples/plans/polymer_aging.json) passes the mean length of growing chains
   into a random scission simulation. After one bond half-life, the mean length drops from
   7.32 to 1.76 repeat units while the number of fragments increases.
+
+## Research papers
+
+Use `dist/newtonic cite rabi_motion` to retrieve just the authors, title, journal, publication
+details and DOI. The command works offline. Open the DOI link for the publisher's record.
+Browse the [tool-by-tool bibliography](docs/research/README.md) or download
+[the JSON index](docs/research/sources.json). Each entry distinguishes model, method and
+related research. See [validation](docs/VALIDATION.md) for the checks performed on the code.
+
+The citation command and additions on this branch require a build from this checkout.
+The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
 ## The 113 tools
 
