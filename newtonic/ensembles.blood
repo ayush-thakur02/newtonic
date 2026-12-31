@@ -27,3 +27,32 @@ pub fn vibrational_ensemble(frequency: f64, temperature: f64) -> VibrationalEnse
         capacity: newtonic.finite_result("capacity", newtonic.constants.R * factor * factor)?,
     }
 }
+
+/// Degeneracy-weighted conformer equilibrium.
+@derive(Copy)
+pub struct ConformerPopulationResult {
+    /// First family fraction. (dimensionless)
+    pub first: f64
+    /// Second family fraction. (dimensionless)
+    pub second: f64
+    /// Population contribution to heat capacity. (J/(mol K))
+    pub capacity: f64
+}
+
+/// Resolve two conformer families with a signed molar energy gap and a statistical weight ratio.
+/// Inputs in order are temperature (K), energy (J/mol), weight (dimensionless).
+pub fn conformer_population(temperature: f64, energy: f64, weight: f64) -> ConformerPopulationResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_finite("energy", energy)?
+    newtonic.require_positive("weight", weight)?
+    let x = energy / newtonic.constants.R / temperature
+    let log_odds = std.f64.ln(weight) - x
+    let a = std.f64.exp(-std.f64.max(0.0, log_odds))
+    let b = std.f64.exp(std.f64.min(0.0, log_odds))
+    let sum = a + b
+    ConformerPopulationResult {
+        first: newtonic.finite_result("first", a / sum)?,
+        second: newtonic.finite_result("second", b / sum)?,
+        capacity: newtonic.finite_result("capacity", newtonic.constants.R * (a / sum * x) * (b / sum * x))?,
+    }
+}

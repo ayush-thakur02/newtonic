@@ -1786,6 +1786,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
             run: { a => try run_vibrational_ensemble(a) },
         },
+        Tool {
+            name: "conformer_population",
+            doc: "Resolve two conformer families with a signed molar energy gap and a statistical weight ratio.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("energy", .Number, "J/mol", "Second energy minus first."),
+                param("weight", .Number, "", "Second statistical weight divided by first. Must be positive."),
+            ],
+            outputs: [
+                output("first", .Number, "", "First family fraction."),
+                output("second", .Number, "", "Second family fraction."),
+                output("capacity", .Number, "J/(mol K)", "Population contribution to heat capacity."),
+            ],
+            example: r#"{"temperature":300.0,"energy":5000.0,"weight":3.0}"#,
+            run: { a => try run_conformer_population(a) },
+        },
     ]
 }
 
@@ -3218,6 +3234,19 @@ priv fn run_vibrational_ensemble(a: Args) -> std.json.Value fails { newtonic.Err
     record([
         ("occupation", result.occupation),
         ("energy", result.energy),
+        ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_conformer_population(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.conformer_population(
+        a.number("temperature")?,
+        a.number("energy")?,
+        a.number("weight")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
         ("capacity", result.capacity),
     ])
 }

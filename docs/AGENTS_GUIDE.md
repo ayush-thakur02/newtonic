@@ -267,3 +267,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `vibrational_ensemble` | `{"frequency":10000000000000.0,"temperature":300.0}` | Independent harmonic mode |
+| `conformer_population` | `{"temperature":300.0,"energy":5000.0,"weight":3.0}` | Two families with temperature-independent energies and statistical weights |
