@@ -111,9 +111,21 @@ What each module is compared with. Every row is a test that runs in CI.
 | `interfaces.film_transfer` | the matched transport and reaction timescale solution | 1e-7 or exact |
 | `interfaces.electrode_step` | the blocking electrode charging curve | 1e-7 or exact |
 
+## Physical chemistry checks
+
+The equilibrium tests check charge balance, ion products, phase compositions and material
+balances. The acid calculation brackets the hydrogen concentration between neutral water
+and complete dissociation plus neutral water, then bisects its logarithm 64 times.
+A dilution test checks convergence to pH 7 for the specified water ion product.
+
+The trace tests check 1e-20 mol/m³ free solute and a 1e-25 (mol/m³)² solubility product
+to 1e-12 relative error. Direct subtraction from the original totals loses these residues.
+The kinetic tests include exactly solvable limits. These checks do not establish accuracy
+for arbitrary reaction parameters, nonideal solutions or stiff dynamics.
+
 ## Adaptive simulations
 
-The time-domain models from nonlinear motion through transport use the existing Dormand–Prince integrator with local relative tolerance
+The physics, reaction and surface time-domain models listed above use the existing Dormand–Prince integrator with local relative tolerance
 1e-10 and absolute tolerance 1e-13. The tests use relative error for nonzero targets and absolute
 error at zero. Local tolerances do not guarantee global accuracy. Energy and norm checks can
 detect drift but cannot establish phase accuracy. Long chaotic trajectories may diverge even

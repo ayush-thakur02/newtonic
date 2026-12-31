@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "id": "rate", "tool": "transition_rate",
+      "args": {"temperature": 300, "barrier": 75000, "activation_entropy": 0, "transmission": 1}
+    },
+    {
+      "id": "isothermal", "tool": "temperature_ramp",
+      "args": {"initial": 1, "temperature": 300, "ramp": 0, "activation": 77494.34,
+               "rate": {"$ref": "rate.frequency"}, "time": {"$ref": "rate.half_life"}}
+    },
+    {
+      "id": "heated", "tool": "temperature_ramp",
+      "args": {"initial": 1, "temperature": 300, "ramp": 5, "activation": 77494.34,
+               "rate": {"$ref": "rate.frequency"}, "time": {"$ref": "rate.half_life"}}
+    }
+  ]
+}

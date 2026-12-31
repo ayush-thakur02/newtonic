@@ -51,3 +51,17 @@ test "binary_flash agrees with the symmetric lever rule and vapor normalization"
 test "binary_flash rejects invalid inputs" {
     assert (try binary_flash(0.9, 2.0, 0.5)).is_err()
 }
+
+test "trace concentrations survive almost complete binding and precipitation" {
+    let pair = pair_association(1.0, 1.0, 1e-40)?
+    assert newtonic.testing.close(pair.free_left, 1e-20, 1e-12)
+    assert newtonic.testing.close(pair.free_right, 1e-20, 1e-12)
+    let salt = salt_precipitation(1.0, 2.0, 1e-25)?
+    assert newtonic.testing.close(salt.cation * salt.anion, 1e-25, 1e-12)
+    assert salt_precipitation(1.0, 1.0, 2.0)?.solid == 0.0
+}
+
+test "dilution approaches neutral water even for a strongly dissociated acid" {
+    let dilute = acid_balance(1e-15, 1.0, 1e-8)?
+    assert newtonic.testing.close(dilute.ph, 7.0, 1e-11)
+}

@@ -7,7 +7,7 @@
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
 [![MCP server](https://img.shields.io/badge/MCP-93_tools-00b894)](docs/AGENTS_GUIDE.md)
 
-**A physics engine you can call from code, a shell or a language model.**
+**A physics and chemistry engine you can call from code, a shell or a language model.**
 
 [Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 93 tools](#the-93-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
@@ -17,7 +17,7 @@
 
 Language models are poor at arithmetic and worse at integrating equations of motion. Newtonic gives
 them, and ordinary programs, physics they can call: orbits, collisions, waves, light, quantum wells,
-relativity, gas flow, electrical circuits, elasticity, acoustics and photon physics.
+relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics and chemical reactions.
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
@@ -136,6 +136,17 @@ two final temperatures into a second solve and compares it with one uninterrupte
 
 The tools from nonlinear motion through heat and mass transport return the state at the requested time and a `steps` count.
 See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for limits and examples.
+
+### Explore physical chemistry
+
+Run `dist/newtonic plan examples/plans/chemical_decay.json` to compute a rate at 300 K and
+compare two samples after one initial half-life. The isothermal sample retains 50% of its
+reactant. Heating at 5 K/s leaves about 37.7% in this model.
+
+The [decay plan](examples/plans/chemical_decay.json) passes a rate and half-life to two
+simulations. The [redox plan](examples/plans/redox_balance.json) checks that the cell voltage
+vanishes at equilibrium. Read the [chemistry conventions](docs/AGENTS_GUIDE.md#chemistry-conventions)
+before combining tools. In particular, 1 mol/L is 1,000 mol/m³.
 
 ## The 93 tools
 

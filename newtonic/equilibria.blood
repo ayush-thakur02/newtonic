@@ -93,12 +93,19 @@ pub fn pair_association(left: f64, right: f64, kd: f64) -> PairAssociationResult
     let a = left / scale
     let b = right / scale
     let k = kd / scale
-    let root = std.f64.sqrt((a - b) * (a - b) + k * (2.0 * (a + b) + k))
+    let gap = (left - right).abs()
+    let scaled_gap = gap / scale
+    let root = std.f64.hypot(scaled_gap, std.f64.sqrt(k) * std.f64.sqrt(2.0 * (a + b) + k))
     let bound = std.f64.min(left, right) * (2.0 * std.f64.max(a, b) / (a + b + k + root))
+    // For tight binding, subtracting bound from the smaller pool loses all free solute.
+    let smaller = std.f64.min(left, right)
+    let free = if bound < 0.5 * smaller { smaller - bound } else {
+        kd * (2.0 * (smaller / scale) / (k + scaled_gap + root))
+    }
     PairAssociationResult {
         complexed: newtonic.finite_result("complexed", bound)?,
-        free_left: newtonic.finite_result("free_left", left - bound)?,
-        free_right: newtonic.finite_result("free_right", right - bound)?,
+        free_left: newtonic.finite_result("free_left", if left <= right { free } else { free + gap })?,
+        free_right: newtonic.finite_result("free_right", if right <= left { free } else { free + gap })?,
     }
 }
 
@@ -123,9 +130,11 @@ pub fn salt_precipitation(cation: f64, anion: f64, product: f64) -> SaltPrecipit
     let root = std.f64.sqrt(product)
     let residual = root * (root / (std.f64.hypot(0.5 * gap, root) + 0.5 * gap))
     let solid = std.f64.max(0.0, std.f64.min(cation, anion) - residual)
+    // The limiting ion remains at the smaller root even if solid rounds to its total.
+    let remaining = std.f64.min(std.f64.min(cation, anion), residual)
     SaltPrecipitationResult {
-        cation: newtonic.finite_result("cation", cation - solid)?,
-        anion: newtonic.finite_result("anion", anion - solid)?,
+        cation: newtonic.finite_result("cation", if cation <= anion { remaining } else { remaining + gap })?,
+        anion: newtonic.finite_result("anion", if anion <= cation { remaining } else { remaining + gap })?,
         solid: newtonic.finite_result("solid", solid)?,
     }
 }

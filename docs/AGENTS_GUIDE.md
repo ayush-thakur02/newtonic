@@ -194,6 +194,24 @@ limits and shorten the time interval before retrying.
 | `tracer_mode` | `{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}` | Periodic domain, signed perturbation about a mean |
 | `brownian_spread` | `{"diffusivity":0.5,"relaxation":1.0,"time":1.0}` | Ensemble moments in one dimension without confinement |
 
+## Chemistry conventions
+
+- Enter concentrations in mol/m³ and molar energies in J/mol. The acid solver expects
+  concentration-based constants in those units. For example, a water ion product of
+  1e-14 (mol/L)² becomes 1e-8 (mol/m³)².
+- pH and pKa use decimal logarithms. The redox and free-energy tools use natural logarithms
+  of dimensionless activity ratios. In the [redox plan](../examples/plans/redox_balance.json),
+  setting log Q equal to log K gives zero cell potential.
+- The [decay plan](../examples/plans/chemical_decay.json) uses an Eyring rate at 300 K.
+  The ramp approximates its temperature dependence with a constant Arrhenius activation
+  energy of 75,000 + R × 300 ≈ 77,494.34 J/mol. The two laws agree in slope at the starting
+  temperature. The approximation becomes less accurate over larger temperature ranges.
+- Reaction and surface dynamics return the final state and count up to 20,000 adaptive
+  step attempts per solve. The explicit solver is intended for non-stiff systems. For
+  stiff mass-action networks use `reaction_kinetics` with its implicit solver.
+- Surface coverages are fractions. Electrode resistance and capacitance are normalized
+  by area in Ω m² and F/m² respectively. The current output is a density.
+
 ## Chemical equilibria
 
 | Tool | Example arguments | Model limits |
