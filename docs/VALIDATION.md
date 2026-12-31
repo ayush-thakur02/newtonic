@@ -67,6 +67,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `acoustics.spherical_sound` | integrated source power and halved pressure at twice the radius | 1e-12 relative or exact |
 | `photonics.photon_beam` | one electronvolt photons and the massless energy relation | 1e-12 relative or exact |
 | `photonics.photoelectric_effect` | a two electronvolt work function above and below threshold | 1e-12 relative or exact |
+| `photonics.compton_scattering` | backscatter doubling the Compton wavelength shift and energy conservation | 1e-12 relative or exact |
 
 ## Known limits
 

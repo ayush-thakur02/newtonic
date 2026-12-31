@@ -52,3 +52,36 @@ pub fn photoelectric_effect(energy: f64, work: f64) -> PhotoelectricEffectResult
         stopping_voltage: newtonic.finite_result("stopping_voltage", kinetic / newtonic.constants.EV)?,
     }
 }
+
+/// Compton shift and electron recoil.
+@derive(Copy)
+pub struct ComptonScatteringResult {
+    /// Increase in wavelength. (m)
+    pub shift: f64
+    /// Outgoing photon wavelength. (m)
+    pub scattered: f64
+    /// Outgoing photon energy. (J)
+    pub energy: f64
+    /// Electron kinetic energy. (J)
+    pub recoil: f64
+}
+
+/// Scatter a photon through a specified angle from a free electron initially at rest.
+/// Inputs in order are wavelength (m), angle (rad).
+pub fn compton_scattering(wavelength: f64, angle: f64) -> ComptonScatteringResult fails { newtonic.Error } {
+    newtonic.require_positive("wavelength", wavelength)?
+    newtonic.require_nonnegative("angle", angle)?
+    if angle > std.f64.PI { fail newtonic.Error.invalid("angle", "must be at most pi") }
+    let scale = newtonic.constants.H / (newtonic.constants.M_E * newtonic.constants.C)
+    // The half-angle form preserves forward scattering at very small angles.
+    let sine = std.f64.sin(0.5 * angle)
+    let shift = 2.0 * scale * sine * sine
+    let scattered = wavelength + shift
+    let outgoing = newtonic.constants.H * newtonic.constants.C / scattered
+    ComptonScatteringResult {
+        shift: newtonic.finite_result("shift", shift)?,
+        scattered: newtonic.finite_result("scattered", scattered)?,
+        energy: newtonic.finite_result("energy", outgoing)?,
+        recoil: newtonic.finite_result("recoil", outgoing * (shift / wavelength))?,
+    }
+}

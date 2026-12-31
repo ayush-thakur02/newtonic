@@ -883,6 +883,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"energy":4e-19,"work":3e-19}"#,
             run: { a => try run_photoelectric_effect(a) },
         },
+        Tool {
+            name: "compton_scattering",
+            doc: "Scatter a photon through a specified angle from a free electron initially at rest.",
+            params: [
+                param("wavelength", .Number, "m", "Vacuum wavelength. Must be positive."),
+                param("angle", .Number, "rad", "Photon scattering angle from zero to pi. Must be nonnegative."),
+            ],
+            outputs: [
+                output("shift", .Number, "m", "Increase in wavelength."),
+                output("scattered", .Number, "m", "Outgoing photon wavelength."),
+                output("energy", .Number, "J", "Outgoing photon energy."),
+                output("recoil", .Number, "J", "Electron kinetic energy."),
+            ],
+            example: r#"{"wavelength":1e-11,"angle":1.57}"#,
+            run: { a => try run_compton_scattering(a) },
+        },
     ]
 }
 
@@ -1613,5 +1629,18 @@ priv fn run_photoelectric_effect(a: Args) -> std.json.Value fails { newtonic.Err
         ("threshold", result.threshold),
         ("kinetic", result.kinetic),
         ("stopping_voltage", result.stopping_voltage),
+    ])
+}
+
+priv fn run_compton_scattering(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photonics.compton_scattering(
+        a.number("wavelength")?,
+        a.number("angle")?,
+    )?
+    record([
+        ("shift", result.shift),
+        ("scattered", result.scattered),
+        ("energy", result.energy),
+        ("recoil", result.recoil),
     ])
 }
