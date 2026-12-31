@@ -106,6 +106,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `reaction_dynamics.mixed_reactor` | the dilution balance and irreversible startup curve | 1e-7 or exact |
 | `reaction_dynamics.photoisomerization` | symmetric two-state relaxation | 1e-7 or exact |
 | `interfaces.competitive_adsorption` | equal-loss Langmuir relaxation and arrival selectivity | 1e-7 or exact |
+| `interfaces.dissociative_uptake` | the irreversible pair-vacancy law | 1e-7 or exact |
 
 ## Adaptive simulations
 

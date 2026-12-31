@@ -35,3 +35,32 @@ pub fn competitive_adsorption(first: f64, second: f64, loss_a: f64, loss_b: f64,
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Dissociative adsorption and recombination.
+@derive(Copy)
+pub struct DissociativeUptakeResult {
+    /// Occupied site fraction. (dimensionless)
+    pub coverage: f64
+    /// Asymptotic occupied fraction. (dimensionless)
+    pub equilibrium: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Evolve atomic coverage when each incoming molecule occupies two vacant sites and neighboring atoms recombine.
+/// Inputs in order are uptake (1/s), release (1/s), time (s).
+pub fn dissociative_uptake(uptake: f64, release: f64, time: f64) -> DissociativeUptakeResult fails { newtonic.Error } {
+    newtonic.require_positive("uptake", uptake)?
+    newtonic.require_nonnegative("release", release)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = 2.0 * (uptake * (1.0 - y[0]) * (1.0 - y[0]) - release * y[0] * y[0])
+    }?
+    DissociativeUptakeResult {
+        coverage: newtonic.finite_result("coverage", state[0])?,
+        equilibrium: newtonic.finite_result("equilibrium", 1.0 / (1.0 + std.f64.sqrt(release) / std.f64.sqrt(uptake)))?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

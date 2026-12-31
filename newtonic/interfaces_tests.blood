@@ -9,3 +9,13 @@ test "competitive_adsorption agrees with equal-loss Langmuir relaxation and arri
 test "competitive_adsorption rejects invalid inputs" {
     assert (try competitive_adsorption(1.0, 2.0, 1.0, 1.0, -1.0)).is_err()
 }
+
+test "dissociative_uptake agrees with the irreversible pair-vacancy law" {
+    let r = dissociative_uptake(1.0, 0.0, 1.0)?
+    assert newtonic.testing.close(r.coverage, 2.0 / 3.0, 1e-7)
+    assert newtonic.testing.close(r.equilibrium, 1.0, 1e-7)
+}
+
+test "dissociative_uptake rejects invalid inputs" {
+    assert (try dissociative_uptake(1.0, 0.5, -1.0)).is_err()
+}

@@ -229,3 +229,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `competitive_adsorption` | `{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}` | Single layer, no lateral interactions |
+| `dissociative_uptake` | `{"uptake":1.0,"release":0.5,"time":1.0}` | Mean-field pair probabilities, rates per site |

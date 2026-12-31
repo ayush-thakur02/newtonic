@@ -1613,6 +1613,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"first":1.0,"second":2.0,"loss_a":1.0,"loss_b":1.0,"time":1.0}"#,
             run: { a => try run_competitive_adsorption(a) },
         },
+        Tool {
+            name: "dissociative_uptake",
+            doc: "Evolve atomic coverage when each incoming molecule occupies two vacant sites and neighboring atoms recombine.",
+            params: [
+                param("uptake", .Number, "1/s", "Arrival rate per vacant site. Must be positive."),
+                param("release", .Number, "1/s", "Desorption rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("coverage", .Number, "", "Occupied site fraction."),
+                output("equilibrium", .Number, "", "Asymptotic occupied fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"uptake":1.0,"release":0.5,"time":1.0}"#,
+            run: { a => try run_dissociative_uptake(a) },
+        },
     ]
 }
 
@@ -2911,5 +2928,17 @@ priv fn run_competitive_adsorption(a: Args) -> std.json.Value fails { newtonic.E
         ("first", result.first),
         ("second", result.second),
         ("vacant", result.vacant),
+    ])
+}
+
+priv fn run_dissociative_uptake(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.interfaces.dissociative_uptake(
+        a.number("uptake")?,
+        a.number("release")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("coverage", result.coverage),
+        ("equilibrium", result.equilibrium),
     ])
 }
