@@ -9,7 +9,7 @@ test "point-mass force, field, potential and two-body parameter agree" {
     assert number_at(field, "magnitude") == 2.5
     let .Some(vector) = field.get_view("acceleration") else { assert false; return }
     let .Some(x) = vector.at_view(0) else { assert false; return }
-    assert x.as_f64() ?? 0.0 == -2.5
+    assert x.as_f64() ?? 0.0f64 == -2.5
 
     let potential = run("gravitational_potential", r#"{"source_mass":5,"distance":4,"big_g":2}"#)?
     assert number_at(potential, "potential") == -2.5
