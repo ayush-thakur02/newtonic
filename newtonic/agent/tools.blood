@@ -1220,6 +1220,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}"#,
             run: { a => try run_thermal_exchange(a) },
         },
+        Tool {
+            name: "radiative_cooling",
+            doc: "Cool a grey body by net thermal radiation into an isothermal enclosure.",
+            params: [
+                param("temperature", .Number, "K", "Initial temperature. Must be positive."),
+                param("bath", .Number, "K", "Enclosure temperature. Must be nonnegative."),
+                param("capacity", .Number, "J/K", "Heat capacity. Must be positive."),
+                param("area", .Number, "m^2", "Emitting area. Must be positive."),
+                param("emissivity", .Number, "", "Grey emissivity up to one. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("temperature", .Number, "K", "Final temperature."),
+                output("released", .Number, "J", "Net heat released."),
+            ],
+            example: r#"{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}"#,
+            run: { a => try run_radiative_cooling(a) },
+        },
     ]
 }
 
@@ -2230,5 +2248,20 @@ priv fn run_thermal_exchange(a: Args) -> std.json.Value fails { newtonic.Error }
         ("first", result.first),
         ("second", result.second),
         ("flux", result.flux),
+    ])
+}
+
+priv fn run_radiative_cooling(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.transport.radiative_cooling(
+        a.number("temperature")?,
+        a.number("bath")?,
+        a.number("capacity")?,
+        a.number("area")?,
+        a.number("emissivity")?,
+        a.number("time")?,
+    )?
+    record([
+        ("temperature", result.temperature),
+        ("released", result.released),
     ])
 }

@@ -173,3 +173,4 @@ access without JSON, call the physics modules directly.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `thermal_exchange` | `{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}` | Uniform temperatures and constant heat capacities |
+| `radiative_cooling` | `{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}` | Unit view factor, fixed emissivity, no convection |

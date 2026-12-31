@@ -33,3 +33,34 @@ pub fn thermal_exchange(temperature: f64, other: f64, capacity: f64, second: f64
         flux: newtonic.finite_result("flux", conductance * (state[0] - state[1]))?,
     }
 }
+
+/// Nonlinear radiative cooling.
+@derive(Copy)
+pub struct RadiativeCoolingResult {
+    /// Final temperature. (K)
+    pub temperature: f64
+    /// Net heat released. (J)
+    pub released: f64
+}
+
+/// Cool a grey body by net thermal radiation into an isothermal enclosure.
+/// Inputs in order are temperature (K), bath (K), capacity (J/K), area (m^2), emissivity (dimensionless), time (s).
+pub fn radiative_cooling(temperature: f64, bath: f64, capacity: f64, area: f64, emissivity: f64, time: f64) -> RadiativeCoolingResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_nonnegative("bath", bath)?
+    newtonic.require_positive("capacity", capacity)?
+    newtonic.require_positive("area", area)?
+    newtonic.require_nonnegative("emissivity", emissivity)?
+    newtonic.require_nonnegative("time", time)?
+    if emissivity > 1.0 { fail newtonic.Error.invalid("emissivity", "must not exceed one") }
+    let k = emissivity * newtonic.constants.SIGMA * area / capacity
+    let state: Vec<f64> = [temperature]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -k * (y[0] - bath) * (y[0] + bath) * (y[0] * y[0] + bath * bath)
+    }?
+    RadiativeCoolingResult {
+        temperature: newtonic.finite_result("temperature", state[0])?,
+        released: newtonic.finite_result("released", capacity * (temperature - state[0]))?,
+    }
+}

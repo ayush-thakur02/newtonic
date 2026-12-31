@@ -9,3 +9,12 @@ test "thermal_exchange agrees with total energy conservation and exponential equ
 test "thermal_exchange rejects invalid inputs" {
     assert (try thermal_exchange(400.0, 300.0, 10.0, 20.0, 5.0, -1.0)).is_err()
 }
+
+test "radiative_cooling agrees with the linear evolution of inverse cubed temperature in vacuum" {
+    let r = radiative_cooling(400.0, 0.0, 10.0, 1.0, 1.0, 1.0)?
+    assert newtonic.testing.close(1.0 / (r.temperature * r.temperature * r.temperature), 1.0 / 64000000.0 + 0.3 * newtonic.constants.SIGMA, 1e-7)
+}
+
+test "radiative_cooling rejects invalid inputs" {
+    assert (try radiative_cooling(400.0, 0.0, 10.0, 1.0, 2.0, 1.0)).is_err()
+}
