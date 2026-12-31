@@ -139,7 +139,15 @@ pub fn maxwell_density(mass: f64, temperature: f64, speed: f64) -> f64 fails { n
     newtonic.require_nonnegative("speed", speed)?
     let vp = (maxwell_speeds(mass, temperature)?).most_probable
     let x = speed / vp
-    4.0 / std.f64.sqrt(std.f64.PI) * x * x * std.f64.exp(-x * x) / vp
+    // For x >= 40 even division by the smallest positive f64 cannot lift the tail
+    // into range. Stop before squaring a potentially infinite ratio.
+    if x == 0.0 || x >= 40.0 { return 0.0 }
+    let scale = 4.0 / std.f64.sqrt(std.f64.PI)
+    if x > 26.0 || x < 1e-150 {
+        let log_density = std.f64.ln(scale) + 2.0 * std.f64.ln(x) - x * x - std.f64.ln(vp)
+        return newtonic.finite_result("density", std.f64.exp(log_density))?
+    }
+    newtonic.finite_result("density", scale * x * x * std.f64.exp(-x * x) / vp)?
 }
 
 /// What happens at one end of a rod.

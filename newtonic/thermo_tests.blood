@@ -147,3 +147,13 @@ test "Maxwell speeds obey square-root scaling beyond the range of squared speed"
     assert newtonic.testing.close(slow.most_probable * 1e200, reference.most_probable, 1e-14)
     assert (maxwell_speeds(1.0, 0.0)?).rms == 0.0
 }
+
+test "Maxwell tails can remain measurable after the exponential underflows" {
+    assert maxwell_density(1.0, 1.0, 1e308)? == 0.0
+    // Choose vp = 1e-200 m/s. At 30 vp, evaluate 3600 exp(-900) / (sqrt(pi) vp)
+    // in 40-digit decimal arithmetic. Squaring x amplifies rounding by about 1800.
+    let mass = 2.0 * newtonic.constants.K_B * 1e200
+    let density = maxwell_density(mass, 1e-200, 3e-199)?
+    assert newtonic.testing.close(density, 2.771365788737993e-188, 2e-12)
+    assert maxwell_density(mass, 1e-200, 0.0)? == 0.0
+}
