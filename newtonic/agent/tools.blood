@@ -1802,6 +1802,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"temperature":300.0,"energy":5000.0,"weight":3.0}"#,
             run: { a => try run_conformer_population(a) },
         },
+        Tool {
+            name: "translation_entropy",
+            doc: "Calculate the translational contribution to molar entropy and the phase space density of an ideal gas.",
+            params: [
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+                param("pressure", .Number, "Pa", "Gas pressure. Must be positive."),
+                param("particle", .Number, "kg", "Mass of a single particle. Must be positive."),
+            ],
+            outputs: [
+                output("wavelength", .Number, "m", "Thermal de Broglie wavelength."),
+                output("entropy", .Number, "J/(mol K)", "Molar translational entropy."),
+                output("degeneracy", .Number, "", "Number density times thermal wavelength cubed."),
+            ],
+            example: r#"{"temperature":300.0,"pressure":100000.0,"particle":6.6335209e-26}"#,
+            run: { a => try run_translation_entropy(a) },
+        },
     ]
 }
 
@@ -3248,5 +3264,18 @@ priv fn run_conformer_population(a: Args) -> std.json.Value fails { newtonic.Err
         ("first", result.first),
         ("second", result.second),
         ("capacity", result.capacity),
+    ])
+}
+
+priv fn run_translation_entropy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.translation_entropy(
+        a.number("temperature")?,
+        a.number("pressure")?,
+        a.number("particle")?,
+    )?
+    record([
+        ("wavelength", result.wavelength),
+        ("entropy", result.entropy),
+        ("degeneracy", result.degeneracy),
     ])
 }

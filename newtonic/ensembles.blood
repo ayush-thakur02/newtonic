@@ -56,3 +56,30 @@ pub fn conformer_population(temperature: f64, energy: f64, weight: f64) -> Confo
         capacity: newtonic.finite_result("capacity", newtonic.constants.R * (a / sum * x) * (b / sum * x))?,
     }
 }
+
+/// Ideal translational entropy and thermal wavelength.
+@derive(Copy)
+pub struct TranslationEntropyResult {
+    /// Thermal de Broglie wavelength. (m)
+    pub wavelength: f64
+    /// Molar translational entropy. (J/(mol K))
+    pub entropy: f64
+    /// Number density times thermal wavelength cubed. (dimensionless)
+    pub degeneracy: f64
+}
+
+/// Calculate the translational contribution to molar entropy and the phase space density of an ideal gas.
+/// Inputs in order are temperature (K), pressure (Pa), particle (kg).
+pub fn translation_entropy(temperature: f64, pressure: f64, particle: f64) -> TranslationEntropyResult fails { newtonic.Error } {
+    newtonic.require_positive("temperature", temperature)?
+    newtonic.require_positive("pressure", pressure)?
+    newtonic.require_positive("particle", particle)?
+    let thermal = newtonic.constants.K_B * temperature
+    let wave = newtonic.constants.H / std.f64.sqrt(std.f64.TAU * thermal) / std.f64.sqrt(particle)
+    let log_density = std.f64.ln(pressure) - std.f64.ln(thermal) + 3.0 * std.f64.ln(wave)
+    TranslationEntropyResult {
+        wavelength: newtonic.finite_result("wavelength", wave)?,
+        entropy: newtonic.finite_result("entropy", newtonic.constants.R * (2.5 - log_density))?,
+        degeneracy: newtonic.finite_result("degeneracy", std.f64.exp(log_density))?,
+    }
+}
