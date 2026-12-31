@@ -1,0 +1,40 @@
+/// Spin dynamics.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.gilbert_precession]].
+@derive(Copy)
+pub struct GilbertPrecessionResult {
+    /// Final mx. (dimensionless)
+    pub mx: f64
+    /// Final my. (dimensionless)
+    pub my: f64
+    /// Final mz. (dimensionless)
+    pub mz: f64
+}
+
+/// Evolve a unit macrospin in a constant axial field with Gilbert damping.
+/// Positive precession about +z. The half-angle tangent decays exponentially. The exact antiparallel state remains stationary. No anisotropy or thermal noise.
+/// Inputs in order are tilt (rad), azimuth (rad), omega (rad/s), damping (dimensionless), time (s).
+pub fn gilbert_precession(tilt: f64, azimuth: f64, omega: f64, damping: f64, time: f64) -> GilbertPrecessionResult fails { newtonic.Error } {
+    newtonic.require_finite("tilt", tilt)?
+    newtonic.require_finite("azimuth", azimuth)?
+    newtonic.require_nonnegative("omega", omega)?
+    newtonic.require_nonnegative("damping", damping)?
+    newtonic.require_nonnegative("time", time)?
+    if tilt < 0.0 || tilt > std.f64.PI { fail newtonic.Error.invalid("tilt", "must be in [0, pi]") }
+    let rate = omega / (1.0 + damping * damping)
+    let phase = azimuth + rate * time
+    let half = tilt * 0.5
+    let a = if tilt == std.f64.PI { 0.0 } else { std.f64.cos(half) }
+    let b = if tilt == std.f64.PI { 1.0 } else { std.f64.sin(half) * std.f64.exp(-damping * rate * time) }
+    let norm = a * a + b * b
+    let radial = 2.0 * a * b / norm
+    let mx = radial * std.f64.cos(phase)
+    let my = radial * std.f64.sin(phase)
+    let mz = (a * a - b * b) / norm
+    GilbertPrecessionResult {
+        mx: newtonic.finite_result("mx", mx)?,
+        my: newtonic.finite_result("my", my)?,
+        mz: newtonic.finite_result("mz", mz)?,
+    }
+}

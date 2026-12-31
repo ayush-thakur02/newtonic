@@ -1,0 +1,9 @@
+namespace newtonic.domains
+
+test "Gilbert precession keeps unit length and the antiparallel fixed point" {
+    let v = gilbert_precession(std.f64.PI / 2.0, 0.0, 2.0, 1.0, 1.0)?
+    assert (v.mx * v.mx + v.my * v.my + v.mz * v.mz - 1.0).abs() < 1e-14
+    assert (v.mz - std.f64.tanh(1.0)).abs() < 1e-14
+    let pole = gilbert_precession(std.f64.PI, 0.0, 3.0, 0.5, 100.0)?
+    assert pole.mz == -1.0
+}

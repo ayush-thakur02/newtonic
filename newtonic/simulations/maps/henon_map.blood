@@ -1,0 +1,36 @@
+/// Discrete dynamical systems.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.henon_map]].
+@derive(Copy)
+pub struct HenonMapResult {
+    /// Final x. (dimensionless)
+    pub x: f64
+    /// Final y. (dimensionless)
+    pub y: f64
+    /// Absolute Jacobian determinant per iteration. (dimensionless)
+    pub area_factor: f64
+}
+
+/// Iterate the dissipative Hénon map and report its local area factor.
+/// The simultaneous update is (1 − ax² + y, bx). Area changes by |b| each iteration. Escaping trajectories can overflow.
+/// Inputs in order are x (dimensionless), y (dimensionless), a (dimensionless), b (dimensionless), iterations (dimensionless).
+pub fn henon_map(x: f64, y: f64, a: f64, b: f64, iterations: u64) -> HenonMapResult fails { newtonic.Error } {
+    newtonic.require_finite("x", x)?
+    newtonic.require_finite("y", y)?
+    newtonic.require_finite("a", a)?
+    newtonic.require_finite("b", b)?
+    if iterations > 100000 { fail newtonic.Error.invalid("iterations", "at most 100000 per call") }
+    let u = x
+    let v = y
+    for _ in 0..iterations {
+        let next = newtonic.finite_result("x", 1.0 - a * u * u + v)?
+        v = newtonic.finite_result("y", b * u)?
+        u = next
+    }
+    HenonMapResult {
+        x: newtonic.finite_result("x", u)?,
+        y: newtonic.finite_result("y", v)?,
+        area_factor: newtonic.finite_result("area_factor", b.abs())?,
+    }
+}

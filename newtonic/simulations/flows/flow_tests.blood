@@ -23,3 +23,11 @@ test "identical locked rotators share a phase and Toda momentum and energy are c
     assert (pair.speed_a + pair.speed_b - 0.3).abs() < 1e-11
     assert (pair.energy - (std.f64.expm1(-0.5) + 0.525)).abs() < 1e-9
 }
+
+test "stationary junction and above-threshold laser balance" {
+    let j = josephson_phase(std.f64.PI / 2.0, 0.0, 0.2, 1.0, 4.0)?
+    assert j.voltage.abs() < 1e-14 && j.supercurrent == 1.0
+    let laser = laser_transient(1.0, 2.0, 3.0, 5.0, 10.0)?
+    assert laser.inversion == 1.0 && laser.photons == 2.0
+    assert (try laser_transient(0.0, -1.0, 2.0, 1.0, 1.0)).is_err()
+}

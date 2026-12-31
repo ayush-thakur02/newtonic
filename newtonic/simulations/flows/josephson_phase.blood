@@ -1,0 +1,39 @@
+/// Superconductivity.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.josephson_phase]].
+@derive(Copy)
+pub struct JosephsonPhaseResult {
+    /// Final phase. (rad)
+    pub phase: f64
+    /// Final voltage. (dimensionless)
+    pub voltage: f64
+    /// Final supercurrent. (dimensionless)
+    pub supercurrent: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Advance a resistively and capacitively shunted junction under DC bias.
+/// Time uses inverse plasma frequency. Voltage is the scaled phase derivative. Bias and sinusoidal supercurrent are in units of critical current.
+/// Inputs in order are phase (rad), voltage (dimensionless), damping (dimensionless), bias (dimensionless), time (dimensionless).
+pub fn josephson_phase(phase: f64, voltage: f64, damping: f64, bias: f64, time: f64) -> JosephsonPhaseResult fails { newtonic.Error } {
+    newtonic.require_finite("phase", phase)?
+    newtonic.require_finite("voltage", voltage)?
+    newtonic.require_nonnegative("damping", damping)?
+    newtonic.require_finite("bias", bias)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [phase, voltage]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = bias - damping * y[1] - std.f64.sin(y[0])
+    }?
+    let current = std.f64.sin(state[0])
+    JosephsonPhaseResult {
+        phase: newtonic.finite_result("phase", state[0])?,
+        voltage: newtonic.finite_result("voltage", state[1])?,
+        supercurrent: newtonic.finite_result("supercurrent", current)?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

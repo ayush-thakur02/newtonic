@@ -1,0 +1,38 @@
+/// Laser dynamics.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.laser_transient]].
+@derive(Copy)
+pub struct LaserTransientResult {
+    /// Final inversion. (dimensionless)
+    pub inversion: f64
+    /// Final photons. (dimensionless)
+    pub photons: f64
+    /// Accepted and rejected adaptive steps. (dimensionless)
+    pub steps: u64
+}
+
+/// Simulate a pumped single-mode class B laser without spontaneous emission.
+/// A uniform single-mode reduction of spiking dynamics. Pump and inversion use threshold units. Time uses photon lifetimes. The ratio is population lifetime divided by photon lifetime. Zero seed stays dark.
+/// Inputs in order are inversion (dimensionless), photons (dimensionless), pump (dimensionless), lifetime_ratio (dimensionless), time (dimensionless).
+pub fn laser_transient(inversion: f64, photons: f64, pump: f64, lifetime_ratio: f64, time: f64) -> LaserTransientResult fails { newtonic.Error } {
+    newtonic.require_nonnegative("inversion", inversion)?
+    newtonic.require_nonnegative("photons", photons)?
+    newtonic.require_nonnegative("pump", pump)?
+    newtonic.require_positive("lifetime_ratio", lifetime_ratio)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [inversion, photons]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = (pump - y[0] * (1.0 + y[1])) / lifetime_ratio
+        d[1] = (y[0] - 1.0) * y[1]
+    }?
+    if state[0] < 0.0 || state[1] < 0.0 {
+        fail newtonic.Error { kind: .NotConverged, at: "time", message: "population fell below zero at solver precision" }
+    }
+    LaserTransientResult {
+        inversion: newtonic.finite_result("inversion", state[0])?,
+        photons: newtonic.finite_result("photons", state[1])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

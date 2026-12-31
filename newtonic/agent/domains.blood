@@ -113,6 +113,100 @@ priv fn append_domains(mut all: Vec<Tool>) {
         example: r#"{"left":0.0,"right":0.5,"speed_a":0.0,"speed_b":0.0,"time":1.0}"#,
         run: { a => try run_toda_pair(a) },
     })
+    all.push(Tool {
+        name: "josephson_phase",
+        doc: "Advance a resistively and capacitively shunted junction under DC bias. Time uses inverse plasma frequency. Voltage is the scaled phase derivative. Bias and sinusoidal supercurrent are in units of critical current.",
+        params: [
+            param("phase", .Number, "rad", "Phase."),
+            param("voltage", .Number, "", "Voltage."),
+            param("damping", .Number, "", "Damping. Must be nonnegative."),
+            param("bias", .Number, "", "Bias."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("phase", .Number, "rad", "Final phase."),
+            output("voltage", .Number, "", "Final voltage."),
+            output("supercurrent", .Number, "", "Final supercurrent."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"phase":0.0,"voltage":0.0,"damping":0.2,"bias":1.2,"time":4.0}"#,
+        run: { a => try run_josephson_phase(a) },
+    })
+    all.push(Tool {
+        name: "laser_transient",
+        doc: "Simulate a pumped single-mode class B laser without spontaneous emission. A uniform single-mode reduction of spiking dynamics. Pump and inversion use threshold units. Time uses photon lifetimes. The ratio is population lifetime divided by photon lifetime. Zero seed stays dark.",
+        params: [
+            param("inversion", .Number, "", "Inversion. Must be nonnegative."),
+            param("photons", .Number, "", "Photons. Must be nonnegative."),
+            param("pump", .Number, "", "Pump. Must be nonnegative."),
+            param("lifetime_ratio", .Number, "", "Population to photon lifetime ratio. Must be positive."),
+            param("time", .Number, "", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("inversion", .Number, "", "Final inversion."),
+            output("photons", .Number, "", "Final photons."),
+            output("steps", .Integer, "", "Accepted and rejected adaptive steps."),
+        ],
+        cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+        example: r#"{"inversion":1.0,"photons":0.1,"pump":2.0,"lifetime_ratio":10.0,"time":20.0}"#,
+        run: { a => try run_laser_transient(a) },
+    })
+    all.push(Tool {
+        name: "gilbert_precession",
+        doc: "Evolve a unit macrospin in a constant axial field with Gilbert damping. Positive precession about +z. The half-angle tangent decays exponentially. The exact antiparallel state remains stationary. No anisotropy or thermal noise.",
+        params: [
+            param("tilt", .Number, "rad", "Tilt."),
+            param("azimuth", .Number, "rad", "Azimuth."),
+            param("omega", .Number, "rad/s", "Omega. Must be nonnegative."),
+            param("damping", .Number, "", "Damping. Must be nonnegative."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("mx", .Number, "", "Final mx."),
+            output("my", .Number, "", "Final my."),
+            output("mz", .Number, "", "Final mz."),
+        ],
+        example: r#"{"tilt":1.5,"azimuth":0.0,"omega":1000000.0,"damping":0.1,"time":1e-06}"#,
+        run: { a => try run_gilbert_precession(a) },
+    })
+    all.push(Tool {
+        name: "henon_map",
+        doc: "Iterate the dissipative Hénon map and report its local area factor. The simultaneous update is (1 − ax² + y, bx). Area changes by |b| each iteration. Escaping trajectories can overflow.",
+        params: [
+            param("x", .Number, "", "Initial x."),
+            param("y", .Number, "", "Initial y."),
+            param("a", .Number, "", "A."),
+            param("b", .Number, "", "B."),
+            param("iterations", .Integer, "", "Map iterations. At most 100000.").up_to(100000),
+        ],
+        outputs: [
+            output("x", .Number, "", "Final x."),
+            output("y", .Number, "", "Final y."),
+            output("area_factor", .Number, "", "Absolute Jacobian determinant per iteration."),
+        ],
+        cost: .Some({ a, _ => share(1, whole_of(a, "iterations"), 100000) }),
+        example: r#"{"x":0.0,"y":0.0,"a":1.4,"b":0.3,"iterations":40}"#,
+        run: { a => try run_henon_map(a) },
+    })
+    all.push(Tool {
+        name: "kicked_rotor",
+        doc: "Iterate the Chirikov standard map on the cylinder. Each kick adds K sin(angle) to momentum before the drift. The angle is wrapped to the principal branch after each drift. Energy is the dimensionless free kinetic energy.",
+        params: [
+            param("angle", .Number, "rad", "Angle."),
+            param("momentum", .Number, "", "Momentum."),
+            param("kick", .Number, "", "Kick."),
+            param("iterations", .Integer, "", "Map iterations. At most 100000.").up_to(100000),
+        ],
+        outputs: [
+            output("angle", .Number, "rad", "Final angle."),
+            output("momentum", .Number, "", "Final momentum."),
+            output("energy", .Number, "", "Final energy."),
+        ],
+        cost: .Some({ a, _ => share(1, whole_of(a, "iterations"), 100000) }),
+        example: r#"{"angle":0.5,"momentum":0.0,"kick":1.1,"iterations":50}"#,
+        run: { a => try run_kicked_rotor(a) },
+    })
 }
 
 priv fn run_lorenz_convection(a: Args) -> std.json.Value fails { newtonic.Error } {
@@ -197,6 +291,79 @@ priv fn run_toda_pair(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("right", result.right),
         ("speed_a", result.speed_a),
         ("speed_b", result.speed_b),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_josephson_phase(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.josephson_phase(
+        a.number("phase")?,
+        a.number("voltage")?,
+        a.number("damping")?,
+        a.number("bias")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("phase", result.phase),
+        ("voltage", result.voltage),
+        ("supercurrent", result.supercurrent),
+    ])
+}
+
+priv fn run_laser_transient(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.laser_transient(
+        a.number("inversion")?,
+        a.number("photons")?,
+        a.number("pump")?,
+        a.number("lifetime_ratio")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("inversion", result.inversion),
+        ("photons", result.photons),
+    ])
+}
+
+priv fn run_gilbert_precession(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.gilbert_precession(
+        a.number("tilt")?,
+        a.number("azimuth")?,
+        a.number("omega")?,
+        a.number("damping")?,
+        a.number("time")?,
+    )?
+    record([
+        ("mx", result.mx),
+        ("my", result.my),
+        ("mz", result.mz),
+    ])
+}
+
+priv fn run_henon_map(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.henon_map(
+        a.number("x")?,
+        a.number("y")?,
+        a.number("a")?,
+        a.number("b")?,
+        a.integer("iterations")?,
+    )?
+    record([
+        ("x", result.x),
+        ("y", result.y),
+        ("area_factor", result.area_factor),
+    ])
+}
+
+priv fn run_kicked_rotor(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.kicked_rotor(
+        a.number("angle")?,
+        a.number("momentum")?,
+        a.number("kick")?,
+        a.integer("iterations")?,
+    )?
+    record([
+        ("angle", result.angle),
+        ("momentum", result.momentum),
         ("energy", result.energy),
     ])
 }

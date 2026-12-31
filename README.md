@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-393_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-398_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 393 tools](#the-393-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 398 tools](#the-398-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 393 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 398 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -225,9 +225,9 @@ For an MCP client, call `cite` with `{"tool":"rabi_motion"}`. For a terminal, ru
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 393 tools
+## The 398 tools
 
-The catalog spans 30 categories with 138 base tools, 5 [additional simulations](docs/SIMULATIONS.md) and 250 [response analyses](docs/ANALYSIS.md).
+The catalog spans 35 categories with 138 base tools, 10 [additional simulations](docs/SIMULATIONS.md) and 250 [response analyses](docs/ANALYSIS.md).
 Combine any prefix below with one of ten suffixes, separated by an underscore.
 For example, `well_integral` integrates the ground-state probability density over a
 chosen part of a box, and `coverage_threshold` finds the pressure for a chosen coverage.
@@ -282,6 +282,11 @@ The [half-power plan](examples/plans/half_power.json) passes a calculated distan
 | Nonlinear electronics | [`chua_scroll`](docs/SIMULATIONS.md#nonlinear-electronics) | Simulate a Chua circuit with a symmetric piecewise-linear resistor. |
 | Phase synchronization | [`phase_locking`](docs/SIMULATIONS.md#phase-synchronization) | Evolve a pair of mutually coupled Sakaguchi–Kuramoto rotators. |
 | Lattice dynamics | [`toda_pair`](docs/SIMULATIONS.md#lattice-dynamics) | Evolve two equal unit masses coupled by one Toda bond. |
+| Superconductivity | [`josephson_phase`](docs/SIMULATIONS.md#superconductivity) | Advance a resistively and capacitively shunted junction under DC bias. |
+| Laser dynamics | [`laser_transient`](docs/SIMULATIONS.md#laser-dynamics) | Simulate a pumped single-mode class B laser without spontaneous emission. |
+| Spin dynamics | [`gilbert_precession`](docs/SIMULATIONS.md#spin-dynamics) | Evolve a unit macrospin in a constant axial field with Gilbert damping. |
+| Discrete dynamical systems | [`henon_map`](docs/SIMULATIONS.md#discrete-dynamical-systems) | Iterate the dissipative Hénon map and report its local area factor. |
+| Hamiltonian chaos | [`kicked_rotor`](docs/SIMULATIONS.md#hamiltonian-chaos) | Iterate the Chirikov standard map on the cylinder. |
 
 ## As a library
 

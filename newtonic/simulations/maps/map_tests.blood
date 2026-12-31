@@ -1,0 +1,16 @@
+namespace newtonic.domains
+
+test "Henon updates both coordinates from the previous state" {
+    let h = henon_map(1.0, 0.5, 1.4, 0.3, 1)?
+    assert (h.x - 0.1).abs() < 1e-14
+    assert h.y == 0.3 && h.area_factor == 0.3
+    assert (try henon_map(0.0, 0.0, 1.4, 0.3, 100001)).is_err()
+}
+
+test "rotor kicks before drifting and preserves momentum without kicks" {
+    let r = kicked_rotor(std.f64.PI / 2.0, 0.0, 1.0, 1)?
+    assert (r.angle - std.f64.PI / 2.0 - 1.0).abs() < 1e-14
+    let free = kicked_rotor(r.angle, r.momentum, 0.0, 100)?
+    assert free.momentum == 1.0 && free.energy == 0.5
+    assert free.angle.abs() <= std.f64.PI
+}

@@ -1,0 +1,36 @@
+/// Hamiltonian chaos.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.kicked_rotor]].
+@derive(Copy)
+pub struct KickedRotorResult {
+    /// Final angle. (rad)
+    pub angle: f64
+    /// Final momentum. (dimensionless)
+    pub momentum: f64
+    /// Final energy. (dimensionless)
+    pub energy: f64
+}
+
+/// Iterate the Chirikov standard map on the cylinder.
+/// Each kick adds K sin(angle) to momentum before the drift. The angle is wrapped to the principal branch after each drift. Energy is the dimensionless free kinetic energy.
+/// Inputs in order are angle (rad), momentum (dimensionless), kick (dimensionless), iterations (dimensionless).
+pub fn kicked_rotor(angle: f64, momentum: f64, kick: f64, iterations: u64) -> KickedRotorResult fails { newtonic.Error } {
+    newtonic.require_finite("angle", angle)?
+    newtonic.require_finite("momentum", momentum)?
+    newtonic.require_finite("kick", kick)?
+    if iterations > 100000 { fail newtonic.Error.invalid("iterations", "at most 100000 per call") }
+    let q = angle
+    let p = momentum
+    for _ in 0..iterations {
+        p += kick * std.f64.sin(q)
+        q += p
+        q = std.f64.atan2(std.f64.sin(q), std.f64.cos(q))
+    }
+    let kinetic = 0.5 * p * p
+    KickedRotorResult {
+        angle: newtonic.finite_result("angle", q)?,
+        momentum: newtonic.finite_result("momentum", p)?,
+        energy: newtonic.finite_result("energy", kinetic)?,
+    }
+}
