@@ -105,3 +105,43 @@ pub fn orbital_drag(mu: f64, radius: f64, speed: f64, drag: f64, time: f64) -> O
         momentum: newtonic.finite_result("momentum", state[3])?,
     }
 }
+
+/// Equatorial quadrupole perturbations.
+@derive(Copy)
+pub struct OblateOrbitResult {
+    /// Final distance. (m)
+    pub radius: f64
+    /// Radial velocity. (m/s)
+    pub radial: f64
+    /// Accumulated azimuth. (rad)
+    pub angle: f64
+    /// Specific angular momentum. (m^2/s)
+    pub momentum: f64
+}
+
+/// Propagate an equatorial test body in a static gravity field truncated after the second zonal harmonic.
+/// Inputs in order are mu (m^3/s^2), radius (m), speed (m/s), reference (m), quadrupole (dimensionless), time (s).
+pub fn oblate_orbit(mu: f64, radius: f64, speed: f64, reference: f64, quadrupole: f64, time: f64) -> OblateOrbitResult fails { newtonic.Error } {
+    newtonic.require_positive("mu", mu)?
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_finite("speed", speed)?
+    newtonic.require_positive("reference", reference)?
+    newtonic.require_finite("quadrupole", quadrupole)?
+    newtonic.require_nonnegative("time", time)?
+    if radius <= reference { fail newtonic.Error.invalid("radius", "must start outside the reference surface") }
+    let k = 1.5 * quadrupole * reference * reference
+    let state: Vec<f64> = [radius, 0.0, 0.0, radius * speed]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = (y[3] * y[3] / y[0] - mu * (1.0 + k / (y[0] * y[0]))) / (y[0] * y[0])
+        d[2] = y[3] / (y[0] * y[0])
+        d[3] = 0.0
+    }?
+    OblateOrbitResult {
+        radius: newtonic.finite_result("radius", state[0])?,
+        radial: newtonic.finite_result("radial", state[1])?,
+        angle: newtonic.finite_result("angle", state[2])?,
+        momentum: newtonic.finite_result("momentum", state[3])?,
+    }
+}

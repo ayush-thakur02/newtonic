@@ -1165,6 +1165,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}"#,
             run: { a => try run_orbital_drag(a) },
         },
+        Tool {
+            name: "oblate_orbit",
+            doc: "Propagate an equatorial test body in a static gravity field truncated after the second zonal harmonic.",
+            params: [
+                param("mu", .Number, "m^3/s^2", "Central gravitational parameter. Must be positive."),
+                param("radius", .Number, "m", "Initial distance from center. Must be positive."),
+                param("speed", .Number, "m/s", "Initial tangential velocity."),
+                param("reference", .Number, "m", "Equatorial reference radius. Must be positive."),
+                param("quadrupole", .Number, "", "Dimensionless second zonal coefficient."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("radius", .Number, "m", "Final distance."),
+                output("radial", .Number, "m/s", "Radial velocity."),
+                output("angle", .Number, "rad", "Accumulated azimuth."),
+                output("momentum", .Number, "m^2/s", "Specific angular momentum."),
+            ],
+            example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}"#,
+            run: { a => try run_oblate_orbit(a) },
+        },
     ]
 }
 
@@ -2122,6 +2142,23 @@ priv fn run_orbital_drag(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("radius")?,
         a.number("speed")?,
         a.number("drag")?,
+        a.number("time")?,
+    )?
+    record([
+        ("radius", result.radius),
+        ("radial", result.radial),
+        ("angle", result.angle),
+        ("momentum", result.momentum),
+    ])
+}
+
+priv fn run_oblate_orbit(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.oblate_orbit(
+        a.number("mu")?,
+        a.number("radius")?,
+        a.number("speed")?,
+        a.number("reference")?,
+        a.number("quadrupole")?,
         a.number("time")?,
     )?
     record([

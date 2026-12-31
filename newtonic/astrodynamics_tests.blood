@@ -27,3 +27,14 @@ test "orbital_drag agrees with exponential loss of specific angular momentum" {
 test "orbital_drag rejects invalid inputs" {
     assert (try orbital_drag(1.0, 2.0, 0.6, 0.1, -1.0)).is_err()
 }
+
+test "oblate_orbit agrees with a circular orbit in the perturbed field" {
+    let r = oblate_orbit(1.6, 2.0, 1.0, 1.0, 2.0 / 3.0, 1.0)?
+    assert newtonic.testing.close(r.radius, 2.0, 1e-7)
+    assert newtonic.testing.close(r.angle, 0.5, 1e-7)
+    assert newtonic.testing.close(r.radial, 0.0, 1e-7)
+}
+
+test "oblate_orbit rejects invalid inputs" {
+    assert (try oblate_orbit(1.0, 2.0, 0.6, 1.0, 0.01, -1.0)).is_err()
+}

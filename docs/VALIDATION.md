@@ -83,6 +83,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `astrodynamics.hill_motion` | the closed two-to-one relative ellipse | 1e-7 or exact |
 | `astrodynamics.tidal_libration` | conserved rotational and tidal energy | 1e-7 or exact |
 | `astrodynamics.orbital_drag` | exponential loss of specific angular momentum | 1e-7 or exact |
+| `astrodynamics.oblate_orbit` | a circular orbit in the perturbed field | 1e-7 or exact |
 
 ## Closed-form checks
 
