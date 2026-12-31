@@ -235,3 +235,19 @@ and checks the returned field names and order.
 The library has no clock, file, network or random access, so the same input gives the same output on
 the same build. A test checks this for every tool. Bit-for-bit equality between CPU architectures or
 compiler versions is not promised.
+
+## Independent response checks
+
+After building the CLI, run `python3 scripts/check_analysis.py` with Python 3.10
+or newer. This local check uses the standard library and separate equations for the
+25 example curves. It exercises all ten methods per curve, including direct Fourier
+sums, barycentric interpolation, a finer three-point derivative and composite Simpson
+integration. The derivative comparisons use a tolerance of 1e-4 and the integral
+comparison uses 1e-6. Other comparisons use 1e-10. Each allows either a relative
+error or an absolute error scaled to the corresponding response or output unit.
+
+The peak check compares the returned height with the independent equation at the
+reported coordinate and with the largest of 65 sample values. It cannot prove a
+global maximum. These comparisons apply to the catalog examples only. The Blood
+tests also check invalid intervals, singular regressions, an equal-rate cascade and
+a phase-shifted sinusoid.

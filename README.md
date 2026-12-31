@@ -238,10 +238,12 @@ chosen part of a box, and `coverage_threshold` finds the pressure for a chosen c
 ```sh
 dist/newtonic call coverage_threshold '{"affinity":1,"lower":0,"upper":3,"target":0.5}'
 dist/newtonic cite coverage_threshold
+dist/newtonic plan examples/plans/half_power.json
 ```
 
 Expect half coverage at 1 Pa. The citation includes the numerical method and the
 underlying study under `model_paper`.
+The [half-power plan](examples/plans/half_power.json) passes a calculated distance to the optical model so you can verify the transmitted power is 0.5 W.
 
 | Area | Existing tools | Analysis prefix |
 | --- | --- | --- |

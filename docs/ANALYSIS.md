@@ -36,6 +36,8 @@ These statistics describe the model on the chosen grid. They do not estimate exp
 uncertainty. Split intervals around narrow resonances, fast oscillations or turning points
 and repeat at a smaller scale. Finite differences amplify cancellation on nearly flat curves.
 
+Run `python3 scripts/check_analysis.py` after building to compare all 250 examples with independent calculations. See [test tolerances](VALIDATION.md#independent-response-checks).
+
 ## Response models
 
 | Area | Prefix | Response | Coordinate and domain | Parameters in order |
