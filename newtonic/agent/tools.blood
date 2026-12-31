@@ -1378,6 +1378,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"left":2.0,"right":3.0,"kd":2.0}"#,
             run: { a => try run_pair_association(a) },
         },
+        Tool {
+            name: "salt_precipitation",
+            doc: "Resolve precipitation of a one-to-one salt from its dissolved ion totals.",
+            params: [
+                param("cation", .Number, "mol/m^3", "Initial cation. Must be positive."),
+                param("anion", .Number, "mol/m^3", "Initial anion. Must be positive."),
+                param("product", .Number, "mol^2/m^6", "Solubility product. Must be positive."),
+            ],
+            outputs: [
+                output("cation", .Number, "mol/m^3", "Remaining cation."),
+                output("anion", .Number, "mol/m^3", "Remaining anion."),
+                output("solid", .Number, "mol/m^3", "Precipitate per solution volume."),
+            ],
+            example: r#"{"cation":3.0,"anion":2.0,"product":2.0}"#,
+            run: { a => try run_salt_precipitation(a) },
+        },
     ]
 }
 
@@ -2492,5 +2508,18 @@ priv fn run_pair_association(a: Args) -> std.json.Value fails { newtonic.Error }
         ("complexed", result.complexed),
         ("free_left", result.free_left),
         ("free_right", result.free_right),
+    ])
+}
+
+priv fn run_salt_precipitation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.salt_precipitation(
+        a.number("cation")?,
+        a.number("anion")?,
+        a.number("product")?,
+    )?
+    record([
+        ("cation", result.cation),
+        ("anion", result.anion),
+        ("solid", result.solid),
     ])
 }

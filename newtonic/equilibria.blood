@@ -101,3 +101,31 @@ pub fn pair_association(left: f64, right: f64, kd: f64) -> PairAssociationResult
         free_right: newtonic.finite_result("free_right", right - bound)?,
     }
 }
+
+/// Common-ion precipitation equilibrium.
+@derive(Copy)
+pub struct SaltPrecipitationResult {
+    /// Remaining cation. (mol/m^3)
+    pub cation: f64
+    /// Remaining anion. (mol/m^3)
+    pub anion: f64
+    /// Precipitate per solution volume. (mol/m^3)
+    pub solid: f64
+}
+
+/// Resolve precipitation of a one-to-one salt from its dissolved ion totals.
+/// Inputs in order are cation (mol/m^3), anion (mol/m^3), product (mol^2/m^6).
+pub fn salt_precipitation(cation: f64, anion: f64, product: f64) -> SaltPrecipitationResult fails { newtonic.Error } {
+    newtonic.require_positive("cation", cation)?
+    newtonic.require_positive("anion", anion)?
+    newtonic.require_positive("product", product)?
+    let gap = (cation - anion).abs()
+    let root = std.f64.sqrt(product)
+    let residual = root * (root / (std.f64.hypot(0.5 * gap, root) + 0.5 * gap))
+    let solid = std.f64.max(0.0, std.f64.min(cation, anion) - residual)
+    SaltPrecipitationResult {
+        cation: newtonic.finite_result("cation", cation - solid)?,
+        anion: newtonic.finite_result("anion", anion - solid)?,
+        solid: newtonic.finite_result("solid", solid)?,
+    }
+}

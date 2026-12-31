@@ -30,3 +30,14 @@ test "pair_association agrees with a unit concentration of complex at the specif
 test "pair_association rejects invalid inputs" {
     assert (try pair_association(-1.0, 3.0, 2.0)).is_err()
 }
+
+test "salt_precipitation agrees with saturation and unchanged ion excess" {
+    let r = salt_precipitation(3.0, 2.0, 2.0)?
+    assert newtonic.testing.close(r.cation * r.anion, 2.0, 1e-7)
+    assert newtonic.testing.close(r.cation - r.anion, 1.0, 1e-7)
+    assert newtonic.testing.close(r.solid, 1.0, 1e-7)
+}
+
+test "salt_precipitation rejects invalid inputs" {
+    assert (try salt_precipitation(-1.0, 2.0, 2.0)).is_err()
+}
