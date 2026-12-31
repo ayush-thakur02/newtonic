@@ -51,3 +51,13 @@ test "optical_shelving agrees with the two-state saturation limit without shelvi
 test "optical_shelving rejects invalid inputs" {
     assert (try optical_shelving(1.0, 1.0, 0.5, 0.2, -1.0)).is_err()
 }
+
+test "transfer_distance agrees with the half-efficiency distance" {
+    let r = transfer_distance(5e-09, 4e-09, 2e-09)?
+    assert newtonic.testing.close(r.distance, 5e-9, 1e-7)
+    assert newtonic.testing.close(r.efficiency, 0.5, 1e-7)
+}
+
+test "transfer_distance rejects invalid inputs" {
+    assert (try transfer_distance(1.0, 1.0, 1.0)).is_err()
+}

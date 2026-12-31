@@ -2405,6 +2405,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
             run: { a => try run_mode_entropy(a) },
         },
+        Tool {
+            name: "transfer_distance",
+            doc: "Infer pair separation and transfer efficiency from donor lifetimes with and without an acceptor.",
+            params: [
+                param("radius", .Number, "m", "Förster radius. Must be positive."),
+                param("lifetime", .Number, "s", "Unquenched donor lifetime. Must be positive."),
+                param("quenched", .Number, "s", "Lifetime with acceptor. Must be positive."),
+            ],
+            outputs: [
+                output("efficiency", .Number, "", "Transfer probability."),
+                output("distance", .Number, "m", "Donor to acceptor distance."),
+            ],
+            example: r#"{"radius":5e-09,"lifetime":4e-09,"quenched":2e-09}"#,
+            run: { a => try run_transfer_distance(a) },
+        },
     ]
 }
 
@@ -4326,5 +4341,17 @@ priv fn run_mode_entropy(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("entropy", result.entropy),
         ("free_energy", result.free_energy),
+    ])
+}
+
+priv fn run_transfer_distance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.transfer_distance(
+        a.number("radius")?,
+        a.number("lifetime")?,
+        a.number("quenched")?,
+    )?
+    record([
+        ("efficiency", result.efficiency),
+        ("distance", result.distance),
     ])
 }

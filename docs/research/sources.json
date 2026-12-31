@@ -2262,5 +2262,21 @@
       "doi": "10.1002/andp.19063270110",
       "url": "https://doi.org/10.1002/andp.19063270110"
     }
+  },
+  "transfer_distance": {
+    "role": "model",
+    "paper": {
+      "title": "Zwischenmolekulare Energiewanderung und Fluoreszenz",
+      "authors": [
+        "Th. Förster"
+      ],
+      "year": 1948,
+      "journal": "Annalen der Physik",
+      "volume": "437",
+      "issue": "1-2",
+      "page": "55-75",
+      "doi": "10.1002/andp.19484370105",
+      "url": "https://doi.org/10.1002/andp.19484370105"
+    }
   }
 }

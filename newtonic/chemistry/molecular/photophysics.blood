@@ -177,3 +177,26 @@ pub fn optical_shelving(pump: f64, decay: f64, trap: f64, recovery: f64, time: f
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Donor separation from lifetime quenching.
+@derive(Copy)
+pub struct TransferDistanceResult {
+    /// Transfer probability. (dimensionless)
+    pub efficiency: f64
+    /// Donor to acceptor distance. (m)
+    pub distance: f64
+}
+
+/// Infer pair separation and transfer efficiency from donor lifetimes with and without an acceptor.
+/// Inputs in order are radius (m), lifetime (s), quenched (s).
+pub fn transfer_distance(radius: f64, lifetime: f64, quenched: f64) -> TransferDistanceResult fails { newtonic.Error } {
+    newtonic.require_positive("radius", radius)?
+    newtonic.require_positive("lifetime", lifetime)?
+    newtonic.require_positive("quenched", quenched)?
+    if quenched >= lifetime { fail newtonic.Error.invalid("quenched", "must be shorter than the unquenched lifetime") }
+    let gap = lifetime - quenched
+    TransferDistanceResult {
+        efficiency: newtonic.finite_result("efficiency", gap / lifetime)?,
+        distance: newtonic.finite_result("distance", radius * std.f64.exp((std.f64.ln(quenched) - std.f64.ln(gap)) / 6.0))?,
+    }
+}
