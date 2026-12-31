@@ -9,3 +9,12 @@ test "hill_motion agrees with the closed two-to-one relative ellipse" {
 test "hill_motion rejects invalid inputs" {
     assert (try hill_motion(1.0, 1.0, 0.0, 0.0, -2.0, -1.0)).is_err()
 }
+
+test "tidal_libration agrees with conserved rotational and tidal energy" {
+    let r = tidal_libration(1.0, 0.5, 0.5, 0.0, 1.0)?
+    assert newtonic.testing.close(r.spin * r.spin + 1.5 * std.f64.sin(r.angle) * std.f64.sin(r.angle), 1.5 * std.f64.sin(0.5) * std.f64.sin(0.5), 1e-7)
+}
+
+test "tidal_libration rejects invalid inputs" {
+    assert (try tidal_libration(1.0, 1.1, 0.5, 0.0, 1.0)).is_err()
+}

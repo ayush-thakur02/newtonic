@@ -81,6 +81,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `coherence.cavity_exchange` | equal-loss damped vacuum oscillations | 1e-7 or exact |
 | `coherence.lambda_transfer` | complete transfer after a symmetric bright-state cycle | 1e-7 or exact |
 | `astrodynamics.hill_motion` | the closed two-to-one relative ellipse | 1e-7 or exact |
+| `astrodynamics.tidal_libration` | conserved rotational and tidal energy | 1e-7 or exact |
 
 ## Closed-form checks
 

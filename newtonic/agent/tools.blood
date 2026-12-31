@@ -1129,6 +1129,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"motion":1.0,"radial":1.0,"along":0.0,"vx":0.0,"vy":-2.0,"time":1.0}"#,
             run: { a => try run_hill_motion(a) },
         },
+        Tool {
+            name: "tidal_libration",
+            doc: "Rotate a triaxial satellite relative to the local vertical on a circular orbit.",
+            params: [
+                param("motion", .Number, "rad/s", "Mean orbital angular speed. Must be positive."),
+                param("shape", .Number, "", "Principal moment difference divided by polar moment, at most one. Must be nonnegative."),
+                param("angle", .Number, "rad", "Initial attitude offset."),
+                param("spin", .Number, "rad/s", "Initial relative spin."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("angle", .Number, "rad", "Final relative angle."),
+                output("spin", .Number, "rad/s", "Relative spin."),
+            ],
+            example: r#"{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}"#,
+            run: { a => try run_tidal_libration(a) },
+        },
     ]
 }
 
@@ -2063,5 +2080,19 @@ priv fn run_hill_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("along", result.along),
         ("vx", result.vx),
         ("vy", result.vy),
+    ])
+}
+
+priv fn run_tidal_libration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.astrodynamics.tidal_libration(
+        a.number("motion")?,
+        a.number("shape")?,
+        a.number("angle")?,
+        a.number("spin")?,
+        a.number("time")?,
+    )?
+    record([
+        ("angle", result.angle),
+        ("spin", result.spin),
     ])
 }

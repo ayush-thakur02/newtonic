@@ -38,3 +38,33 @@ pub fn hill_motion(motion: f64, radial: f64, along: f64, vx: f64, vy: f64, time:
         vy: newtonic.finite_result("vy", state[3])?,
     }
 }
+
+/// Gravity-gradient libration.
+@derive(Copy)
+pub struct TidalLibrationResult {
+    /// Final relative angle. (rad)
+    pub angle: f64
+    /// Relative spin. (rad/s)
+    pub spin: f64
+}
+
+/// Rotate a triaxial satellite relative to the local vertical on a circular orbit.
+/// Inputs in order are motion (rad/s), shape (dimensionless), angle (rad), spin (rad/s), time (s).
+pub fn tidal_libration(motion: f64, shape: f64, angle: f64, spin: f64, time: f64) -> TidalLibrationResult fails { newtonic.Error } {
+    newtonic.require_positive("motion", motion)?
+    newtonic.require_nonnegative("shape", shape)?
+    newtonic.require_finite("angle", angle)?
+    newtonic.require_finite("spin", spin)?
+    newtonic.require_nonnegative("time", time)?
+    if shape > 1.0 { fail newtonic.Error.invalid("shape", "must not exceed one") }
+    let state: Vec<f64> = [angle, spin]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = y[1]
+        d[1] = -1.5 * shape * motion * motion * std.f64.sin(2.0 * y[0])
+    }?
+    TidalLibrationResult {
+        angle: newtonic.finite_result("angle", state[0])?,
+        spin: newtonic.finite_result("spin", state[1])?,
+    }
+}
