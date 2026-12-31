@@ -37,3 +37,36 @@ pub fn acid_balance(total: f64, ka: f64, kw: f64) -> AcidBalanceResult fails { n
         hydroxide: newtonic.finite_result("hydroxide", kw / h)?,
     }
 }
+
+/// Diprotic acid speciation at fixed pH.
+@derive(Copy)
+pub struct DiproticSpeciationResult {
+    /// Neutral acid. (mol/m^3)
+    pub neutral: f64
+    /// Monoanion. (mol/m^3)
+    pub single: f64
+    /// Dianion. (mol/m^3)
+    pub double_anion: f64
+}
+
+/// Partition a diprotic acid between neutral, singly charged and doubly charged species at imposed pH.
+/// Inputs in order are total (mol/m^3), ph (dimensionless), first (dimensionless), second (dimensionless).
+pub fn diprotic_speciation(total: f64, ph: f64, first: f64, second: f64) -> DiproticSpeciationResult fails { newtonic.Error } {
+    newtonic.require_positive("total", total)?
+    newtonic.require_finite("ph", ph)?
+    newtonic.require_finite("first", first)?
+    newtonic.require_finite("second", second)?
+    // Normalize logarithmic weights before exponentiating.
+    let x = ph - first
+    let y = x + (ph - second)
+    let top = std.f64.max(0.0, std.f64.max(x, y))
+    let a = std.f64.pow(10.0, -top)
+    let b = std.f64.pow(10.0, x - top)
+    let c = std.f64.pow(10.0, y - top)
+    let sum = a + b + c
+    DiproticSpeciationResult {
+        neutral: newtonic.finite_result("neutral", total * a / sum)?,
+        single: newtonic.finite_result("single", total * b / sum)?,
+        double_anion: newtonic.finite_result("double_anion", total * c / sum)?,
+    }
+}

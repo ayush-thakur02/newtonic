@@ -91,6 +91,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
 | `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
 | `equilibria.acid_balance` | charge balance and the mass action quotient | 1e-7 or exact |
+| `equilibria.diprotic_speciation` | equal endpoint populations at the midpoint of the two pKa values | 1e-7 or exact |
 
 ## Adaptive simulations
 

@@ -9,3 +9,14 @@ test "acid_balance agrees with charge balance and the mass action quotient" {
 test "acid_balance rejects invalid inputs" {
     assert (try acid_balance(-1.0, 0.01, 1e-08)).is_err()
 }
+
+test "diprotic_speciation agrees with equal endpoint populations at the midpoint of the two pKa values" {
+    let r = diprotic_speciation(1.0, 6.0, 4.0, 8.0)?
+    assert newtonic.testing.close(r.neutral, r.double_anion, 1e-7)
+    assert newtonic.testing.close(r.single, 100.0 / 102.0, 1e-7)
+    assert newtonic.testing.close(r.neutral + r.single + r.double_anion, 1.0, 1e-7)
+}
+
+test "diprotic_speciation rejects invalid inputs" {
+    assert (try diprotic_speciation(-1.0, 6.0, 4.0, 8.0)).is_err()
+}

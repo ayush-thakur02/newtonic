@@ -199,3 +199,4 @@ limits and shorten the time interval before retrying.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `acid_balance` | `{"total":1.0,"ka":0.01,"kw":1e-08}` | Ideal dilute solution, no background salt |
+| `diprotic_speciation` | `{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}` | Fixed pH, ideal activities |

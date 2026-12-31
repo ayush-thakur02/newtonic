@@ -1345,6 +1345,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"total":1.0,"ka":0.01,"kw":1e-08}"#,
             run: { a => try run_acid_balance(a) },
         },
+        Tool {
+            name: "diprotic_speciation",
+            doc: "Partition a diprotic acid between neutral, singly charged and doubly charged species at imposed pH.",
+            params: [
+                param("total", .Number, "mol/m^3", "Analytical concentration. Must be positive."),
+                param("ph", .Number, "", "Imposed pH."),
+                param("first", .Number, "", "First pKa."),
+                param("second", .Number, "", "Second pKa."),
+            ],
+            outputs: [
+                output("neutral", .Number, "mol/m^3", "Neutral acid."),
+                output("single", .Number, "mol/m^3", "Monoanion."),
+                output("double_anion", .Number, "mol/m^3", "Dianion."),
+            ],
+            example: r#"{"total":1.0,"ph":6.0,"first":4.0,"second":8.0}"#,
+            run: { a => try run_diprotic_speciation(a) },
+        },
     ]
 }
 
@@ -2432,5 +2449,19 @@ priv fn run_acid_balance(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("hydrogen", result.hydrogen),
         ("anion", result.anion),
         ("hydroxide", result.hydroxide),
+    ])
+}
+
+priv fn run_diprotic_speciation(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.equilibria.diprotic_speciation(
+        a.number("total")?,
+        a.number("ph")?,
+        a.number("first")?,
+        a.number("second")?,
+    )?
+    record([
+        ("neutral", result.neutral),
+        ("single", result.single),
+        ("double_anion", result.double_anion),
     ])
 }
