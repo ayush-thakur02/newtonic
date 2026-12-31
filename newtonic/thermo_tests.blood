@@ -119,3 +119,10 @@ test "thermodynamics refuses unphysical input" {
     let rod = Rod { temperature: [1.0, 2.0], length: 1.0, diffusivity: 1.0, left: .Fixed, right: .Fixed }
     assert (try rod.run(0.1, 1)).is_err()
 }
+
+test "ideal gas pressure is intensive even at extreme scales" {
+    assert newtonic.testing.close(ideal_gas_pressure(1e308, 300.0, 1e308)?, 300.0 * newtonic.constants.R, 1e-13)
+    assert newtonic.testing.close(ideal_gas_pressure(1e-250, 1e-200, 1e-250)?, 1e-200 * newtonic.constants.R, 1e-13)
+    assert ideal_gas_pressure(1e308, 0.0, 1.0)? == 0.0
+    assert (try ideal_gas_pressure(1e308, 300.0, 1.0)).is_err()
+}

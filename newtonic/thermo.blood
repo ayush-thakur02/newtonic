@@ -7,7 +7,14 @@ pub fn ideal_gas_pressure(n: f64, temperature: f64, volume: f64) -> f64 fails { 
     newtonic.require_nonnegative("n", n)?
     newtonic.require_nonnegative("temperature", temperature)?
     newtonic.require_positive("volume", volume)?
-    n * newtonic.constants.R * temperature / volume
+    if n == 0.0 || temperature == 0.0 { return 0.0 }
+    let numerator = n * newtonic.constants.R * temperature
+    if std.f64.is_finite(numerator) && numerator >= 2.2250738585072014e-308 {
+        return newtonic.finite_result("pressure", numerator / volume)?
+    }
+    // A very large or subnormal nRT can still give an ordinary pressure after division.
+    let log_pressure = std.f64.ln(n) - std.f64.ln(volume) + std.f64.ln(temperature) + std.f64.ln(newtonic.constants.R)
+    newtonic.finite_result("pressure", std.f64.exp(log_pressure))?
 }
 
 /// Entropy change of `n` moles of ideal gas with molar heat capacity `cv` (J/(mol K)) going from
