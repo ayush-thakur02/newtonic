@@ -1,6 +1,9 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg"><img src="docs/images/banner-light.svg" alt="Newtonic: physics and chemistry for code and AI agents" width="100%"></picture>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/lorenz.png">
+  <img src="docs/images/lorenz.gif" alt="Newtonic 0.3.0. The moving point on the Lorenz attractor follows the circulation trace at left." width="100%">
+</picture>
 
 [![Release](https://img.shields.io/github/v/release/ayush-thakur02/newtonic-blood)](https://github.com/ayush-thakur02/newtonic-blood/releases/latest)
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
@@ -10,39 +13,61 @@
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 403 tools](#the-403-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 403 tools](#the-403-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Speed](#speed) · [Contributing](#contributing)
 
 </div>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tower-dark.svg"><img src="docs/images/tower-light.svg" alt="A heavy ball knocks over a pyramid of ten boxes, simulated by Newtonic" width="100%"></picture>
+Newtonic runs **403 scientific tools across 40 categories**. Start with a single
+calculation, pass its output into a multi-step plan, or use the typed Blood library
+to control the integration yourself. The same catalog powers the CLI and MCP server.
 
-Language models are poor at arithmetic and worse at integrating equations of motion. Newtonic gives
-them, and ordinary programs, physics they can call: orbits, collisions, waves, light, quantum wells,
-relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics and chemical reactions.
-
-- **Checked, not assumed.** Every module is compared with something other than itself: an exact
-  solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 403 tools carries a JSON Schema, units, a working example, and errors
-  that name the argument to fix.
-- **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
-- **Safe to call.** The library has no access to files, network, clock or random numbers, and the
-  compiler enforces it. The same input gives the same output.
+| I want to… | Start here |
+| --- | --- |
+| Reproduce a simulation | [15 new models with runnable inputs](docs/SIMULATIONS.md) |
+| Estimate a threshold, fit measurements or integrate a response | [250 analyses across 25 models](docs/ANALYSIS.md) |
+| Check which paper a calculation uses | [Research index](docs/research/README.md) or `newtonic cite TOOL` |
+| Connect a coding agent | [MCP configuration and plan syntax](docs/AGENTS_GUIDE.md) |
+| Assess numerical error | [Validation checks](#how-far-to-trust-it) and [measured performance](#speed) |
 
 > [!WARNING]
-> Newtonic is young, and Blood is pre-alpha. Expect breaking changes, and do not use it where a wrong
-> answer could hurt someone.
+> Newtonic is experimental and Blood is pre-alpha. Use independent verification for
+> consequential decisions. Do not rely on these simulations for safety-critical work.
 
 ## What it can do
 
-The curves below come from Newtonic simulations. The moving points follow the calculated
-states. Each faint line shows the full trajectory.
+The header follows a Lorenz trajectory from scaled time 30 to 42. The orange segment
+shows recent motion, and the graph tracks circulation as the trajectory switches lobes.
+[Inspect the full-size frame](docs/images/lorenz.png) or [run the equations](docs/SIMULATIONS.md#atmospheric-convection).
 
-| Physics | Chemistry |
-| --- | --- |
-| ![A resonant drive inverts a two-level system while detuning limits excitation to one half](docs/images/rabi.gif) | ![Intermediate B reaches a maximum as product C accumulates](docs/images/cascade.gif) |
-| [Run the Rabi cycle](examples/plans/rabi_cycle.json) | `newtonic describe reaction_cascade` |
-| ![Increasing resistance broadens the resonance and lowers peak power](docs/images/resonance.svg) | ![A diprotic acid shifts from a monoanion to a dianion near pH 8](docs/images/speciation.svg) |
-| [Run the circuit plan](examples/plans/resonance.json) | `newtonic describe diprotic_speciation` |
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/membrane.png">
+  <img src="docs/images/membrane.gif" alt="A fixed membrane seen as a moving mesh and as a displacement field in millimetres." width="100%">
+</picture>
+
+**Four standing waves, one surface.** The mesh and the overhead map show the same
+2,401 displacements from `vibrating_membrane`. Red and blue mark opposite directions.
+Watch the nearly stationary lines move as the modes slip out of phase. The mesh
+magnifies height. Read the colour bar for the physical amplitude. [Still image](docs/images/membrane.png)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/bloch.png">
+  <img src="docs/images/bloch.gif" alt="Two Bloch vectors and a synchronized heat map of excitation versus time and frequency offset." width="100%">
+</picture>
+
+**Why the detuned drive misses full inversion.** Each vertical slice combines 81
+`rabi_motion` calls. On resonance the excited fraction reaches one at 1 s. At a
+detuning equal to the drive rate it peaks at one half. The vectors show the corresponding
+states on the Bloch sphere. [Run the cycle](examples/plans/rabi_cycle.json) · [Still image](docs/images/bloch.png)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/branching.png">
+  <img src="docs/images/branching.gif" alt="A decaying reactant feeds a transient intermediate, then two products in a three-to-one ratio." width="100%">
+</picture>
+
+**Follow the material balance.** The reaction `A → B → C or D` starts with
+1 mol/m³ of A. B peaks at 1 s when production and depletion balance. C and D
+accumulate in a 3:1 ratio. The coloured areas track concentrations computed by
+`reaction_cascade`. [Inspect the kinetic checks](docs/VALIDATION.md) · [Still image](docs/images/branching.png)
 
 <details>
 <summary>More simulations — gravity, shock waves, optics and quantum tunnelling</summary>
@@ -50,8 +75,8 @@ states. Each faint line shows the full trajectory.
 
 | | |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-eight-dark.svg"><img src="docs/images/figure-eight-light.svg" alt="Three equal masses follow the same figure-eight path"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shock-tube-dark.svg"><img src="docs/images/shock-tube-light.svg" alt="Density in a shock tube, falling in steps from left to right"></picture> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/coating-dark.svg"><img src="docs/images/coating-light.svg" alt="Bare glass reflects 4.3% of light; with a coating it reflects under 2.6%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tunnelling-dark.svg"><img src="docs/images/tunnelling-light.svg" alt="Two thin barriers with a gap let electrons of certain energies through almost completely"></picture> |
+| <img src="docs/images/figure-eight-light.svg" alt="Three equal masses follow the same figure-eight path"> | <img src="docs/images/shock-tube-light.svg" alt="Density in a shock tube, falling in steps from left to right"> |
+| <img src="docs/images/coating-light.svg" alt="Bare glass reflects 4.3% of light; with a coating it reflects under 2.6%"> | <img src="docs/images/tunnelling-light.svg" alt="Two thin barriers with a gap let electrons of certain energies through almost completely"> |
 
 </details>
 
@@ -61,15 +86,15 @@ states. Each faint line shows the full trajectory.
 
 ### Linux x86-64 binary
 
-The [v0.2.0 release](https://github.com/ayush-thakur02/newtonic-blood/releases/tag/v0.2.0)
+The [v0.3.0 release](https://github.com/ayush-thakur02/newtonic-blood/releases/tag/v0.3.0)
 includes a CLI and MCP server built on Ubuntu 24.04. Run the following in an empty directory.
 The checksum verifies the downloaded archive against the release manifest.
 
 ```sh
 (
   set -eu
-  url=https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.2.0
-  archive=newtonic-0.2.0-linux-x86_64.tar.gz
+  url=https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.3.0
+  archive=newtonic-0.3.0-linux-x86_64.tar.gz
   curl -fLO "$url/$archive"
   curl -fLO "$url/SHA256SUMS.txt"
   sha256sum -c SHA256SUMS.txt
@@ -79,18 +104,18 @@ The checksum verifies the downloaded archive against the release manifest.
 )
 ```
 
-Expect `newtonic 0.2.0` and `{"efficiency":0.4}`. Use `./newtonic` in place of
+Expect `newtonic 0.3.0` and `{"efficiency":0.4}`. Use `./newtonic` in place of
 `dist/newtonic` in the examples below. The [installation guide](docs/INSTALL.md)
 covers local installation, example files and troubleshooting.
 
-For all ten plans and the machine-readable catalog, download the
-[starter kit](https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.2.0/newtonic-0.2.0-starter.zip)
+For all 12 plans and the machine-readable catalog, download the
+[starter kit](https://github.com/ayush-thakur02/newtonic-blood/releases/download/v0.3.0/newtonic-0.3.0-starter.zip)
 and open `START.md`. Browse the [plan index](examples/README.md) for expected results.
 
 ### Build from source
 
 Use the default branch for current tools. For the exact published code, add
-`--branch v0.2.0` to the clone command.
+`--branch v0.3.0` to the clone command.
 
 You need [Blood 0.0.28](https://github.com/anomalyco/blood#get-started) and Clang 16 or later.
 
@@ -222,8 +247,9 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 For an MCP client, call `cite` with `{"tool":"rabi_motion"}`. For a terminal, run
 `dist/newtonic cite rabi_motion`. Both return the same JSON without a simulation.
 
-The citation command and additions on this branch require a build from this checkout.
-The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
+The v0.3.0 binary includes all 403 citation records. Research papers can serve
+multiple tools. For response analyses the record distinguishes the numerical
+method from the paired domain publication. Publisher access terms vary.
 
 ## The 403 tools
 
@@ -317,6 +343,7 @@ The library does more than the tools expose.
 | `newtonic.quantum` | Bound states, tunnelling and wave packets in one dimension |
 | `newtonic.relativity` | Boosts, relativistic motion, orbits and light near a mass |
 | `newtonic.fluids` | Shock tubes, one-dimensional gas dynamics, normal shocks, pipe flow |
+| `newtonic.domains` | Adaptive flows, iterated maps and closed-form evolution across 15 domains |
 | `newtonic.agent` | The tool registry, argument checking and plans |
 
 Add it to `package.blood`. Your package also needs a direct dependency on `math` if it builds vectors
@@ -366,33 +393,87 @@ flowchart TB
 
 ## How far to trust it
 
-[VALIDATION.md](docs/VALIDATION.md) lists what each module is compared with, the tolerance, and the
-known limits. Every row is a test that runs in CI. Some examples:
+**Check the quantity you care about.** A conserved total can hide a wrong position
+or phase. In this circular two-body experiment, 64 steps brought energy drift down to
+4.44 × 10⁻¹⁶, yet the first body missed its starting point by 0.054% of the orbital
+radius. At 128 steps that distance fell to 0.00338%.
 
-| Check | Agreement |
-| --- | --- |
-| A sliding ball ends up rolling at 5/7 of its speed | 1 part in 10⁹ |
-| Planck's law, integrated, gives back the Stefan-Boltzmann law | 1 part in 10⁹ |
-| Mercury's orbit turns 42.98 arcseconds a century | 0.1% |
-| The figure-eight orbit of three bodies closes | 1 part in 10⁶ |
-| Tunnelling through 5,000 cells follows Kronig and Penney | 1 part in 10⁸ |
-| Shock tubes reproduce Toro's published states | every printed digit |
+![Position error falls by roughly a factor of sixteen per step halving, while energy drift levels off near rounding precision.](docs/images/convergence.png)
 
-Numerical methods are also tested for their *order*, by measuring how the error falls as the step halves.
+The example uses equal masses of 0.5 at x = ±0.5, tangential velocities ±0.5,
+G = 1 and a period of 2π. The CLI's fourth-order `nbody` integrator advances the
+same period at seven resolutions. [Reproduce the calculation](docs/images/evidence.py).
+
+### What the tests establish
+
+The v0.3.0 suite passed **434 tests**. The table gives acceptance criteria for
+specific cases. It does not assign an accuracy rating to an entire model.
+
+| Test case | Reference and criterion | What can still go wrong |
+| --- | --- | --- |
+| Three-body orbit | Figure-eight closure within 10⁻⁶ | Unresolved close encounters can shift the orbit. |
+| Gravity tree | Under 1% RMS force error on eight seeded 2,000-body clusters at opening angle 0.5 | Individual bodies can have larger errors. Tree forces do not conserve momentum exactly. |
+| Thermal radiation | Integrated Planck spectrum agrees with σT⁴ within 10⁻⁹ | A real surface can have wavelength-dependent emissivity. |
+| Relativistic orbit | Mercury’s 42.98 arcseconds per century within 0.1% | The model omits perturbations from other planets. |
+| Reaction cascade | Repeated-rate limit and branch selectivity within 10⁻⁷ or exact | The result depends on the chosen reaction network and rate constants. |
+| Binary inspiral | Separation and frequency ratios within 10⁻¹³ for circular decay | The weak-field approximation breaks down near merger. |
+
+### Before relying on a result
+
+1. **Inspect inputs.** Run `newtonic describe TOOL`. Check units, signs and whether time
+   is physical or scaled. Use `cite` to inspect the assumptions behind the model.
+2. **Repeat at higher resolution.** For fixed steps, halve `dt` and double `steps`.
+   For sampled analyses, split the interval around peaks. Both integration grids
+   can miss a narrow feature. Check a threshold by feeding it into the forward model.
+3. **Test an invariant or limiting case.** Check mass balance, a norm or an exact
+   solution as well as the observable. For chaotic flows, compare short segments
+   and statistics. Long trajectories can separate even with tight tolerances.
+4. **Treat failures as data.** Inspect the error path and work limit. A finite result
+   can still be outside the model’s domain of practical validity. Repeated calls on
+   one build are deterministic. Different architectures can round differently.
+
+[Validation matrix and known limits](docs/VALIDATION.md) · [Independent checks for 250 examples](scripts/check_analysis.py) · [Worked inverse and forward check](examples/plans/half_power.json)
 
 ## Speed
 
-Median time on one core of a 2.6 GHz Intel Xeon cloud machine, from `blood bench`:
+**At 2,000 bodies, the tree took 3.07 ms per step against 9.86 ms for direct
+summation** on this machine. That is a 3.2× speedup for the measured distribution.
+Both runs use the library's Verlet integrator. The tree trades exact pairwise
+forces for an approximation. The CLI `nbody` tool uses a fourth-order method and
+limits input to 500 bodies, so the large runs below require the library.
 
-| Benchmark | Time |
-| --- | --- |
-| Gravity, 1,000 bodies, one Verlet step, every pair | 2.9 ms |
-| Gravity, 10,000 bodies, one step with the Barnes-Hut tree | 31 ms |
-| Broad phase over 1,000 crowded boxes | 1.0 ms |
-| 100 balls resting on a floor, one step | 0.31 ms |
-| Ten stacked boxes, one step | 0.13 ms |
-| Exact orbit propagation | 0.41 µs |
-| Rigid-body step | 0.39 µs |
+![Median and 95th-percentile step times comparing direct and tree gravity at 1,000 and 2,000 bodies.](docs/images/timing.png)
+
+### Library benchmarks
+
+One run of `blood bench` with Blood 0.0.28 at `-O3` on a Debian 13 x86-64 guest
+reporting an AMD EPYC 9V74 CPU. Each row measures a single operation in a
+compiled benchmark loop. The median is the typical measured cost. The p95 column
+shows the slower end of the run. Host load, compiler and input geometry affect both.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Direct gravity, 100 bodies | 25.44 µs | 28.48 µs |
+| Direct gravity, 1,000 bodies | 2.481 ms | 2.701 ms |
+| Direct gravity, 2,000 bodies | 9.857 ms | 13.125 ms |
+| Barnes–Hut, 1,000 bodies | 1.127 ms | 1.182 ms |
+| Barnes–Hut, 2,000 bodies | 3.072 ms | 3.436 ms |
+| Barnes–Hut, 10,000 bodies | 26.790 ms | 28.259 ms |
+| Broad-phase search, 1,000 bounding boxes | 1.015 ms | 1.100 ms |
+| 100 balls resting on a floor | 0.645 ms | 1.035 ms |
+| Stack of ten boxes | 96.34 µs | 100.11 µs |
+| Rigid-body rotation | 327 ns | 549 ns |
+| Kepler propagation | 292 ns | 334 ns |
+
+### Command-line cost
+
+A fresh process computing one `rabi_motion` state took **1.11 ms median** and
+1.79 ms p95. A single plan with 32 states took **5.60 ms median** and 6.53 ms
+p95, about 0.175 ms per state at the median. Batch related work in a plan to
+share startup cost. These measurements include process launch, JSON transport and
+exit. They exclude the caller’s result parsing and any model or network latency.
+
+[Benchmark inputs and reproduction](docs/benchmarks/README.md) · [Raw library output](docs/benchmarks/v0.3.0.txt) · [CLI timings](docs/benchmarks/cli-v0.3.0.txt)
 
 ## Contributing
 

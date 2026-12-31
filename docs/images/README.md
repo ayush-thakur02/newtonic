@@ -1,6 +1,32 @@
-# Reproduce the gallery
+# Reproduce the README figures
 
-Build the pinned Newtonic CLI from the repository root with `blood pkg fetch` and
+Use the v0.3.0 CLI at `dist/newtonic` or build it from the repository root.
+The plots use NumPy, Matplotlib and FFmpeg. Frames are rendered locally from
+the simulator's JSON output. No external images or precomputed trajectories are needed.
+
+```sh
+blood pkg fetch
+blood build newtonic_cli.main -o dist/newtonic
+python3 -B docs/images/atlas.py lorenz membrane bloch branching
+python3 -B docs/images/evidence.py
+```
+
+Each animation has a high-resolution PNG for still viewing. The GIFs use
+20 frames per second. The simulated clock on each panel shows the physical or
+scaled time. Each loop restarts from the indicated initial sample.
+
+| Motion | Still | Data and display |
+| --- | --- | --- |
+| [Lorenz](lorenz.gif) | [PNG](lorenz.png) | 6,400 consecutive integrations of 0.0125 scaled units from (1, 1, 1). The fixed projection shows the attractor after an initial transient. The trace covers t = 30 through 42. |
+| [Membrane](membrane.gif) | [PNG](membrane.png) | Four sine modes (2,3), (4,2), (1,1) and (3,5) start at rest with amplitudes 0.51, 0.38, 0.23 and 0.17 mm. Each frame samples the same initial field at a different time. The coloured mesh and map are two views of the same nodes. |
+| [Bloch sphere](bloch.gif) | [PNG](bloch.png) | 81 detunings × 161 time samples. The image shows (1 + z)/2. Dots mark the two rows corresponding to the state vectors. Each computed vector is checked for unit norm within 10⁻⁷. |
+| [Reaction network](branching.gif) | [PNG](branching.png) | 126 samples of A → B followed by competing B → C and B → D. The sum of concentrations is checked against 1 mol/m³ within 10⁻⁸. |
+| [Orbit convergence](convergence.png) | PNG | Seven runs of the same equal-mass circular orbit. The graph compares position error normalized by radius against the magnitude of the CLI energy drift. |
+| [Gravity timing](timing.png) | PNG | Uses the saved [benchmark results](../benchmarks/v0.3.0.txt). Bar lengths represent medians and vertical ticks show p95. |
+
+## Earlier figures
+
+Build the Newtonic CLI from the repository root with `blood pkg fetch` and
 `blood build newtonic_cli.main -o dist/newtonic`. Use Python 3 for the figure scripts.
 Only the gallery script requires Matplotlib and FFmpeg. Run it with FFmpeg on PATH.
 

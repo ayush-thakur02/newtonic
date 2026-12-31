@@ -42,7 +42,7 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as bundle:
         bundle.write(path, path.relative_to(root))
     bundle.writestr("START.md", f"""# Newtonic {version}
 
-Use the CLI built from the same checkout as this bundle.
+Use the matching Newtonic {version} CLI from the release or build from the same tag.
 With newtonic on PATH, run these commands from the extracted directory.
 
 ```sh

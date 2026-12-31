@@ -2,18 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may break APIs.
 
-## Unreleased
+## 0.3.0 — 2026-12-31
 
-- Added 15 [simulation categories](docs/SIMULATIONS.md) with original papers, bringing the catalog to 403.
+Newtonic now includes 403 tools across 40 categories, up from 113 tools in v0.2.0.
+The Linux CLI and MCP server share the same offline research index.
 
-- Added ten response analyses in each of 25 categories, bringing the catalog to 388.
-- Analysis citations include both a method paper and a domain source.
-
-- Added one tool per category, bringing the scientific catalog from 113 to 138.
-- The MCP server now accepts `cite` with a single tool name. The CLI and MCP return the
-  same bibliographic record. Existing simulation responses retain their original schemas.
-
-- Added offline `cite` lookup, a DOI bibliography and nested source directories.
+- Added 25 scientific calculations and 250 response analyses across 25 models.
+- Added 15 simulation domains including Lorenz convection, Josephson junctions,
+  spin precession, gravitational radiation, crystallization and infiltration.
+- Added `cite` for publication metadata, DOI links and paired numerical and model references.
+- Added two worked plans for optical inversion and rotor restart. The starter kit
+  includes all 12 plans, the machine-readable catalog, bibliography and guides.
+- Added four animated scientific figures with stills, an orbital convergence
+  experiment, and separate timings for numerical kernels and CLI processes.
+- Organized the source by subject and retained the existing 113 tool names.
 
 ## 0.2.0 — 2026-12-31
 

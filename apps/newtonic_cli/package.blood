@@ -1,7 +1,7 @@
 /// `newtonic`: the physics tools as a command line and as an MCP server on stdio.
 Package {
     name: "newtonic_cli"
-    version: "0.2.0"
+    version: "0.3.0"
     src: "."
     entry: "newtonic_cli.main"
     caps: [.Stdio, .Env, .Fs]
