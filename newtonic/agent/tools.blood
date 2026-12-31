@@ -2081,6 +2081,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mu":1.0,"start":1.0,"finish":3.0}"#,
             run: { a => try run_orbit_transfer(a) },
         },
+        Tool {
+            name: "normal_impact",
+            doc: "Resolve a collinear collision with the left mass approaching the right.",
+            params: [
+                param("left", .Number, "kg", "Left mass. Must be positive."),
+                param("right", .Number, "kg", "Right mass. Must be positive."),
+                param("first", .Number, "m/s", "Left initial velocity."),
+                param("second", .Number, "m/s", "Right initial velocity."),
+                param("restitution", .Number, "", "Restitution from zero to one. Must be nonnegative."),
+            ],
+            outputs: [
+                output("first", .Number, "m/s", "Left final velocity."),
+                output("second", .Number, "m/s", "Right final velocity."),
+                output("loss", .Number, "J", "Energy dissipated."),
+            ],
+            example: r#"{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}"#,
+            run: { a => try run_normal_impact(a) },
+        },
     ]
 }
 
@@ -3741,5 +3759,20 @@ priv fn run_orbit_transfer(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("departure", result.departure),
         ("arrival", result.arrival),
         ("duration", result.duration),
+    ])
+}
+
+priv fn run_normal_impact(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.contact.normal_impact(
+        a.number("left")?,
+        a.number("right")?,
+        a.number("first")?,
+        a.number("second")?,
+        a.number("restitution")?,
+    )?
+    record([
+        ("first", result.first),
+        ("second", result.second),
+        ("loss", result.loss),
     ])
 }

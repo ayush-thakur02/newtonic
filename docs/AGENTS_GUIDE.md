@@ -313,3 +313,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |
 | `cyclotron` | `{"mass":2.0,"charge":3.0,"field":4.0,"speed":12.0}` | Nonrelativistic motion perpendicular to the field |
 | `orbit_transfer` | `{"mu":1.0,"start":1.0,"finish":3.0}` | Coplanar two-body transfer, instantaneous burns |
+| `normal_impact` | `{"left":2.0,"right":1.0,"first":3.0,"second":0.0,"restitution":0.5}` | Constant normal restitution, no friction |

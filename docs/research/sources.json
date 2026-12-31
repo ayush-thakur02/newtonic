@@ -1911,5 +1911,22 @@
       "doi": "10.1007/bf01227666",
       "url": "https://doi.org/10.1007/bf01227666"
     }
+  },
+  "normal_impact": {
+    "role": "model",
+    "paper": {
+      "title": "Restitution Coefficient in a Collision between Two Spheres",
+      "authors": [
+        "Goro Kuwabara",
+        "Kimitoshi Kono"
+      ],
+      "year": 1987,
+      "journal": "Japanese Journal of Applied Physics",
+      "volume": "26",
+      "issue": "8R",
+      "page": "1230",
+      "doi": "10.1143/jjap.26.1230",
+      "url": "https://doi.org/10.1143/jjap.26.1230"
+    }
   }
 }

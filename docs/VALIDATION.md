@@ -155,6 +155,7 @@ These are checks of idealized equations. Experimental line intensities can also 
 on the instrument response. The chain models omit spatial correlations.
 | `charged.cyclotron` | centripetal force balance | 1e-7 or exact |
 | `gravity.orbit_transfer` | transfer angular momentum and Kepler period | 1e-7 or exact |
+| `contact.normal_impact` | momentum and relative rebound speed | 1e-7 or exact |
 
 ## Adaptive simulations
 

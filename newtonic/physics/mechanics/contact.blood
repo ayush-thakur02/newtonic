@@ -142,3 +142,33 @@ pub fn broad_phase(boxes: [Bounds]) -> Vec<(u64, u64)> {
     pairs.sort()
     pairs
 }
+
+/// Two-body impact and energy loss.
+@derive(Copy)
+pub struct NormalImpactResult {
+    /// Left final velocity. (m/s)
+    pub first: f64
+    /// Right final velocity. (m/s)
+    pub second: f64
+    /// Energy dissipated. (J)
+    pub loss: f64
+}
+
+/// Resolve a collinear collision with the left mass approaching the right.
+/// Inputs in order are left (kg), right (kg), first (m/s), second (m/s), restitution (dimensionless).
+pub fn normal_impact(left: f64, right: f64, first: f64, second: f64, restitution: f64) -> NormalImpactResult fails { newtonic.Error } {
+    newtonic.require_positive("left", left)?
+    newtonic.require_positive("right", right)?
+    newtonic.require_finite("first", first)?
+    newtonic.require_finite("second", second)?
+    newtonic.require_nonnegative("restitution", restitution)?
+    if restitution > 1.0 { fail newtonic.Error.invalid("restitution", "must not exceed one") }
+    if first <= second { fail newtonic.Error.invalid("first", "bodies must be closing") }
+    let closing = first - second
+    let impulse = (1.0 + restitution) * closing / (1.0 / left + 1.0 / right)
+    NormalImpactResult {
+        first: newtonic.finite_result("first", first - impulse / left)?,
+        second: newtonic.finite_result("second", second + impulse / right)?,
+        loss: newtonic.finite_result("loss", 0.5 * impulse * (1.0 - restitution) * closing)?,
+    }
+}

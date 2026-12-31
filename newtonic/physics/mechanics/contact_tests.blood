@@ -82,3 +82,14 @@ test "planes need a unit normal" {
     assert (try Plane { normal: math.DVec3.Y, offset: std.f64.INFINITY }.check()).is_err()
     Plane { normal: math.DVec3.Y, offset: 1.0 }.check()?
 }
+
+test "normal_impact agrees with momentum and relative rebound speed" {
+    let r = normal_impact(2.0, 1.0, 3.0, 0.0, 0.5)?
+    assert newtonic.testing.close(2.0 * r.first + r.second, 6.0, 1e-7)
+    assert newtonic.testing.close(r.second - r.first, 1.5, 1e-7)
+    assert newtonic.testing.close(r.loss, 2.25, 1e-7)
+}
+
+test "normal_impact rejects invalid inputs" {
+    assert (try normal_impact(1.0, 1.0, 2.0, 0.0, 1.1)).is_err()
+}
