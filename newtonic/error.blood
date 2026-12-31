@@ -55,3 +55,11 @@ pub fn require_nonnegative(at: str, x: f64) fails { Error } {
 pub fn require_finite_vec(at: str, v: math.DVec3) fails { Error } {
     if !v.is_finite() { fail Error.invalid(at, "every component must be finite") }
 }
+
+/// Passes a finite result through, distinguishing arithmetic failure from invalid input.
+pub fn finite_result(at: str, value: f64) -> f64 fails { Error } {
+    if !std.f64.is_finite(value) {
+        fail Error { kind: .NonFinite, at: at.clone(), message: "result is outside the finite range" }
+    }
+    value
+}

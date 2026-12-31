@@ -1,0 +1,7 @@
+namespace newtonic
+
+test "computed values distinguish arithmetic failure from bad input" {
+    assert finite_result("velocity", -3.0)? == -3.0
+    assert (try finite_result("velocity", std.f64.INFINITY)).is_err()
+    assert (try finite_result("velocity", std.f64.NAN)).is_err()
+}
