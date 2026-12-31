@@ -80,6 +80,7 @@ pub struct Film {
 pub fn film_reflection(n1: f64, films: [Film], n2: f64, wavelength: f64, angle: f64) -> Reflection fails { newtonic.Error } {
     check_side(n1, n2, angle)?
     newtonic.require_positive("wavelength", wavelength)?
+    if films.len() == 0 { return fresnel(n1, n2, angle)? }
     for i in 0..films.len() {
         newtonic.require_positive("films[$i].index", films[i].index)?
         newtonic.require_nonnegative("films[$i].thickness", films[i].thickness)?
