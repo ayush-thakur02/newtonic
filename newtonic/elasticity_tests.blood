@@ -33,3 +33,15 @@ test "column_buckling agrees with the pinned sine mode and the fixed-free quarte
 test "column_buckling rejects invalid inputs" {
     assert (try column_buckling(1.0, 1.0, 1.0, 1.0, 0.0)).is_err()
 }
+
+test "shaft_twist agrees with the solid disk moment and removal of a half-radius core" {
+    let a = shaft_twist(1e6, 1.0, 0.0, 2.0, std.f64.PI)?
+    let b = shaft_twist(1e6, 1.0, 0.5, 2.0, std.f64.PI)?
+    assert newtonic.testing.close(a.stress, 2.0, 1e-12)
+    assert newtonic.testing.close(a.angle, 4e-6, 1e-12)
+    assert newtonic.testing.close(b.angle / a.angle, 16.0 / 15.0, 1e-12)
+}
+
+test "shaft_twist rejects invalid inputs" {
+    assert (try shaft_twist(1.0, 1.0, 1.0, 2.0, 1.0)).is_err()
+}

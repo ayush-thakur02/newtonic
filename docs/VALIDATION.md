@@ -58,6 +58,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `elasticity.axial_bar` | a linear spring of stiffness 1000 N/m in compression | 1e-12 relative or exact |
 | `elasticity.cantilever_tip` | the integral of triangular bending curvature | 1e-12 relative or exact |
 | `elasticity.column_buckling` | the pinned sine mode and the fixed-free quarter load | 1e-12 relative or exact |
+| `elasticity.shaft_twist` | the solid disk moment and removal of a half-radius core | 1e-12 relative or exact |
 
 ## Known limits
 

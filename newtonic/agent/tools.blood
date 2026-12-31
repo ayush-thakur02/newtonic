@@ -733,6 +733,25 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"area":0.001,"factor":1.0}"#,
             run: { a => try run_column_buckling(a) },
         },
+        Tool {
+            name: "shaft_twist",
+            doc: "Find twist and outer shear stress under a constant torque on a circular shaft.",
+            params: [
+                param("shear", .Number, "Pa", "Shear modulus. Must be positive."),
+                param("outer", .Number, "m", "Outer radius. Must be positive."),
+                param("inner", .Number, "m", "Bore radius, zero for a solid shaft. Must be nonnegative."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("torque", .Number, "N m", "Signed applied torque."),
+            ],
+            outputs: [
+                output("polar_moment", .Number, "m^4", "Polar area moment."),
+                output("angle", .Number, "rad", "End rotation."),
+                output("stress", .Number, "Pa", "Signed surface shear."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"shear":80000000000.0,"outer":0.025,"inner":0.01,"length":2.0,"torque":100.0}"#,
+            run: { a => try run_shaft_twist(a) },
+        },
     ]
 }
 
@@ -1340,5 +1359,21 @@ priv fn run_column_buckling(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("critical_load", result.critical_load),
         ("critical_stress", result.critical_stress),
         ("slenderness", result.slenderness),
+    ])
+}
+
+priv fn run_shaft_twist(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.shaft_twist(
+        a.number("shear")?,
+        a.number("outer")?,
+        a.number("inner")?,
+        a.number("length")?,
+        a.number("torque")?,
+    )?
+    record([
+        ("polar_moment", result.polar_moment),
+        ("angle", result.angle),
+        ("stress", result.stress),
+        ("energy", result.energy),
     ])
 }

@@ -89,3 +89,36 @@ pub fn column_buckling(young: f64, second_moment: f64, length: f64, area: f64, f
         slenderness: newtonic.finite_result("slenderness", effective * std.f64.sqrt(area) / std.f64.sqrt(second_moment))?,
     }
 }
+
+/// torsion of hollow and solid circular shafts.
+@derive(Copy)
+pub struct ShaftTwistResult {
+    /// Polar area moment. (m^4)
+    pub polar_moment: f64
+    /// End rotation. (rad)
+    pub angle: f64
+    /// Signed surface shear. (Pa)
+    pub stress: f64
+    /// Elastic energy. (J)
+    pub energy: f64
+}
+
+/// Find twist and outer shear stress under a constant torque on a circular shaft.
+/// Inputs in order are shear (Pa), outer (m), inner (m), length (m), torque (N m).
+pub fn shaft_twist(shear: f64, outer: f64, inner: f64, length: f64, torque: f64) -> ShaftTwistResult fails { newtonic.Error } {
+    newtonic.require_positive("shear", shear)?
+    newtonic.require_positive("outer", outer)?
+    newtonic.require_nonnegative("inner", inner)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_finite("torque", torque)?
+    if inner >= outer { fail newtonic.Error.invalid("inner", "must be below the outer radius") }
+    // Factoring the fourth powers keeps thin walls accurate.
+    let polar = std.f64.HALF_PI * (outer - inner) * (outer + inner) * (outer * outer + inner * inner)
+    let gradient = torque / polar / shear
+    ShaftTwistResult {
+        polar_moment: newtonic.finite_result("polar_moment", polar)?,
+        angle: newtonic.finite_result("angle", gradient * length)?,
+        stress: newtonic.finite_result("stress", torque / polar * outer)?,
+        energy: newtonic.finite_result("energy", 0.5 * torque * gradient * length)?,
+    }
+}
