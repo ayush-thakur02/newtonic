@@ -949,7 +949,9 @@ pub fn tools() -> Vec<Tool> {
                 output("position", .Number, "m", "Final displacement."),
                 output("velocity", .Number, "m/s", "Final velocity."),
                 output("energy", .Number, "J/kg", "Specific mechanical energy."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"cubic":0.5,"drag":0.0,"drive":0.0,"omega":2.0,"time":1.0}"#,
             run: { a => try run_duffing_motion(a) },
         },
@@ -967,7 +969,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("position", .Number, "m", "Final displacement."),
                 output("velocity", .Number, "m/s", "Final velocity."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"rate":1.0,"scale":1.0,"time":1.0}"#,
             run: { a => try run_van_der_pol(a) },
         },
@@ -985,7 +989,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("position", .Number, "m", "Final displacement."),
                 output("velocity", .Number, "m/s", "Final velocity."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"position":1.0,"velocity":0.0,"frequency":1.0,"depth":0.3,"omega":2.0,"time":1.0}"#,
             run: { a => try run_parametric_motion(a) },
         },
@@ -1004,7 +1010,9 @@ pub fn tools() -> Vec<Tool> {
                 output("angle", .Number, "rad", "Unwrapped angle."),
                 output("spin", .Number, "rad/s", "Angular speed."),
                 output("energy", .Number, "J/kg", "Mechanical energy above bottom."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"angle":1.5,"spin":0.0,"length":1.0,"gravity":9.81,"torque":0.0,"time":1.0}"#,
             run: { a => try run_pendulum_motion(a) },
         },
@@ -1023,7 +1031,9 @@ pub fn tools() -> Vec<Tool> {
                 output("right", .Number, "m", "Right displacement."),
                 output("left_speed", .Number, "m/s", "Left velocity."),
                 output("right_speed", .Number, "m/s", "Right velocity."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"left":1.0,"right":0.0,"frequency":1.0,"coupling":1.5,"time":1.0}"#,
             run: { a => try run_coupled_springs(a) },
         },
@@ -1039,7 +1049,9 @@ pub fn tools() -> Vec<Tool> {
                 output("x", .Number, "", "Bloch x component."),
                 output("y", .Number, "", "Bloch y component."),
                 output("z", .Number, "", "Excited minus ground population."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"drive":2.0,"detuning":1.0,"time":1.0}"#,
             run: { a => try run_rabi_motion(a) },
         },
@@ -1056,7 +1068,9 @@ pub fn tools() -> Vec<Tool> {
                 output("x", .Number, "", "Bloch x component."),
                 output("y", .Number, "", "Bloch y component."),
                 output("z", .Number, "", "Excited minus ground population."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"drive":1.0,"decay":1.0,"dephasing":0.2,"time":1.0}"#,
             run: { a => try run_bloch_decay(a) },
         },
@@ -1073,7 +1087,9 @@ pub fn tools() -> Vec<Tool> {
                 output("x", .Number, "", "Bloch x component."),
                 output("y", .Number, "", "Bloch y component."),
                 output("z", .Number, "", "Excited minus ground population."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"drive":2.0,"detuning":1.0,"sweep":-2.0,"time":1.0}"#,
             run: { a => try run_avoided_crossing(a) },
         },
@@ -1089,7 +1105,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("atom", .Number, "", "Excited atom probability."),
                 output("cavity", .Number, "", "One photon probability."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"coupling":1.0,"atomic_loss":0.1,"cavity_loss":0.1,"time":1.0}"#,
             run: { a => try run_cavity_exchange(a) },
         },
@@ -1105,7 +1123,9 @@ pub fn tools() -> Vec<Tool> {
                 output("initial", .Number, "", "First level population."),
                 output("intermediate", .Number, "", "Excited population."),
                 output("target", .Number, "", "Second stable level population."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"pump":2.0,"stokes":2.0,"time":1.0}"#,
             run: { a => try run_lambda_transfer(a) },
         },
@@ -1125,7 +1145,9 @@ pub fn tools() -> Vec<Tool> {
                 output("along", .Number, "m", "Along-track offset."),
                 output("vx", .Number, "m/s", "Radial velocity."),
                 output("vy", .Number, "m/s", "Along-track velocity."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"motion":1.0,"radial":1.0,"along":0.0,"vx":0.0,"vy":-2.0,"time":1.0}"#,
             run: { a => try run_hill_motion(a) },
         },
@@ -1142,7 +1164,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("angle", .Number, "rad", "Final relative angle."),
                 output("spin", .Number, "rad/s", "Relative spin."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"motion":1.0,"shape":0.5,"angle":0.5,"spin":0.0,"time":1.0}"#,
             run: { a => try run_tidal_libration(a) },
         },
@@ -1161,7 +1185,9 @@ pub fn tools() -> Vec<Tool> {
                 output("radial", .Number, "m/s", "Radial velocity."),
                 output("angle", .Number, "rad", "Accumulated azimuth."),
                 output("momentum", .Number, "m^2/s", "Specific angular momentum."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"drag":0.1,"time":1.0}"#,
             run: { a => try run_orbital_drag(a) },
         },
@@ -1181,7 +1207,9 @@ pub fn tools() -> Vec<Tool> {
                 output("radial", .Number, "m/s", "Radial velocity."),
                 output("angle", .Number, "rad", "Accumulated azimuth."),
                 output("momentum", .Number, "m^2/s", "Specific angular momentum."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"mu":1.0,"radius":2.0,"speed":0.6,"reference":1.0,"quadrupole":0.01,"time":1.0}"#,
             run: { a => try run_oblate_orbit(a) },
         },
@@ -1197,7 +1225,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("frequency", .Number, "Hz", "Rotation frequency."),
                 output("turns", .Number, "", "Accumulated rotations."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"frequency":100.0,"timescale":100.0,"index":3.0,"time":1.0}"#,
             run: { a => try run_pulsar_spin(a) },
         },
@@ -1216,7 +1246,9 @@ pub fn tools() -> Vec<Tool> {
                 output("first", .Number, "K", "First temperature."),
                 output("second", .Number, "K", "Second temperature."),
                 output("flux", .Number, "W", "Heat flow from first to second."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"temperature":400.0,"other":300.0,"capacity":10.0,"second":20.0,"conductance":5.0,"time":1.0}"#,
             run: { a => try run_thermal_exchange(a) },
         },
@@ -1234,7 +1266,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("temperature", .Number, "K", "Final temperature."),
                 output("released", .Number, "J", "Net heat released."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"temperature":400.0,"bath":300.0,"capacity":10.0,"area":1.0,"emissivity":0.8,"time":1.0}"#,
             run: { a => try run_radiative_cooling(a) },
         },
@@ -1251,7 +1285,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("amplitude", .Number, "K", "Signed temperature amplitude."),
                 output("derivative", .Number, "K/s", "Amplitude rate."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"wave_number":1.0,"diffusivity":1.0,"relaxation":0.25,"amplitude":10.0,"time":1.0}"#,
             run: { a => try run_thermal_wave(a) },
         },
@@ -1269,7 +1305,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("cosine", .Number, "mol/m^3", "Cosine coefficient."),
                 output("sine", .Number, "mol/m^3", "Sine coefficient."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"wave_number":1.0,"diffusivity":1.0,"speed":2.0,"loss":0.1,"amplitude":1.0,"time":1.0}"#,
             run: { a => try run_tracer_mode(a) },
         },
@@ -1284,7 +1322,9 @@ pub fn tools() -> Vec<Tool> {
             outputs: [
                 output("variance", .Number, "m^2", "Mean squared displacement."),
                 output("covariance", .Number, "m^2/s", "Displacement and velocity covariance."),
+                output("steps", .Integer, "", "Accepted plus rejected adaptive steps."),
             ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
             example: r#"{"diffusivity":0.5,"relaxation":1.0,"time":1.0}"#,
             run: { a => try run_brownian_spread(a) },
         },
@@ -2061,6 +2101,13 @@ priv fn run_optical_attenuation(a: Args) -> std.json.Value fails { newtonic.Erro
     ])
 }
 
+priv fn simulation_record(steps: u64, fields: [(str, f64)]) -> std.json.Value {
+    let out = std.json.object()
+    for f in fields { out.push(f.0, std.json.Value.from_f64(f.1)) }
+    out.push("steps", std.json.Value.from_u64(steps))
+    out.finish()
+}
+
 priv fn run_duffing_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
     let result = newtonic.nonlinear.duffing_motion(
         a.number("position")?,
@@ -2072,7 +2119,7 @@ priv fn run_duffing_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("omega")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("position", result.position),
         ("velocity", result.velocity),
         ("energy", result.energy),
@@ -2088,7 +2135,7 @@ priv fn run_van_der_pol(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("scale")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("position", result.position),
         ("velocity", result.velocity),
     ])
@@ -2103,7 +2150,7 @@ priv fn run_parametric_motion(a: Args) -> std.json.Value fails { newtonic.Error 
         a.number("omega")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("position", result.position),
         ("velocity", result.velocity),
     ])
@@ -2118,7 +2165,7 @@ priv fn run_pendulum_motion(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("torque")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("angle", result.angle),
         ("spin", result.spin),
         ("energy", result.energy),
@@ -2133,7 +2180,7 @@ priv fn run_coupled_springs(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("coupling")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("left", result.left),
         ("right", result.right),
         ("left_speed", result.left_speed),
@@ -2147,7 +2194,7 @@ priv fn run_rabi_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("detuning")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("x", result.x),
         ("y", result.y),
         ("z", result.z),
@@ -2161,7 +2208,7 @@ priv fn run_bloch_decay(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("dephasing")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("x", result.x),
         ("y", result.y),
         ("z", result.z),
@@ -2175,7 +2222,7 @@ priv fn run_avoided_crossing(a: Args) -> std.json.Value fails { newtonic.Error }
         a.number("sweep")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("x", result.x),
         ("y", result.y),
         ("z", result.z),
@@ -2189,7 +2236,7 @@ priv fn run_cavity_exchange(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("cavity_loss")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("atom", result.atom),
         ("cavity", result.cavity),
     ])
@@ -2201,7 +2248,7 @@ priv fn run_lambda_transfer(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("stokes")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("initial", result.initial),
         ("intermediate", result.intermediate),
         ("target", result.target),
@@ -2217,7 +2264,7 @@ priv fn run_hill_motion(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("vy")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("radial", result.radial),
         ("along", result.along),
         ("vx", result.vx),
@@ -2233,7 +2280,7 @@ priv fn run_tidal_libration(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("spin")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("angle", result.angle),
         ("spin", result.spin),
     ])
@@ -2247,7 +2294,7 @@ priv fn run_orbital_drag(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("drag")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("radius", result.radius),
         ("radial", result.radial),
         ("angle", result.angle),
@@ -2264,7 +2311,7 @@ priv fn run_oblate_orbit(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("quadrupole")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("radius", result.radius),
         ("radial", result.radial),
         ("angle", result.angle),
@@ -2279,7 +2326,7 @@ priv fn run_pulsar_spin(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("index")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("frequency", result.frequency),
         ("turns", result.turns),
     ])
@@ -2294,7 +2341,7 @@ priv fn run_thermal_exchange(a: Args) -> std.json.Value fails { newtonic.Error }
         a.number("conductance")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("first", result.first),
         ("second", result.second),
         ("flux", result.flux),
@@ -2310,7 +2357,7 @@ priv fn run_radiative_cooling(a: Args) -> std.json.Value fails { newtonic.Error 
         a.number("emissivity")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("temperature", result.temperature),
         ("released", result.released),
     ])
@@ -2324,7 +2371,7 @@ priv fn run_thermal_wave(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("amplitude")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("amplitude", result.amplitude),
         ("derivative", result.derivative),
     ])
@@ -2339,7 +2386,7 @@ priv fn run_tracer_mode(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("amplitude")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("cosine", result.cosine),
         ("sine", result.sine),
     ])
@@ -2351,7 +2398,7 @@ priv fn run_brownian_spread(a: Args) -> std.json.Value fails { newtonic.Error } 
         a.number("relaxation")?,
         a.number("time")?,
     )?
-    record([
+    simulation_record(result.steps, [
         ("variance", result.variance),
         ("covariance", result.covariance),
     ])

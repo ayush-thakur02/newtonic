@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "start", "tool": "rabi_motion", "args": {"drive": 3.141592653589793, "detuning": 0, "time": 0}},
+    {"id": "halfway", "tool": "rabi_motion", "args": {"drive": 3.141592653589793, "detuning": 0, "time": 0.5}},
+    {"id": "inverted", "tool": "rabi_motion", "args": {"drive": 3.141592653589793, "detuning": 0, "time": 1}},
+    {"id": "returned", "tool": "rabi_motion", "args": {"drive": 3.141592653589793, "detuning": 0, "time": 2}}
+  ]
+}

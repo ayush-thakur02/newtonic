@@ -126,6 +126,17 @@ dissipates 10 W at 159.15 Hz and 5 W at the upper band edge of 167.31 Hz.
 | [Sound level](examples/plans/sound_level.json) | The predicted pressure 10 m from a source, converted to decibels |
 | [Filtered beam](examples/plans/filtered_beam.json) | Transmitted power for a photon count, then photon energy for a stopping voltage |
 
+### Simulate a system over time
+
+Run `dist/newtonic plan examples/plans/rabi_cycle.json` to follow a resonantly driven two-level
+system. Its population difference starts at −1, reaches +1 after one second and returns to −1
+after two seconds. The [four snapshots](examples/plans/rabi_cycle.json) start from the same
+initial state. The [heat exchange plan](examples/plans/heat_exchange.json) instead passes the
+two final temperatures into a second solve and compares it with one uninterrupted run.
+
+The 20 tools in the last four rows return the state at the requested time and a `steps` count.
+See the [simulation guide](docs/AGENTS_GUIDE.md#time-domain-simulations) for limits and examples.
+
 ## The 73 tools
 
 | Area | Tools |

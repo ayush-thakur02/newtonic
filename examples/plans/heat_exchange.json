@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {"id": "first", "tool": "thermal_exchange",
+     "args": {"temperature": 400, "other": 300, "capacity": 10, "second": 20, "conductance": 5, "time": 1}},
+    {"id": "resumed", "tool": "thermal_exchange",
+     "args": {"temperature": {"$ref": "first.first"}, "other": {"$ref": "first.second"},
+              "capacity": 10, "second": 20, "conductance": 5, "time": 1}},
+    {"id": "direct", "tool": "thermal_exchange",
+     "args": {"temperature": 400, "other": 300, "capacity": 10, "second": 20, "conductance": 5, "time": 2}}
+  ]
+}

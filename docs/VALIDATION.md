@@ -91,6 +91,18 @@ What each module is compared with. Every row is a test that runs in CI.
 | `transport.tracer_mode` | the translated and attenuated Fourier mode | 1e-7 or exact |
 | `transport.brownian_spread` | the integral of the exponential velocity autocorrelation | 1e-7 or exact |
 
+## Adaptive simulations
+
+The last twenty rows use the existing Dormand–Prince integrator with local relative tolerance
+1e-10 and absolute tolerance 1e-13. The tests use relative error for nonzero targets and absolute
+error at zero. Local tolerances do not guarantee global accuracy. Energy and norm checks can
+detect drift but cannot establish phase accuracy. Long chaotic trajectories may diverge even
+when invariants agree. The orbital models have no collision or surface event detection.
+
+For an independent restart check, run `dist/newtonic plan examples/plans/heat_exchange.json`.
+Compare both temperatures in `resumed` and `direct`. They should agree within 1e-7 K, while
+the two integrations can take different numbers of steps.
+
 ## Closed-form checks
 
 The circuits, elasticity, acoustics and photon tests use relative error for nonzero targets,

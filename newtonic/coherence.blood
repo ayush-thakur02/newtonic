@@ -10,6 +10,8 @@ pub struct RabiMotionResult {
     pub y: f64
     /// Excited minus ground population. (dimensionless)
     pub z: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Drive a two-level system from the ground state in the rotating frame.
@@ -19,8 +21,8 @@ pub fn rabi_motion(drive: f64, detuning: f64, time: f64) -> RabiMotionResult fai
     newtonic.require_finite("detuning", detuning)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [0.0, 0.0, -1.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = -detuning * y[1]
         d[1] = detuning * y[0] - drive * y[2]
         d[2] = drive * y[1]
@@ -29,6 +31,7 @@ pub fn rabi_motion(drive: f64, detuning: f64, time: f64) -> RabiMotionResult fai
         x: newtonic.finite_result("x", state[0])?,
         y: newtonic.finite_result("y", state[1])?,
         z: newtonic.finite_result("z", state[2])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -41,6 +44,8 @@ pub struct BlochDecayResult {
     pub y: f64
     /// Excited minus ground population. (dimensionless)
     pub z: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Start in the excited state and include spontaneous decay and pure dephasing.
@@ -52,8 +57,8 @@ pub fn bloch_decay(drive: f64, decay: f64, dephasing: f64, time: f64) -> BlochDe
     newtonic.require_nonnegative("time", time)?
     let loss = 0.5 * decay + dephasing
     let state: Vec<f64> = [0.0, 0.0, 1.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = -loss * y[0]
         d[1] = -loss * y[1] - drive * y[2]
         d[2] = drive * y[1] - decay * (y[2] + 1.0)
@@ -62,6 +67,7 @@ pub fn bloch_decay(drive: f64, decay: f64, dephasing: f64, time: f64) -> BlochDe
         x: newtonic.finite_result("x", state[0])?,
         y: newtonic.finite_result("y", state[1])?,
         z: newtonic.finite_result("z", state[2])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -74,6 +80,8 @@ pub struct AvoidedCrossingResult {
     pub y: f64
     /// Excited minus ground population. (dimensionless)
     pub z: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Sweep the detuning linearly from a specified initial value with the lower basis state occupied.
@@ -84,8 +92,8 @@ pub fn avoided_crossing(drive: f64, detuning: f64, sweep: f64, time: f64) -> Avo
     newtonic.require_finite("sweep", sweep)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [0.0, 0.0, -1.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
         d[0] = -(detuning + sweep * t) * y[1]
         d[1] = (detuning + sweep * t) * y[0] - drive * y[2]
         d[2] = drive * y[1]
@@ -94,6 +102,7 @@ pub fn avoided_crossing(drive: f64, detuning: f64, sweep: f64, time: f64) -> Avo
         x: newtonic.finite_result("x", state[0])?,
         y: newtonic.finite_result("y", state[1])?,
         z: newtonic.finite_result("z", state[2])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -104,6 +113,8 @@ pub struct CavityExchangeResult {
     pub atom: f64
     /// One photon probability. (dimensionless)
     pub cavity: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Transfer one atomic excitation into a resonant cavity with independent atom and cavity losses.
@@ -114,14 +125,15 @@ pub fn cavity_exchange(coupling: f64, atomic_loss: f64, cavity_loss: f64, time: 
     newtonic.require_nonnegative("cavity_loss", cavity_loss)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [1.0, 0.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = -coupling * y[1] - 0.5 * atomic_loss * y[0]
         d[1] = coupling * y[0] - 0.5 * cavity_loss * y[1]
     }?
     CavityExchangeResult {
         atom: newtonic.finite_result("atom", state[0] * state[0])?,
         cavity: newtonic.finite_result("cavity", state[1] * state[1])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -134,6 +146,8 @@ pub struct LambdaTransferResult {
     pub intermediate: f64
     /// Second stable level population. (dimensionless)
     pub target: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Drive a resonant lambda system from its first stable level using constant pump and Stokes fields.
@@ -143,8 +157,8 @@ pub fn lambda_transfer(pump: f64, stokes: f64, time: f64) -> LambdaTransferResul
     newtonic.require_positive("stokes", stokes)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [1.0, 0.0, 0.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = -0.5 * pump * y[1]
         d[1] = 0.5 * (pump * y[0] + stokes * y[2])
         d[2] = -0.5 * stokes * y[1]
@@ -153,5 +167,6 @@ pub fn lambda_transfer(pump: f64, stokes: f64, time: f64) -> LambdaTransferResul
         initial: newtonic.finite_result("initial", state[0] * state[0])?,
         intermediate: newtonic.finite_result("intermediate", state[1] * state[1])?,
         target: newtonic.finite_result("target", state[2] * state[2])?,
+        steps: stats.accepted + stats.rejected,
     }
 }

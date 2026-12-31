@@ -138,6 +138,22 @@ access without JSON, call the physics modules directly.
 | `radiation_pressure` | `{"power":0.01,"area":0.0001,"reflectance":0.8}` | Normal incidence, opaque target, specular reflection |
 | `optical_attenuation` | `{"power":0.01,"coefficient":25.0,"distance":0.04}` | Uniform absorption without scattering or saturation |
 
+## Time-domain simulations
+
+The following four groups use seconds for elapsed time. All angular rates are in radians per
+second unless a field explicitly specifies Hz. Each call starts from its supplied or documented
+initial state. Request several times from that same state to sample a trajectory.
+
+- [Rabi cycle](../examples/plans/rabi_cycle.json) samples a resonant drive of π rad/s. Convert
+  the returned Bloch coordinate to excited population with `(1 + z) / 2`.
+- [Heat exchange](../examples/plans/heat_exchange.json) restarts a time-independent system by
+  forwarding both temperatures. Restarting a driven system can reset its drive phase.
+
+The integer `steps` includes accepted and rejected attempts. Zero elapsed time costs zero steps.
+Each solve allows 20,000 attempts and charges its fraction of that budget to the plan. A solver
+failure can indicate rapid oscillation, stiffness or a singular trajectory. Inspect the model
+limits and shorten the time interval before retrying.
+
 ## Nonlinear motion
 
 | Tool | Example arguments | Model limits |

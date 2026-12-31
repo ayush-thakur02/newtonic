@@ -12,6 +12,8 @@ pub struct HillMotionResult {
     pub vx: f64
     /// Along-track velocity. (m/s)
     pub vy: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Follow planar relative motion in a frame rotating with a circular reference orbit.
@@ -24,8 +26,8 @@ pub fn hill_motion(motion: f64, radial: f64, along: f64, vx: f64, vy: f64, time:
     newtonic.require_finite("vy", vy)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [radial, along, vx, vy]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = y[2]
         d[1] = y[3]
         d[2] = motion * (3.0 * motion * y[0] + 2.0 * y[3])
@@ -36,6 +38,7 @@ pub fn hill_motion(motion: f64, radial: f64, along: f64, vx: f64, vy: f64, time:
         along: newtonic.finite_result("along", state[1])?,
         vx: newtonic.finite_result("vx", state[2])?,
         vy: newtonic.finite_result("vy", state[3])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -46,6 +49,8 @@ pub struct TidalLibrationResult {
     pub angle: f64
     /// Relative spin. (rad/s)
     pub spin: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Rotate a triaxial satellite relative to the local vertical on a circular orbit.
@@ -58,14 +63,15 @@ pub fn tidal_libration(motion: f64, shape: f64, angle: f64, spin: f64, time: f64
     newtonic.require_nonnegative("time", time)?
     if shape > 1.0 { fail newtonic.Error.invalid("shape", "must not exceed one") }
     let state: Vec<f64> = [angle, spin]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = y[1]
         d[1] = -1.5 * shape * motion * motion * std.f64.sin(2.0 * y[0])
     }?
     TidalLibrationResult {
         angle: newtonic.finite_result("angle", state[0])?,
         spin: newtonic.finite_result("spin", state[1])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -80,6 +86,8 @@ pub struct OrbitalDragResult {
     pub angle: f64
     /// Specific angular momentum. (m^2/s)
     pub momentum: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Evolve planar polar motion with drag acceleration proportional to velocity, starting at zero radial speed.
@@ -91,8 +99,8 @@ pub fn orbital_drag(mu: f64, radius: f64, speed: f64, drag: f64, time: f64) -> O
     newtonic.require_nonnegative("drag", drag)?
     newtonic.require_nonnegative("time", time)?
     let state: Vec<f64> = [radius, 0.0, 0.0, radius * speed]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = y[1]
         d[1] = (y[3] * y[3] / y[0] - mu) / (y[0] * y[0]) - drag * y[1]
         d[2] = y[3] / (y[0] * y[0])
@@ -103,6 +111,7 @@ pub fn orbital_drag(mu: f64, radius: f64, speed: f64, drag: f64, time: f64) -> O
         radial: newtonic.finite_result("radial", state[1])?,
         angle: newtonic.finite_result("angle", state[2])?,
         momentum: newtonic.finite_result("momentum", state[3])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -117,6 +126,8 @@ pub struct OblateOrbitResult {
     pub angle: f64
     /// Specific angular momentum. (m^2/s)
     pub momentum: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Propagate an equatorial test body in a static gravity field truncated after the second zonal harmonic.
@@ -131,8 +142,8 @@ pub fn oblate_orbit(mu: f64, radius: f64, speed: f64, reference: f64, quadrupole
     if radius <= reference { fail newtonic.Error.invalid("radius", "must start outside the reference surface") }
     let k = 1.5 * quadrupole * reference * reference
     let state: Vec<f64> = [radius, 0.0, 0.0, radius * speed]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = y[1]
         d[1] = (y[3] * y[3] / y[0] - mu * (1.0 + k / (y[0] * y[0]))) / (y[0] * y[0])
         d[2] = y[3] / (y[0] * y[0])
@@ -143,6 +154,7 @@ pub fn oblate_orbit(mu: f64, radius: f64, speed: f64, reference: f64, quadrupole
         radial: newtonic.finite_result("radial", state[1])?,
         angle: newtonic.finite_result("angle", state[2])?,
         momentum: newtonic.finite_result("momentum", state[3])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
 
@@ -153,6 +165,8 @@ pub struct PulsarSpinResult {
     pub frequency: f64
     /// Accumulated rotations. (dimensionless)
     pub turns: f64
+    /// Accepted and rejected adaptive steps.
+    pub steps: u64
 }
 
 /// Integrate a normalized braking law and count rotations as the spin frequency falls.
@@ -164,13 +178,14 @@ pub fn pulsar_spin(frequency: f64, timescale: f64, index: f64, time: f64) -> Pul
     newtonic.require_nonnegative("time", time)?
     if index < 1.0 { fail newtonic.Error.invalid("index", "must be at least one") }
     let state: Vec<f64> = [1.0, 0.0]
-    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
-    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
         d[0] = -std.f64.pow(y[0], index) / timescale
         d[1] = frequency * y[0]
     }?
     PulsarSpinResult {
         frequency: newtonic.finite_result("frequency", state[0] * frequency)?,
         turns: newtonic.finite_result("turns", state[1])?,
+        steps: stats.accepted + stats.rejected,
     }
 }
