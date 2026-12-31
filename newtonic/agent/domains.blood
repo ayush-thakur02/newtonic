@@ -207,6 +207,88 @@ priv fn append_domains(mut all: Vec<Tool>) {
         example: r#"{"angle":0.5,"momentum":0.0,"kick":1.1,"iterations":50}"#,
         run: { a => try run_kicked_rotor(a) },
     })
+    all.push(Tool {
+        name: "binary_inspiral",
+        doc: "Track quadrupole orbital decay of a circular point-mass binary. Peters circular decay makes separation to the fourth power linear in time. Frequency is twice the orbital frequency. Remaining time is a formal extrapolation. Use only well outside the strong-field regime.",
+        params: [
+            param("mass_a", .Number, "kg", "Mass a. Must be positive."),
+            param("mass_b", .Number, "kg", "Mass b. Must be positive."),
+            param("separation", .Number, "m", "Separation. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("separation", .Number, "m", "Final separation."),
+            output("frequency", .Number, "Hz", "Gravitational wave frequency."),
+            output("remaining", .Number, "s", "Formal time to coalescence."),
+        ],
+        example: r#"{"mass_a":2e+30,"mass_b":2e+30,"separation":100000000.0,"time":10000000000.0}"#,
+        run: { a => try run_binary_inspiral(a) },
+    })
+    all.push(Tool {
+        name: "dust_expansion",
+        doc: "Propagate a flat pressureless Einstein–de Sitter universe. The scale factor grows as cosmic age to the power 2/3. Hubble rate is specified at the start. Radiation, curvature and vacuum energy are zero.",
+        params: [
+            param("initial_scale", .Number, "", "Initial scale. Must be positive."),
+            param("hubble", .Number, "1/s", "Initial Hubble rate. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("scale", .Number, "", "Final scale."),
+            output("hubble", .Number, "1/s", "Final hubble."),
+            output("density", .Number, "kg/m^3", "Mean matter density."),
+        ],
+        example: r#"{"initial_scale":1.0,"hubble":2e-18,"time":1e+17}"#,
+        run: { a => try run_dust_expansion(a) },
+    })
+    all.push(Tool {
+        name: "avrami_growth",
+        doc: "Track isothermal phase conversion by Avrami kinetics. The transformed fraction is 1 − exp(−(t/τ)ⁿ). The effective exponent and timescale stay fixed. At one timescale about 63.2% is transformed.",
+        params: [
+            param("timescale", .Number, "s", "Timescale. Must be positive."),
+            param("exponent", .Number, "", "Exponent. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("converted", .Number, "", "Final converted."),
+            output("unconverted", .Number, "", "Final unconverted."),
+        ],
+        example: r#"{"timescale":20.0,"exponent":3.0,"time":10.0}"#,
+        run: { a => try run_avrami_growth(a) },
+    })
+    all.push(Tool {
+        name: "maxwell_loading",
+        doc: "Advance a Maxwell element at a constant imposed shear rate. A linear spring and dashpot act in series. Zero applied rate gives stress relaxation. Constant rate approaches viscosity times shear rate.",
+        params: [
+            param("modulus", .Number, "Pa", "Modulus. Must be positive."),
+            param("viscosity", .Number, "Pa s", "Viscosity. Must be positive."),
+            param("initial", .Number, "Pa", "Initial stress."),
+            param("shear_rate", .Number, "1/s", "Shear rate."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("stress", .Number, "Pa", "Final stress."),
+            output("relaxation", .Number, "s", "Stress relaxation time."),
+            output("elastic_strain", .Number, "", "Final elastic strain."),
+        ],
+        example: r#"{"modulus":1000.0,"viscosity":2000.0,"initial":100.0,"shear_rate":0.2,"time":2.0}"#,
+        run: { a => try run_maxwell_loading(a) },
+    })
+    all.push(Tool {
+        name: "horton_infiltration",
+        doc: "Accumulate infiltration under continuously ponded conditions. The infiltration capacity decays exponentially to a steady value. The depth integrates that capacity with unlimited surface water and no dry-period recovery.",
+        params: [
+            param("initial", .Number, "m/s", "Initial capacity. Must be nonnegative."),
+            param("steady", .Number, "m/s", "Long-term capacity. Must be nonnegative."),
+            param("decay", .Number, "1/s", "Capacity decay rate. Must be positive."),
+            param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+        ],
+        outputs: [
+            output("capacity", .Number, "m/s", "Final capacity."),
+            output("depth", .Number, "m", "Cumulative infiltrated depth."),
+        ],
+        example: r#"{"initial":2e-05,"steady":5e-06,"decay":0.001,"time":1800.0}"#,
+        run: { a => try run_horton_infiltration(a) },
+    })
 }
 
 priv fn run_lorenz_convection(a: Args) -> std.json.Value fails { newtonic.Error } {
@@ -365,5 +447,72 @@ priv fn run_kicked_rotor(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("angle", result.angle),
         ("momentum", result.momentum),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_binary_inspiral(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.binary_inspiral(
+        a.number("mass_a")?,
+        a.number("mass_b")?,
+        a.number("separation")?,
+        a.number("time")?,
+    )?
+    record([
+        ("separation", result.separation),
+        ("frequency", result.frequency),
+        ("remaining", result.remaining),
+    ])
+}
+
+priv fn run_dust_expansion(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.dust_expansion(
+        a.number("initial_scale")?,
+        a.number("hubble")?,
+        a.number("time")?,
+    )?
+    record([
+        ("scale", result.scale),
+        ("hubble", result.hubble),
+        ("density", result.density),
+    ])
+}
+
+priv fn run_avrami_growth(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.avrami_growth(
+        a.number("timescale")?,
+        a.number("exponent")?,
+        a.number("time")?,
+    )?
+    record([
+        ("converted", result.converted),
+        ("unconverted", result.unconverted),
+    ])
+}
+
+priv fn run_maxwell_loading(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.maxwell_loading(
+        a.number("modulus")?,
+        a.number("viscosity")?,
+        a.number("initial")?,
+        a.number("shear_rate")?,
+        a.number("time")?,
+    )?
+    record([
+        ("stress", result.stress),
+        ("relaxation", result.relaxation),
+        ("elastic_strain", result.elastic_strain),
+    ])
+}
+
+priv fn run_horton_infiltration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.domains.horton_infiltration(
+        a.number("initial")?,
+        a.number("steady")?,
+        a.number("decay")?,
+        a.number("time")?,
+    )?
+    record([
+        ("capacity", result.capacity),
+        ("depth", result.depth),
     ])
 }

@@ -105,8 +105,60 @@ M. Hénon (1976). [A two-dimensional mapping with a strange attractor](<https://
 
 Iterate the Chirikov standard map on the cylinder. Each kick adds K sin(angle) to momentum before the drift. The angle is wrapped to the principal branch after each drift. Energy is the dimensionless free kinetic energy.
 
+The map also appears in [Chirikov’s 1979 treatment of instability](https://doi.org/10.1016/0370-1573(79)90023-1). The primary record below points to Greene’s study of the transition to stochasticity.
+
 ```sh
 dist/newtonic call kicked_rotor '{"angle":0.5,"momentum":0.0,"kick":1.1,"iterations":50}'
 ```
 
-Boris V Chirikov (1979). [A universal instability of many-dimensional oscillator systems](<https://doi.org/10.1016/0370-1573(79)90023-1>). *Physics Reports*, 52, 263-379. DOI `10.1016/0370-1573(79)90023-1`.
+John M. Greene (1979). [A method for determining a stochastic transition](<https://doi.org/10.1063/1.524170>). *Journal of Mathematical Physics*, 20, 1183-1201. DOI `10.1063/1.524170`.
+
+## Gravitational radiation
+
+Track quadrupole orbital decay of a circular point-mass binary. Peters circular decay makes separation to the fourth power linear in time. Frequency is twice the orbital frequency. Remaining time is a formal extrapolation. Use only well outside the strong-field regime.
+
+```sh
+dist/newtonic call binary_inspiral '{"mass_a":2e+30,"mass_b":2e+30,"separation":100000000.0,"time":10000000000.0}'
+```
+
+P. C. Peters (1964). [Gravitational Radiation and the Motion of Two Point Masses](<https://doi.org/10.1103/physrev.136.b1224>). *Physical Review*, 136, B1224-B1232. DOI `10.1103/physrev.136.b1224`.
+
+## Cosmology
+
+Propagate a flat pressureless Einstein–de Sitter universe. The scale factor grows as cosmic age to the power 2/3. Hubble rate is specified at the start. Radiation, curvature and vacuum energy are zero.
+
+```sh
+dist/newtonic call dust_expansion '{"initial_scale":1.0,"hubble":2e-18,"time":1e+17}'
+```
+
+A. Einstein, W. de Sitter (1932). [On the Relation between the Expansion and the Mean Density of the Universe](<https://doi.org/10.1073/pnas.18.3.213>). *Proceedings of the National Academy of Sciences*, 18, 213-214. DOI `10.1073/pnas.18.3.213`.
+
+## Crystallization
+
+Track isothermal phase conversion by Avrami kinetics. The transformed fraction is 1 − exp(−(t/τ)ⁿ). The effective exponent and timescale stay fixed. At one timescale about 63.2% is transformed.
+
+```sh
+dist/newtonic call avrami_growth '{"timescale":20.0,"exponent":3.0,"time":10.0}'
+```
+
+Melvin Avrami (1940). [Kinetics of Phase Change. II Transformation-Time Relations for Random Distribution of Nuclei](<https://doi.org/10.1063/1.1750631>). *The Journal of Chemical Physics*, 8, 212-224. DOI `10.1063/1.1750631`.
+
+## Rheology
+
+Advance a Maxwell element at a constant imposed shear rate. A linear spring and dashpot act in series. Zero applied rate gives stress relaxation. Constant rate approaches viscosity times shear rate.
+
+```sh
+dist/newtonic call maxwell_loading '{"modulus":1000.0,"viscosity":2000.0,"initial":100.0,"shear_rate":0.2,"time":2.0}'
+```
+
+James Clerk Maxwell (1867). [IV. On the dynamical theory of gases](<https://doi.org/10.1098/rstl.1867.0004>). *Philosophical Transactions of the Royal Society of London*, 157, 49-88. DOI `10.1098/rstl.1867.0004`.
+
+## Catchment hydrology
+
+Accumulate infiltration under continuously ponded conditions. The infiltration capacity decays exponentially to a steady value. The depth integrates that capacity with unlimited surface water and no dry-period recovery.
+
+```sh
+dist/newtonic call horton_infiltration '{"initial":2e-05,"steady":5e-06,"decay":0.001,"time":1800.0}'
+```
+
+Robert E. Horton (1939). [Analysis of runoff-plat experiments with varying infiltration-capacity](<https://doi.org/10.1029/tr020i004p00693>). *Transactions, American Geophysical Union*, 20, 693-711. DOI `10.1029/tr020i004p00693`.

@@ -1,0 +1,27 @@
+/// Crystallization.
+namespace newtonic.domains
+
+/// State returned by [[newtonic.domains.avrami_growth]].
+@derive(Copy)
+pub struct AvramiGrowthResult {
+    /// Final converted. (dimensionless)
+    pub converted: f64
+    /// Final unconverted. (dimensionless)
+    pub unconverted: f64
+}
+
+/// Track isothermal phase conversion by Avrami kinetics.
+/// The transformed fraction is 1 − exp(−(t/τ)ⁿ). The effective exponent and timescale stay fixed. At one timescale about 63.2% is transformed.
+/// Inputs in order are timescale (s), exponent (dimensionless), time (s).
+pub fn avrami_growth(timescale: f64, exponent: f64, time: f64) -> AvramiGrowthResult fails { newtonic.Error } {
+    newtonic.require_positive("timescale", timescale)?
+    newtonic.require_positive("exponent", exponent)?
+    newtonic.require_nonnegative("time", time)?
+    let extent = std.f64.pow(time / timescale, exponent)
+    let fraction = -std.f64.expm1(-extent)
+    let rest = std.f64.exp(-extent)
+    AvramiGrowthResult {
+        converted: newtonic.finite_result("converted", fraction)?,
+        unconverted: newtonic.finite_result("unconverted", rest)?,
+    }
+}

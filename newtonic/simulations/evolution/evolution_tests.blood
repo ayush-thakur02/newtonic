@@ -7,3 +7,35 @@ test "Gilbert precession keeps unit length and the antiparallel fixed point" {
     let pole = gilbert_precession(std.f64.PI, 0.0, 3.0, 0.5, 100.0)?
     assert pole.mz == -1.0
 }
+
+test "Peters inspiral halves separation when one sixteenth of the lifetime remains" {
+    let start = binary_inspiral(2e30, 2e30, 1e8, 0.0)?
+    let later = binary_inspiral(2e30, 2e30, 1e8, start.remaining * 0.9375)?
+    assert (later.separation / start.separation - 0.5).abs() < 1e-13
+    assert (later.frequency / start.frequency - std.f64.sqrt(8.0)).abs() < 1e-13
+    assert (try binary_inspiral(2e30, 2e30, 1e8, start.remaining)).is_err()
+}
+
+test "dust mass is constant in a comoving volume" {
+    let a = dust_expansion(1.0, 2e-18, 0.0)?
+    let b = dust_expansion(1.0, 2e-18, 1e17)?
+    assert b.scale > a.scale && b.hubble < a.hubble
+    assert (b.density / a.density * b.scale * b.scale * b.scale - 1.0).abs() < 1e-13
+}
+
+test "Avrami fractions and Maxwell relaxation at one characteristic time" {
+    let f = avrami_growth(3.0, 2.0, 3.0)?
+    assert (f.converted + f.unconverted - 1.0).abs() < 1e-14
+    assert (f.unconverted - std.f64.exp(-1.0)).abs() < 1e-14
+    let m = maxwell_loading(10.0, 20.0, 1.0, 0.0, 2.0)?
+    assert (m.stress - std.f64.exp(-1.0)).abs() < 1e-14
+    assert m.relaxation == 2.0
+}
+
+test "ponded depth integrates a constant or exponentially decaying capacity" {
+    let flat = horton_infiltration(0.001, 0.001, 0.2, 10.0)?
+    assert (flat.depth - 0.01).abs() < 1e-14
+    let h = horton_infiltration(2.0, 1.0, 1.0, 1.0)?
+    assert (h.depth + h.capacity - 3.0).abs() < 1e-14
+    assert (try horton_infiltration(1.0, 2.0, 0.1, 1.0)).is_err()
+}

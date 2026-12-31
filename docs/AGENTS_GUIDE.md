@@ -319,7 +319,7 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `copolymer_drift` | `{"first":2.0,"second":1.0,"ratio_a":2.0,"ratio_b":0.5,"rate":1.0,"time":1.0}` | Terminal model with prescribed overall conversion kinetics |
 | `polymer_relaxation` | `{"strain":0.01,"plateau":100.0,"fast":300.0,"slow":200.0,"short":0.5,"long":2.0,"time":1.0}` | Linear viscoelasticity at constant temperature |
 
-## Additional examples across all 25 categories
+## Additional examples from the original 25 categories
 
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
@@ -357,3 +357,12 @@ For instance, call `absorption_threshold` with
 Read `coordinate` in metres and inspect `residual` in watts before passing the
 result to another tool. For these tools, `cite` returns the method paper with a
 nested `model_paper` publication. The same pair is available through the CLI.
+
+## Additional simulation domains
+
+The [15 simulation examples](SIMULATIONS.md) include inputs, normalization
+and original sources. Choose `time` for elapsed evolution or `iterations` for a
+map. The map limit is 100,000 updates per call. A zero count returns the
+initial coordinates. For the seven adaptive systems, `steps` reports solver
+work. A state can be passed between calls using the plan reference syntax.
+See [split evolution](../examples/plans/rotor_restart.json).

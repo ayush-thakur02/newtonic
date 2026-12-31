@@ -5,6 +5,7 @@ kit with the CLI on PATH. For a source build, use `dist/newtonic` instead of `ne
 
 | Plan | What to check |
 | --- | --- |
+| [Rotor restart](plans/rotor_restart.json) | Twenty kicks followed by thirty give the same state as fifty in one call. Requires a source build. |
 | [Half power](plans/half_power.json) | The forward model at the inferred distance transmits 0.5 W. Requires a source build. |
 | [Orbit period](plans/orbit_period.json) | The propagated satellite returns to its initial position. |
 | [Resonance](plans/resonance.json) | Power at the band edge is half the peak power. |

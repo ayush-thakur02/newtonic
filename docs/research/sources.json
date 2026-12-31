@@ -2446,17 +2446,97 @@
   "kicked_rotor": {
     "role": "model",
     "paper": {
-      "title": "A universal instability of many-dimensional oscillator systems",
+      "title": "A method for determining a stochastic transition",
       "authors": [
-        "Boris V Chirikov"
+        "John M. Greene"
       ],
       "year": 1979,
-      "journal": "Physics Reports",
-      "volume": "52",
-      "issue": "5",
-      "page": "263-379",
-      "doi": "10.1016/0370-1573(79)90023-1",
-      "url": "https://doi.org/10.1016/0370-1573(79)90023-1"
+      "journal": "Journal of Mathematical Physics",
+      "volume": "20",
+      "issue": "6",
+      "page": "1183-1201",
+      "doi": "10.1063/1.524170",
+      "url": "https://doi.org/10.1063/1.524170"
+    }
+  },
+  "binary_inspiral": {
+    "role": "model",
+    "paper": {
+      "title": "Gravitational Radiation and the Motion of Two Point Masses",
+      "authors": [
+        "P. C. Peters"
+      ],
+      "year": 1964,
+      "journal": "Physical Review",
+      "volume": "136",
+      "issue": "4B",
+      "page": "B1224-B1232",
+      "doi": "10.1103/physrev.136.b1224",
+      "url": "https://doi.org/10.1103/physrev.136.b1224"
+    }
+  },
+  "dust_expansion": {
+    "role": "model",
+    "paper": {
+      "title": "On the Relation between the Expansion and the Mean Density of the Universe",
+      "authors": [
+        "A. Einstein",
+        "W. de Sitter"
+      ],
+      "year": 1932,
+      "journal": "Proceedings of the National Academy of Sciences",
+      "volume": "18",
+      "issue": "3",
+      "page": "213-214",
+      "doi": "10.1073/pnas.18.3.213",
+      "url": "https://doi.org/10.1073/pnas.18.3.213"
+    }
+  },
+  "avrami_growth": {
+    "role": "model",
+    "paper": {
+      "title": "Kinetics of Phase Change. II Transformation-Time Relations for Random Distribution of Nuclei",
+      "authors": [
+        "Melvin Avrami"
+      ],
+      "year": 1940,
+      "journal": "The Journal of Chemical Physics",
+      "volume": "8",
+      "issue": "2",
+      "page": "212-224",
+      "doi": "10.1063/1.1750631",
+      "url": "https://doi.org/10.1063/1.1750631"
+    }
+  },
+  "maxwell_loading": {
+    "role": "model",
+    "paper": {
+      "title": "IV. On the dynamical theory of gases",
+      "authors": [
+        "James Clerk Maxwell"
+      ],
+      "year": 1867,
+      "journal": "Philosophical Transactions of the Royal Society of London",
+      "issue": "157",
+      "page": "49-88",
+      "doi": "10.1098/rstl.1867.0004",
+      "url": "https://doi.org/10.1098/rstl.1867.0004"
+    }
+  },
+  "horton_infiltration": {
+    "role": "model",
+    "paper": {
+      "title": "Analysis of runoff-plat experiments with varying infiltration-capacity",
+      "authors": [
+        "Robert E. Horton"
+      ],
+      "journal": "Transactions, American Geophysical Union",
+      "volume": "20",
+      "issue": "4",
+      "page": "693-711",
+      "year": 1939,
+      "doi": "10.1029/tr020i004p00693",
+      "url": "https://doi.org/10.1029/tr020i004p00693"
     }
   },
   "ringdown_sensitivity": {

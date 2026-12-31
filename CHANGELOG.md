@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
-- Added 10 [simulation categories](docs/SIMULATIONS.md) with original papers, bringing the catalog to 398.
+- Added 15 [simulation categories](docs/SIMULATIONS.md) with original papers, bringing the catalog to 403.
 
 - Added ten response analyses in each of 25 categories, bringing the catalog to 388.
 - Analysis citations include both a method paper and a domain source.
