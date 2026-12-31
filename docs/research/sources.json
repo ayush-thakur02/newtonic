@@ -2025,5 +2025,21 @@
       "doi": "10.1007/s00193-017-0742-8",
       "url": "https://doi.org/10.1007/s00193-017-0742-8"
     }
+  },
+  "resonance_design": {
+    "role": "model",
+    "paper": {
+      "title": "Driven Series RLC Circuit and Resonance: A Graphic Approach to Energy",
+      "authors": [
+        "Fabiana Botelho Kneubil"
+      ],
+      "year": 2020,
+      "journal": "The Physics Teacher",
+      "volume": "58",
+      "issue": "4",
+      "page": "256-259",
+      "doi": "10.1119/1.5145472",
+      "url": "https://doi.org/10.1119/1.5145472"
+    }
   }
 }

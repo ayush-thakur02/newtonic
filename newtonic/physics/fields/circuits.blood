@@ -166,3 +166,29 @@ pub fn loaded_divider(voltage: f64, upper: f64, lower: f64, load: f64) -> Loaded
         loss: newtonic.finite_result("loss", i * upper * i + v / lower * v)?,
     }
 }
+
+/// Tuned series circuit synthesis.
+@derive(Copy)
+pub struct ResonanceDesignResult {
+    /// Required inductance. (H)
+    pub inductance: f64
+    /// Required capacitance. (F)
+    pub capacitance: f64
+    /// Half-power bandwidth. (Hz)
+    pub bandwidth: f64
+}
+
+/// Choose inductance and capacitance for a specified resonance frequency and quality factor.
+/// Inputs in order are frequency (Hz), quality (dimensionless), resistance (ohm).
+pub fn resonance_design(frequency: f64, quality: f64, resistance: f64) -> ResonanceDesignResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("quality", quality)?
+    newtonic.require_positive("resistance", resistance)?
+    let w = std.f64.TAU * frequency
+    let impedance = quality * resistance
+    ResonanceDesignResult {
+        inductance: newtonic.finite_result("inductance", impedance / w)?,
+        capacitance: newtonic.finite_result("capacitance", 1.0 / impedance / w)?,
+        bandwidth: newtonic.finite_result("bandwidth", frequency / quality)?,
+    }
+}

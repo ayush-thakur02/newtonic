@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-122_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-123_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 122 tools](#the-122-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 123 tools](#the-123-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 122 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 123 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -219,7 +219,7 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 122 tools
+## The 123 tools
 
 | Area | Tools |
 | --- | --- |
@@ -232,7 +232,7 @@ The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 | Quantum | `bound_states` `tunnelling` `box_transition` |
 | Relativity | `space_voyage` `periapsis_advance` `light_deflection` `gravitational_redshift` |
 | Fluids | `shock_tube` `normal_shock` `pipe_flow` `shock_inversion` |
-| Linear circuits | `rc_step` `rl_step` `series_resonance` `series_impedance` `loaded_divider` |
+| Linear circuits | `rc_step` `rl_step` `series_resonance` `series_impedance` `loaded_divider` `resonance_design` |
 | Linear elasticity | `axial_bar` `cantilever_tip` `column_buckling` `shaft_twist` `elastic_speeds` |
 | Acoustics | `plane_sound` `sound_interface` `sound_doppler` `helmholtz_resonator` `spherical_sound` |
 | Photon physics | `photon_beam` `photoelectric_effect` `compton_scattering` `radiation_pressure` `optical_attenuation` |

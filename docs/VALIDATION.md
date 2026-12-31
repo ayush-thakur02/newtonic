@@ -162,6 +162,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `quantum.box_transition` | an electron in a one nanometre well | 1e-7 or exact |
 | `relativity.gravitational_redshift` | coincident static observers | 1e-7 or exact |
 | `fluids.shock_inversion` | the Mach two jump in air | 1e-7 or exact |
+| `circuits.resonance_design` | resonant reactance cancellation | 1e-7 or exact |
 
 ## Adaptive simulations
 

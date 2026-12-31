@@ -2190,6 +2190,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"ratio":4.5,"gamma":1.4}"#,
             run: { a => try run_shock_inversion(a) },
         },
+        Tool {
+            name: "resonance_design",
+            doc: "Choose inductance and capacitance for a specified resonance frequency and quality factor.",
+            params: [
+                param("frequency", .Number, "Hz", "Target resonance. Must be positive."),
+                param("quality", .Number, "", "Target quality factor. Must be positive."),
+                param("resistance", .Number, "ohm", "Series loss. Must be positive."),
+            ],
+            outputs: [
+                output("inductance", .Number, "H", "Required inductance."),
+                output("capacitance", .Number, "F", "Required capacitance."),
+                output("bandwidth", .Number, "Hz", "Half-power bandwidth."),
+            ],
+            example: r#"{"frequency":100.0,"quality":5.0,"resistance":10.0}"#,
+            run: { a => try run_resonance_design(a) },
+        },
     ]
 }
 
@@ -3938,5 +3954,18 @@ priv fn run_shock_inversion(a: Args) -> std.json.Value fails { newtonic.Error } 
         ("upstream", result.upstream),
         ("downstream", result.downstream),
         ("density", result.density),
+    ])
+}
+
+priv fn run_resonance_design(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.resonance_design(
+        a.number("frequency")?,
+        a.number("quality")?,
+        a.number("resistance")?,
+    )?
+    record([
+        ("inductance", result.inductance),
+        ("capacitance", result.capacitance),
+        ("bandwidth", result.bandwidth),
     ])
 }
