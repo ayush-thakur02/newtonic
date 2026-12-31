@@ -40,3 +40,14 @@ test "exciton_annihilation agrees with the Bernoulli equation solution and two-p
 test "exciton_annihilation rejects invalid inputs" {
     assert (try exciton_annihilation(1.0, 0.5, 1.0, -1.0)).is_err()
 }
+
+test "optical_shelving agrees with the two-state saturation limit without shelving" {
+    let r = optical_shelving(1.0, 1.0, 0.0, 0.2, 1.0)?
+    assert newtonic.testing.close(r.excited, 0.5 * (1.0 - std.f64.exp(-2.0)), 1e-7)
+    assert newtonic.testing.close(r.ground + r.excited, 1.0, 1e-7)
+    assert newtonic.testing.close(r.dark, 0.0, 1e-7)
+}
+
+test "optical_shelving rejects invalid inputs" {
+    assert (try optical_shelving(1.0, 1.0, 0.5, 0.2, -1.0)).is_err()
+}

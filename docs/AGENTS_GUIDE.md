@@ -280,3 +280,4 @@ limits and shorten the time interval before retrying.
 | `resonance_transfer` | `{"lifetime":1.0,"radius":5e-09,"distance":5e-09,"acceptor":2.0,"time":1.0}` | One isolated pair with irreversible energy transfer |
 | `intersystem_crossing` | `{"forward":1.0,"back":1.0,"singlet_loss":0.5,"triplet_loss":0.5,"time":1.0}` | First-order rates and no repumping |
 | `exciton_annihilation` | `{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}` | Homogeneous exciton population, constant pair coefficient |
+| `optical_shelving` | `{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}` | Incoherent pump, no stimulated emission |

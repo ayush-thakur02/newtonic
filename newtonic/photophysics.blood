@@ -141,3 +141,39 @@ pub fn exciton_annihilation(decay: f64, pair: f64, initial: f64, time: f64) -> E
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Saturable excitation with dark-state shelving.
+@derive(Copy)
+pub struct OpticalShelvingResult {
+    /// Ground fraction. (dimensionless)
+    pub ground: f64
+    /// Bright fraction. (dimensionless)
+    pub excited: f64
+    /// Shelved fraction. (dimensionless)
+    pub dark: f64
+    /// Accepted and rejected steps.
+    pub steps: u64
+}
+
+/// Illuminate an initially unexcited ensemble with constant incoherent pumping and reversible dark-state trapping.
+/// Inputs in order are pump (1/s), decay (1/s), trap (1/s), recovery (1/s), time (s).
+pub fn optical_shelving(pump: f64, decay: f64, trap: f64, recovery: f64, time: f64) -> OpticalShelvingResult fails { newtonic.Error } {
+    newtonic.require_positive("pump", pump)?
+    newtonic.require_positive("decay", decay)?
+    newtonic.require_nonnegative("trap", trap)?
+    newtonic.require_nonnegative("recovery", recovery)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [1.0, 0.0, 0.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: newtonic.ode.SIMULATION_LIMIT }
+    let stats = newtonic.ode.dopri5(mut state, 0.0, time, options) { _, y, d =>
+        d[0] = -pump * y[0] + decay * y[1] + recovery * y[2]
+        d[1] = pump * y[0] - (decay + trap) * y[1]
+        d[2] = trap * y[1] - recovery * y[2]
+    }?
+    OpticalShelvingResult {
+        ground: newtonic.finite_result("ground", state[0])?,
+        excited: newtonic.finite_result("excited", state[1])?,
+        dark: newtonic.finite_result("dark", state[2])?,
+        steps: stats.accepted + stats.rejected,
+    }
+}

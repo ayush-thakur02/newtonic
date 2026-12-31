@@ -1929,6 +1929,26 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"decay":1.0,"pair":0.5,"initial":1.0,"time":1.0}"#,
             run: { a => try run_exciton_annihilation(a) },
         },
+        Tool {
+            name: "optical_shelving",
+            doc: "Illuminate an initially unexcited ensemble with constant incoherent pumping and reversible dark-state trapping.",
+            params: [
+                param("pump", .Number, "1/s", "Pump rate. Must be positive."),
+                param("decay", .Number, "1/s", "Intrinsic decay rate. Must be positive."),
+                param("trap", .Number, "1/s", "Dark state trapping rate. Must be nonnegative."),
+                param("recovery", .Number, "1/s", "Dark state recovery rate. Must be nonnegative."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("ground", .Number, "", "Ground fraction."),
+                output("excited", .Number, "", "Bright fraction."),
+                output("dark", .Number, "", "Shelved fraction."),
+                output("steps", .Integer, "", "Adaptive steps attempted."),
+            ],
+            cost: .Some({ _, r => share(1, whole_in(r, "steps"), newtonic.ode.SIMULATION_LIMIT) }),
+            example: r#"{"pump":1.0,"decay":1.0,"trap":0.5,"recovery":0.2,"time":1.0}"#,
+            run: { a => try run_optical_shelving(a) },
+        },
     ]
 }
 
@@ -3473,5 +3493,20 @@ priv fn run_exciton_annihilation(a: Args) -> std.json.Value fails { newtonic.Err
         ("remaining", result.remaining),
         ("events", result.events),
         ("linear", result.linear),
+    ])
+}
+
+priv fn run_optical_shelving(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.photophysics.optical_shelving(
+        a.number("pump")?,
+        a.number("decay")?,
+        a.number("trap")?,
+        a.number("recovery")?,
+        a.number("time")?,
+    )?
+    simulation_record(result.steps, [
+        ("ground", result.ground),
+        ("excited", result.excited),
+        ("dark", result.dark),
     ])
 }
