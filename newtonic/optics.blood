@@ -198,11 +198,13 @@ pub fn grating_intensity(slits: u64, width: f64, spacing: f64, wavelength: f64, 
     if slits > 1 && spacing < width { fail newtonic.Error.invalid("spacing", "must be at least the width, or the slits overlap") }
     newtonic.require_positive("wavelength", wavelength)?
     newtonic.require_finite("angle", angle)?
-    let s = std.f64.sin(angle) / wavelength
-    let beta = std.f64.PI * width * s
+    let sine = std.f64.sin(angle)
+    if sine == 0.0 { return 1.0 }
+    let beta = newtonic.finite_result("slit phase", std.f64.PI * ((width * sine) / wavelength))?
     let one = if beta == 0.0 { 1.0 } else { std.f64.sin(beta) / beta }
     // Measured from the nearest bright order, where the ratio of sines below would be 0 / 0.
-    let order = spacing * s
+    if slits == 1 { return one * one }
+    let order = newtonic.finite_result("grating order", (spacing * sine) / wavelength)?
     let gamma = std.f64.PI * (order - std.f64.round(order))
     let n = slits.to_f64()
     let many = if gamma.abs() < 1e-9 / n { 1.0 } else { std.f64.sin(n * gamma) / (n * std.f64.sin(gamma)) }
