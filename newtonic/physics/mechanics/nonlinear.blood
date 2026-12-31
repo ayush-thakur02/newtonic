@@ -184,3 +184,29 @@ pub fn coupled_springs(left: f64, right: f64, frequency: f64, coupling: f64, tim
         steps: stats.accepted + stats.rejected,
     }
 }
+
+/// Amplitude-dependent period shift.
+@derive(Copy)
+pub struct PendulumShiftResult {
+    /// Nonlinear period. (s)
+    pub period: f64
+    /// Small-angle period. (s)
+    pub linear: f64
+    /// Fractional increase. (dimensionless)
+    pub shift: f64
+}
+
+/// Compare the exact pendulum period with its linear approximation.
+/// Inputs in order are length (m), amplitude (rad), gravity (m/s^2).
+pub fn pendulum_shift(length: f64, amplitude: f64, gravity: f64) -> PendulumShiftResult fails { newtonic.Error } {
+    newtonic.require_positive("length", length)?
+    newtonic.require_nonnegative("amplitude", amplitude)?
+    newtonic.require_positive("gravity", gravity)?
+    let exact = newtonic.mechanics.pendulum_period(length, amplitude, gravity)?
+    let linear = std.f64.TAU * std.f64.sqrt(length) / std.f64.sqrt(gravity)
+    PendulumShiftResult {
+        period: newtonic.finite_result("period", exact)?,
+        linear: newtonic.finite_result("linear", linear)?,
+        shift: newtonic.finite_result("shift", exact / linear - 1.0)?,
+    }
+}

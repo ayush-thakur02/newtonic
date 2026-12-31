@@ -2251,6 +2251,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"energy":1e-13}"#,
             run: { a => try run_compton_edge(a) },
         },
+        Tool {
+            name: "pendulum_shift",
+            doc: "Compare the exact pendulum period with its linear approximation.",
+            params: [
+                param("length", .Number, "m", "Pendulum length. Must be positive."),
+                param("amplitude", .Number, "rad", "Maximum angle below pi. Must be nonnegative."),
+                param("gravity", .Number, "m/s^2", "Gravitational acceleration. Must be positive."),
+            ],
+            outputs: [
+                output("period", .Number, "s", "Nonlinear period."),
+                output("linear", .Number, "s", "Small-angle period."),
+                output("shift", .Number, "", "Fractional increase."),
+            ],
+            example: r#"{"length":1.0,"amplitude":1.0,"gravity":9.81}"#,
+            run: { a => try run_pendulum_shift(a) },
+        },
     ]
 }
 
@@ -4048,5 +4064,18 @@ priv fn run_compton_edge(a: Args) -> std.json.Value fails { newtonic.Error } {
     record([
         ("minimum", result.minimum),
         ("maximum", result.maximum),
+    ])
+}
+
+priv fn run_pendulum_shift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.nonlinear.pendulum_shift(
+        a.number("length")?,
+        a.number("amplitude")?,
+        a.number("gravity")?,
+    )?
+    record([
+        ("period", result.period),
+        ("linear", result.linear),
+        ("shift", result.shift),
     ])
 }

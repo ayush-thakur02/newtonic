@@ -47,3 +47,12 @@ test "coupled_springs agrees with symmetric and antisymmetric normal mode superp
 test "coupled_springs rejects invalid inputs" {
     assert (try coupled_springs(1.0, 0.0, 1.0, 1.5, -1.0)).is_err()
 }
+
+test "pendulum_shift agrees with the quarter-turn elliptic integral" {
+    let r = pendulum_shift(1.0, std.f64.HALF_PI, 1.0)?
+    assert newtonic.testing.close(r.period, 7.41629870920549, 1e-7)
+}
+
+test "pendulum_shift rejects invalid inputs" {
+    assert (try pendulum_shift(-1.0, 1.0, 9.81)).is_err()
+}

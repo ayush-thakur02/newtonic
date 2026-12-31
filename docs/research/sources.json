@@ -2097,5 +2097,25 @@
       "doi": "10.1103/physrev.21.483",
       "url": "https://doi.org/10.1103/physrev.21.483"
     }
+  },
+  "pendulum_shift": {
+    "role": "model",
+    "paper": {
+      "title": "Exact solution for the nonlinear pendulum",
+      "authors": [
+        "A. Beléndez",
+        "C. Pascual",
+        "D.I. Méndez",
+        "T. Beléndez",
+        "C. Neipp"
+      ],
+      "year": 2007,
+      "journal": "Revista Brasileira de Ensino de Física",
+      "volume": "29",
+      "issue": "4",
+      "page": "645-648",
+      "doi": "10.1590/s1806-11172007000400024",
+      "url": "https://doi.org/10.1590/s1806-11172007000400024"
+    }
   }
 }
