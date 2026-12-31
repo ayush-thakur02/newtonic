@@ -124,11 +124,12 @@ pub struct Speeds {
 pub fn maxwell_speeds(mass: f64, temperature: f64) -> Speeds fails { newtonic.Error } {
     newtonic.require_positive("mass", mass)?
     newtonic.require_nonnegative("temperature", temperature)?
-    let s = newtonic.constants.K_B * temperature / mass
+    // kT/m may overflow or underflow even when the thermal speed is representable.
+    let thermal = std.f64.sqrt(newtonic.constants.K_B) * std.f64.sqrt(temperature) / std.f64.sqrt(mass)
     Speeds {
-        most_probable: std.f64.sqrt(2.0 * s),
-        mean: std.f64.sqrt(8.0 * s / std.f64.PI),
-        rms: std.f64.sqrt(3.0 * s),
+        most_probable: std.f64.sqrt(2.0) * thermal,
+        mean: std.f64.sqrt(8.0 / std.f64.PI) * thermal,
+        rms: std.f64.sqrt(3.0) * thermal,
     }
 }
 

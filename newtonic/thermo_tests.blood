@@ -137,3 +137,13 @@ test "entropy is additive over extreme expansions and resolves adjacent states" 
     assert newtonic.testing.close(small, (3.0000000000000004 - 3.0) / 3.0, 1e-15)
     assert (try ideal_gas_entropy_change(1e308, 1.0, 1.0, 1.0, 1.0, 10.0)).is_err()
 }
+
+test "Maxwell speeds obey square-root scaling beyond the range of squared speed" {
+    let reference = maxwell_speeds(1.0, 1.0)?
+    let fast = maxwell_speeds(1e-200, 1e200)?
+    let slow = maxwell_speeds(1e200, 1e-200)?
+    assert newtonic.testing.close(fast.rms * 1e-200, reference.rms, 1e-14)
+    assert newtonic.testing.close(slow.mean * 1e200, reference.mean, 1e-14)
+    assert newtonic.testing.close(slow.most_probable * 1e200, reference.most_probable, 1e-14)
+    assert (maxwell_speeds(1.0, 0.0)?).rms == 0.0
+}
