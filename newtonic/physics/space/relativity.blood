@@ -180,3 +180,31 @@ priv fn carlson_rf(x0: f64, y0: f64, z0: f64) -> f64 {
         z = 0.25 * (z + l)
     }
 }
+
+/// Static gravitational frequency shift.
+@derive(Copy)
+pub struct GravitationalRedshiftResult {
+    /// Received over emitted frequency. (dimensionless)
+    pub ratio: f64
+    /// Local detected frequency. (Hz)
+    pub observed: f64
+}
+
+/// Compare frequencies measured by two stationary observers outside a spherical mass.
+/// Inputs in order are mass (kg), emitter (m), receiver (m), frequency (Hz).
+pub fn gravitational_redshift(mass: f64, emitter: f64, receiver: f64, frequency: f64) -> GravitationalRedshiftResult fails { newtonic.Error } {
+    newtonic.require_positive("mass", mass)?
+    newtonic.require_positive("emitter", emitter)?
+    newtonic.require_positive("receiver", receiver)?
+    newtonic.require_positive("frequency", frequency)?
+    let horizon = schwarzschild_radius(mass)?
+    if emitter <= horizon { fail newtonic.Error.invalid("emitter", "must be outside the horizon") }
+    if receiver <= horizon { fail newtonic.Error.invalid("receiver", "must be outside the horizon") }
+    let source = clock_rate(mass, emitter)?
+    let target = clock_rate(mass, receiver)?
+    let ratio = source / target
+    GravitationalRedshiftResult {
+        ratio: newtonic.finite_result("ratio", ratio)?,
+        observed: newtonic.finite_result("observed", frequency * ratio)?,
+    }
+}

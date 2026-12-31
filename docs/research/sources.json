@@ -1993,5 +1993,21 @@
       "doi": "10.1002/andp.19263840404",
       "url": "https://doi.org/10.1002/andp.19263840404"
     }
+  },
+  "gravitational_redshift": {
+    "role": "model",
+    "paper": {
+      "title": "Die Grundlage der allgemeinen Relativitätstheorie",
+      "authors": [
+        "A. Einstein"
+      ],
+      "year": 1916,
+      "journal": "Annalen der Physik",
+      "volume": "354",
+      "issue": "7",
+      "page": "769-822",
+      "doi": "10.1002/andp.19163540702",
+      "url": "https://doi.org/10.1002/andp.19163540702"
+    }
   }
 }

@@ -2159,6 +2159,22 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"mass":9.1093837139e-31,"width":1e-09}"#,
             run: { a => try run_box_transition(a) },
         },
+        Tool {
+            name: "gravitational_redshift",
+            doc: "Compare frequencies measured by two stationary observers outside a spherical mass.",
+            params: [
+                param("mass", .Number, "kg", "Central mass. Must be positive."),
+                param("emitter", .Number, "m", "Emission radius. Must be positive."),
+                param("receiver", .Number, "m", "Detection radius. Must be positive."),
+                param("frequency", .Number, "Hz", "Local emitted frequency. Must be positive."),
+            ],
+            outputs: [
+                output("ratio", .Number, "", "Received over emitted frequency."),
+                output("observed", .Number, "Hz", "Local detected frequency."),
+            ],
+            example: r#"{"mass":2e+30,"emitter":10000.0,"receiver":20000.0,"frequency":100.0}"#,
+            run: { a => try run_gravitational_redshift(a) },
+        },
     ]
 }
 
@@ -3882,5 +3898,18 @@ priv fn run_box_transition(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("ground", result.ground),
         ("excited", result.excited),
         ("gap", result.gap),
+    ])
+}
+
+priv fn run_gravitational_redshift(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.relativity.gravitational_redshift(
+        a.number("mass")?,
+        a.number("emitter")?,
+        a.number("receiver")?,
+        a.number("frequency")?,
+    )?
+    record([
+        ("ratio", result.ratio),
+        ("observed", result.observed),
     ])
 }
