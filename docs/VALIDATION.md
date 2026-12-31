@@ -77,6 +77,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `nonlinear.coupled_springs` | symmetric and antisymmetric normal mode superposition | 1e-7 or exact |
 | `coherence.rabi_motion` | the detuned transition probability and unit Bloch norm | 1e-7 or exact |
 | `coherence.bloch_decay` | undriven exponential population loss | 1e-7 or exact |
+| `coherence.avoided_crossing` | unitary evolution across a symmetric sweep | 1e-7 or exact |
 
 ## Closed-form checks
 

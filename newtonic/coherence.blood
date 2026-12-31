@@ -64,3 +64,35 @@ pub fn bloch_decay(drive: f64, decay: f64, dephasing: f64, time: f64) -> BlochDe
         z: newtonic.finite_result("z", state[2])?,
     }
 }
+
+/// Finite-time passage through an avoided crossing.
+@derive(Copy)
+pub struct AvoidedCrossingResult {
+    /// Bloch x component. (dimensionless)
+    pub x: f64
+    /// Bloch y component. (dimensionless)
+    pub y: f64
+    /// Excited minus ground population. (dimensionless)
+    pub z: f64
+}
+
+/// Sweep the detuning linearly from a specified initial value with the lower basis state occupied.
+/// Inputs in order are drive (rad/s), detuning (rad/s), sweep (rad/s^2), time (s).
+pub fn avoided_crossing(drive: f64, detuning: f64, sweep: f64, time: f64) -> AvoidedCrossingResult fails { newtonic.Error } {
+    newtonic.require_positive("drive", drive)?
+    newtonic.require_finite("detuning", detuning)?
+    newtonic.require_finite("sweep", sweep)?
+    newtonic.require_nonnegative("time", time)?
+    let state: Vec<f64> = [0.0, 0.0, -1.0]
+    let options = newtonic.ode.Options { rtol: 1e-10, atol: 1e-13, max_steps: 20_000 }
+    let _ = newtonic.ode.dopri5(mut state, 0.0, time, options) { t, y, d =>
+        d[0] = -(detuning + sweep * t) * y[1]
+        d[1] = (detuning + sweep * t) * y[0] - drive * y[2]
+        d[2] = drive * y[1]
+    }?
+    AvoidedCrossingResult {
+        x: newtonic.finite_result("x", state[0])?,
+        y: newtonic.finite_result("y", state[1])?,
+        z: newtonic.finite_result("z", state[2])?,
+    }
+}

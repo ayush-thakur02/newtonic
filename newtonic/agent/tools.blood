@@ -1060,6 +1060,23 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"drive":1.0,"decay":1.0,"dephasing":0.2,"time":1.0}"#,
             run: { a => try run_bloch_decay(a) },
         },
+        Tool {
+            name: "avoided_crossing",
+            doc: "Sweep the detuning linearly from a specified initial value with the lower basis state occupied.",
+            params: [
+                param("drive", .Number, "rad/s", "Rabi angular frequency. Must be positive."),
+                param("detuning", .Number, "rad/s", "Signed angular detuning."),
+                param("sweep", .Number, "rad/s^2", "Detuning slope."),
+                param("time", .Number, "s", "Elapsed time. Must be nonnegative."),
+            ],
+            outputs: [
+                output("x", .Number, "", "Bloch x component."),
+                output("y", .Number, "", "Bloch y component."),
+                output("z", .Number, "", "Excited minus ground population."),
+            ],
+            example: r#"{"drive":2.0,"detuning":1.0,"sweep":-2.0,"time":1.0}"#,
+            run: { a => try run_avoided_crossing(a) },
+        },
     ]
 }
 
@@ -1931,6 +1948,20 @@ priv fn run_bloch_decay(a: Args) -> std.json.Value fails { newtonic.Error } {
         a.number("drive")?,
         a.number("decay")?,
         a.number("dephasing")?,
+        a.number("time")?,
+    )?
+    record([
+        ("x", result.x),
+        ("y", result.y),
+        ("z", result.z),
+    ])
+}
+
+priv fn run_avoided_crossing(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.coherence.avoided_crossing(
+        a.number("drive")?,
+        a.number("detuning")?,
+        a.number("sweep")?,
         a.number("time")?,
     )?
     record([
