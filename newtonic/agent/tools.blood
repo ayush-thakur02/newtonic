@@ -624,6 +624,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"resistance":1000.0,"inductance":0.1,"voltage":5.0,"initial":0.0,"time":0.001}"#,
             run: { a => try run_rl_step(a) },
         },
+        Tool {
+            name: "series_resonance",
+            doc: "Find the resonant frequency, quality factor and half-power band of a series RLC circuit.",
+            params: [
+                param("resistance", .Number, "ohm", "Series resistance. Must be positive."),
+                param("inductance", .Number, "H", "Inductance. Must be positive."),
+                param("capacitance", .Number, "F", "Capacitance. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Resonance frequency."),
+                output("quality", .Number, "", "Quality factor."),
+                output("lower", .Number, "Hz", "Lower half-power frequency."),
+                output("upper", .Number, "Hz", "Upper half-power frequency."),
+                output("bandwidth", .Number, "Hz", "Width between half-power points."),
+            ],
+            example: r#"{"resistance":1000.0,"inductance":0.1,"capacitance":1e-06}"#,
+            run: { a => try run_series_resonance(a) },
+        },
     ]
 }
 
@@ -1140,5 +1158,20 @@ priv fn run_rl_step(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("current", result.current),
         ("inductor_voltage", result.inductor_voltage),
         ("energy", result.energy),
+    ])
+}
+
+priv fn run_series_resonance(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.circuits.series_resonance(
+        a.number("resistance")?,
+        a.number("inductance")?,
+        a.number("capacitance")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("quality", result.quality),
+        ("lower", result.lower),
+        ("upper", result.upper),
+        ("bandwidth", result.bandwidth),
     ])
 }

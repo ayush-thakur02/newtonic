@@ -22,3 +22,16 @@ test "rl_step agrees with Kirchhoff voltage balance and quarter energy at half c
 test "rl_step rejects invalid inputs" {
     assert (try rl_step(1.0, 0.0, 2.0, 1.0, 0.0)).is_err()
 }
+
+test "series_resonance agrees with the half-power reactance condition at both band edges" {
+    let r = series_resonance(2.0, 1.0, 0.25)?
+    for f in [r.lower, r.upper] {
+        let w = std.f64.TAU * f
+        assert newtonic.testing.close((w - 4.0 / w).abs(), 2.0, 1e-12)
+    }
+    assert newtonic.testing.close(r.upper - r.lower, r.bandwidth, 1e-12)
+}
+
+test "series_resonance rejects invalid inputs" {
+    assert (try series_resonance(1.0, 1.0, -1.0)).is_err()
+}

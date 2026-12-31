@@ -66,3 +66,37 @@ pub fn rl_step(resistance: f64, inductance: f64, voltage: f64, initial: f64, tim
         energy: newtonic.finite_result("energy", 0.5 * inductance * i * i)?,
     }
 }
+
+/// series resonance and half-power bandwidth.
+@derive(Copy)
+pub struct SeriesResonanceResult {
+    /// Resonance frequency. (Hz)
+    pub frequency: f64
+    /// Quality factor. (dimensionless)
+    pub quality: f64
+    /// Lower half-power frequency. (Hz)
+    pub lower: f64
+    /// Upper half-power frequency. (Hz)
+    pub upper: f64
+    /// Width between half-power points. (Hz)
+    pub bandwidth: f64
+}
+
+/// Find the resonant frequency, quality factor and half-power band of a series RLC circuit.
+/// Inputs in order are resistance (ohm), inductance (H), capacitance (F).
+pub fn series_resonance(resistance: f64, inductance: f64, capacitance: f64) -> SeriesResonanceResult fails { newtonic.Error } {
+    newtonic.require_positive("resistance", resistance)?
+    newtonic.require_positive("inductance", inductance)?
+    newtonic.require_positive("capacitance", capacitance)?
+    let f = 1.0 / (std.f64.TAU * std.f64.sqrt(inductance) * std.f64.sqrt(capacitance))
+    let width = (resistance / std.f64.TAU) / inductance
+    // Recover the small root from the product to avoid subtracting nearly equal terms.
+    let upper = std.f64.hypot(f, 0.5 * width) + 0.5 * width
+    SeriesResonanceResult {
+        frequency: newtonic.finite_result("frequency", f)?,
+        quality: newtonic.finite_result("quality", f / width)?,
+        lower: newtonic.finite_result("lower", f * (f / upper))?,
+        upper: newtonic.finite_result("upper", upper)?,
+        bandwidth: newtonic.finite_result("bandwidth", width)?,
+    }
+}
