@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 ## Unreleased
 
+- Mechanics and relativity now handle vertical launches, extreme pendulum periods, weak thrust
+  and near-horizon clock rates more accurately. Overflow errors identify the affected output.
+- Thermodynamics preserves finite pressure, entropy, molecular speeds and spectral radiance
+  when intermediate products or ratios exceed floating-point range.
+- Wave grids validate edited dimensions before planning steps. Stencils and stability estimates
+  handle extreme scales, and zero-step rigid solid runs leave joint velocities unchanged.
+- Optics handles extreme index scales at bare interfaces, rejects unrepresentable ray matrix
+  coefficients and ignores slit spacing in single-slit diffraction.
+
 - The project is now called Newtonic. It was Ichor: the package, its namespaces, the command and the
   repository are all renamed.
 - `newtonic.charged`: charged particles in electric and magnetic fields, and the `charged_particle` tool.
