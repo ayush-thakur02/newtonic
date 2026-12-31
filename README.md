@@ -6,11 +6,11 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-135_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-136_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 135 tools](#the-135-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 136 tools](#the-136-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Contributing](#contributing)
 
 </div>
 
@@ -22,7 +22,7 @@ relativity, gas flow, electrical circuits, elasticity, acoustics, photon physics
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
-- **Made for agents.** Each of the 135 tools carries a JSON Schema, units, a working example, and errors
+- **Made for agents.** Each of the 136 tools carries a JSON Schema, units, a working example, and errors
   that name the argument to fix.
 - **Fails instead of guessing.** Bad input and overflow are errors. A result is never NaN or null.
 - **Safe to call.** The library has no access to files, network, clock or random numbers, and the
@@ -219,7 +219,7 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 The citation command and additions on this branch require a build from this checkout.
 The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 
-## The 135 tools
+## The 136 tools
 
 | Area | Tools |
 | --- | --- |
@@ -245,7 +245,7 @@ The 0.2.0 binary and its starter catalog cover the earlier 113 tools.
 | Reaction dynamics | `reversible_dimer` `reaction_cascade` `temperature_ramp` `mixed_reactor` `photoisomerization` `dimer_relaxation` |
 | Surface and electrochemical dynamics | `competitive_adsorption` `dissociative_uptake` `surface_turnover` `film_transfer` `electrode_step` `langmuir_loading` |
 | Molecular spectroscopy | `bond_vibration` `rotor_line` `morse_line` `raman_pair` `doppler_profile` `morse_fit` |
-| Statistical thermodynamics | `vibrational_ensemble` `conformer_population` `translation_entropy` `rotational_ensemble` `isotope_exchange` |
+| Statistical thermodynamics | `vibrational_ensemble` `conformer_population` `translation_entropy` `rotational_ensemble` `isotope_exchange` `mode_entropy` |
 | Excited-state dynamics | `fluorescence_quench` `resonance_transfer` `intersystem_crossing` `exciton_annihilation` `optical_shelving` |
 | Polymer dynamics | `step_growth` `living_growth` `chain_scission` `copolymer_drift` `polymer_relaxation` |
 

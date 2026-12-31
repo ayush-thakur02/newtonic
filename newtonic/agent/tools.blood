@@ -2391,6 +2391,20 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"fundamental":9500000000000.0,"hot_band":9000000000000.0}"#,
             run: { a => try run_morse_fit(a) },
         },
+        Tool {
+            name: "mode_entropy",
+            doc: "Compute vibrational entropy and free energy relative to the ground state.",
+            params: [
+                param("frequency", .Number, "Hz", "Harmonic frequency. Must be positive."),
+                param("temperature", .Number, "K", "Absolute temperature. Must be positive."),
+            ],
+            outputs: [
+                output("entropy", .Number, "J/(mol K)", "Molar entropy."),
+                output("free_energy", .Number, "J/mol", "Thermal Helmholtz energy."),
+            ],
+            example: r#"{"frequency":10000000000000.0,"temperature":300.0}"#,
+            run: { a => try run_mode_entropy(a) },
+        },
     ]
 }
 
@@ -4301,5 +4315,16 @@ priv fn run_morse_fit(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("frequency", result.frequency),
         ("depth", result.depth),
         ("anharmonicity", result.anharmonicity),
+    ])
+}
+
+priv fn run_mode_entropy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.ensembles.mode_entropy(
+        a.number("frequency")?,
+        a.number("temperature")?,
+    )?
+    record([
+        ("entropy", result.entropy),
+        ("free_energy", result.free_energy),
     ])
 }

@@ -148,3 +148,27 @@ pub fn isotope_exchange(temperature: f64, light_a: f64, heavy_a: f64, light_b: f
         gibbs: newtonic.finite_result("gibbs", -newtonic.constants.R * temperature * log_k)?,
     }
 }
+
+/// Thermal entropy of a harmonic mode.
+@derive(Copy)
+pub struct ModeEntropyResult {
+    /// Molar entropy. (J/(mol K))
+    pub entropy: f64
+    /// Thermal Helmholtz energy. (J/mol)
+    pub free_energy: f64
+}
+
+/// Compute vibrational entropy and free energy relative to the ground state.
+/// Inputs in order are frequency (Hz), temperature (K).
+pub fn mode_entropy(frequency: f64, temperature: f64) -> ModeEntropyResult fails { newtonic.Error } {
+    newtonic.require_positive("frequency", frequency)?
+    newtonic.require_positive("temperature", temperature)?
+    let x = newtonic.constants.H / newtonic.constants.K_B * (frequency / temperature)
+    let gap = -std.f64.expm1(-x)
+    let population = std.f64.exp(-x) / gap
+    let log_gap = if x > 1.0 { std.f64.log1p(-std.f64.exp(-x)) } else { std.f64.ln(gap) }
+    ModeEntropyResult {
+        entropy: newtonic.finite_result("entropy", newtonic.constants.R * (x * population - log_gap))?,
+        free_energy: newtonic.finite_result("free_energy", newtonic.constants.R * log_gap * temperature)?,
+    }
+}

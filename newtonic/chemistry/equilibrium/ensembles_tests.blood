@@ -51,3 +51,12 @@ test "isotope_exchange agrees with unit equilibrium constant for equivalent envi
 test "isotope_exchange rejects invalid inputs" {
     assert (try isotope_exchange(-1.0, 10000000000000.0, 8000000000000.0, 20000000000000.0, 16000000000000.0)).is_err()
 }
+
+test "mode_entropy agrees with the entropy of a geometric distribution with mean one" {
+    let r = mode_entropy(1e13, newtonic.constants.H * 1e13 / newtonic.constants.K_B / std.f64.ln(2.0))?
+    assert newtonic.testing.close(r.entropy, 2.0 * newtonic.constants.R * std.f64.ln(2.0), 1e-7)
+}
+
+test "mode_entropy rejects invalid inputs" {
+    assert (try mode_entropy(-1.0, 300.0)).is_err()
+}

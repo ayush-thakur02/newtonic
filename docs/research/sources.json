@@ -2246,5 +2246,21 @@
       "doi": "10.1103/physrev.34.57",
       "url": "https://doi.org/10.1103/physrev.34.57"
     }
+  },
+  "mode_entropy": {
+    "role": "model",
+    "paper": {
+      "title": "Die Plancksche Theorie der Strahlung und die Theorie der spezifischen Wärme",
+      "authors": [
+        "A. Einstein"
+      ],
+      "year": 1907,
+      "journal": "Annalen der Physik",
+      "volume": "327",
+      "issue": "1",
+      "page": "180-190",
+      "doi": "10.1002/andp.19063270110",
+      "url": "https://doi.org/10.1002/andp.19063270110"
+    }
   }
 }
