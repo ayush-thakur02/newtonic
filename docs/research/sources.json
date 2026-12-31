@@ -2230,5 +2230,21 @@
       "doi": "10.1021/ja02242a004",
       "url": "https://doi.org/10.1021/ja02242a004"
     }
+  },
+  "morse_fit": {
+    "role": "model",
+    "paper": {
+      "title": "Diatomic Molecules According to the Wave Mechanics. II. Vibrational Levels",
+      "authors": [
+        "Philip M. Morse"
+      ],
+      "year": 1929,
+      "journal": "Physical Review",
+      "volume": "34",
+      "issue": "1",
+      "page": "57-64",
+      "doi": "10.1103/physrev.34.57",
+      "url": "https://doi.org/10.1103/physrev.34.57"
+    }
   }
 }

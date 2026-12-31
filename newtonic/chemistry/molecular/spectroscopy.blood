@@ -135,3 +135,30 @@ pub fn doppler_profile(center: f64, offset: f64, particle: f64, temperature: f64
         relative: newtonic.finite_result("relative", std.f64.exp(-0.5 * z * z))?,
     }
 }
+
+/// Morse constants from two adjacent lines.
+@derive(Copy)
+pub struct MorseFitResult {
+    /// Harmonic frequency. (Hz)
+    pub frequency: f64
+    /// Well depth. (J)
+    pub depth: f64
+    /// Morse constant. (dimensionless)
+    pub anharmonicity: f64
+}
+
+/// Estimate harmonic frequency and well depth from the fundamental and first hot band.
+/// Inputs in order are fundamental (Hz), hot_band (Hz).
+pub fn morse_fit(fundamental: f64, hot_band: f64) -> MorseFitResult fails { newtonic.Error } {
+    newtonic.require_positive("fundamental", fundamental)?
+    newtonic.require_positive("hot_band", hot_band)?
+    if hot_band >= fundamental { fail newtonic.Error.invalid("hot_band", "must be below the fundamental") }
+    let difference = fundamental - hot_band
+    let nu = fundamental + difference
+    if 2.5 * difference >= nu { fail newtonic.Error.invalid("hot_band", "second excited level must be bound") }
+    MorseFitResult {
+        frequency: newtonic.finite_result("frequency", nu)?,
+        depth: newtonic.finite_result("depth", 0.5 * newtonic.constants.H * nu * (nu / difference))?,
+        anharmonicity: newtonic.finite_result("anharmonicity", 0.5 * difference / nu)?,
+    }
+}

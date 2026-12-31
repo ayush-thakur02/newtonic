@@ -174,6 +174,7 @@ on the instrument response. The chain models omit spatial correlations.
 | `thermochemistry.van_t_hoff` | a unit log change over a doubling of temperature | 1e-7 or exact |
 | `reaction_dynamics.dimer_relaxation` | balanced unit forward and reverse fluxes | 1e-7 or exact |
 | `interfaces.langmuir_loading` | half saturation at reciprocal affinity | 1e-7 or exact |
+| `spectroscopy.morse_fit` | a ten-quantum well | 1e-7 or exact |
 
 ## Adaptive simulations
 

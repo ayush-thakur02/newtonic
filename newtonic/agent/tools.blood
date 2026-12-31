@@ -2376,6 +2376,21 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"pressure":100.0,"affinity":0.01,"capacity":2.0}"#,
             run: { a => try run_langmuir_loading(a) },
         },
+        Tool {
+            name: "morse_fit",
+            doc: "Estimate harmonic frequency and well depth from the fundamental and first hot band.",
+            params: [
+                param("fundamental", .Number, "Hz", "Zero to one transition. Must be positive."),
+                param("hot_band", .Number, "Hz", "One to two transition. Must be positive."),
+            ],
+            outputs: [
+                output("frequency", .Number, "Hz", "Harmonic frequency."),
+                output("depth", .Number, "J", "Well depth."),
+                output("anharmonicity", .Number, "", "Morse constant."),
+            ],
+            example: r#"{"fundamental":9500000000000.0,"hot_band":9000000000000.0}"#,
+            run: { a => try run_morse_fit(a) },
+        },
     ]
 }
 
@@ -4274,5 +4289,17 @@ priv fn run_langmuir_loading(a: Args) -> std.json.Value fails { newtonic.Error }
         ("coverage", result.coverage),
         ("loading", result.loading),
         ("slope", result.slope),
+    ])
+}
+
+priv fn run_morse_fit(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.spectroscopy.morse_fit(
+        a.number("fundamental")?,
+        a.number("hot_band")?,
+    )?
+    record([
+        ("frequency", result.frequency),
+        ("depth", result.depth),
+        ("anharmonicity", result.anharmonicity),
     ])
 }

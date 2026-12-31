@@ -59,3 +59,14 @@ test "Raman intensity corrected for frequency agrees with thermal occupation" {
     let corrected = lines.ratio * std.f64.pow(lines.anti_stokes / lines.stokes, 4.0)
     assert newtonic.testing.close(corrected, thermal.occupation / (1.0 + thermal.occupation), 1e-12)
 }
+
+test "morse_fit agrees with a ten-quantum well" {
+    let r = morse_fit(9500000000000.0, 9000000000000.0)?
+    assert newtonic.testing.close(r.frequency, 1e13, 1e-7)
+    assert newtonic.testing.close(r.depth, 6.62607015e-20, 1e-7)
+    assert newtonic.testing.close(r.anharmonicity, 0.025, 1e-7)
+}
+
+test "morse_fit rejects invalid inputs" {
+    assert (try morse_fit(1.0, 1.0)).is_err()
+}

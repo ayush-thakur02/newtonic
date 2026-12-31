@@ -332,3 +332,4 @@ is in joules per molecule. The harmonic zero-point energy is in joules per mole.
 | `van_t_hoff` | `{"cold":300.0,"hot":600.0,"log_cold":0.0,"log_hot":1.0}` | Temperature-independent reaction enthalpy |
 | `dimer_relaxation` | `{"total":3.0,"association":1.0,"reverse":1.0}` | Linearized around a closed-system equilibrium |
 | `langmuir_loading` | `{"pressure":100.0,"affinity":0.01,"capacity":2.0}` | Independent equivalent sites |
+| `morse_fit` | `{"fundamental":9500000000000.0,"hot_band":9000000000000.0}` | Single Morse mode with both upper states bound |
