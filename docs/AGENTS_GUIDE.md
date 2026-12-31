@@ -99,3 +99,4 @@ access without JSON, call the physics modules directly.
 | Tool | Example arguments | Model limits |
 | --- | --- | --- |
 | `axial_bar` | `{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}` | Small strain, no buckling or plasticity |
+| `cantilever_tip` | `{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}` | Euler–Bernoulli beam, small rotation, no shear deflection |

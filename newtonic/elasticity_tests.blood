@@ -10,3 +10,15 @@ test "axial_bar agrees with a linear spring of stiffness 1000 N/m in compression
 test "axial_bar rejects invalid inputs" {
     assert (try axial_bar(1e6, 0.0, 2.0, 1.0)).is_err()
 }
+
+test "cantilever_tip agrees with the integral of triangular bending curvature" {
+    // Root curvature is 0.003 per metre. Its triangle has centroid L/3 from the root.
+    let r = cantilever_tip(1e6, 0.001, 3.0, 1.0)?
+    assert newtonic.testing.close(r.rotation, 0.0045, 1e-12)
+    assert newtonic.testing.close(r.deflection, 0.009, 1e-12)
+    assert newtonic.testing.close(r.energy, 0.0045, 1e-12)
+}
+
+test "cantilever_tip rejects invalid inputs" {
+    assert (try cantilever_tip(1.0, -1.0, 1.0, 1.0)).is_err()
+}

@@ -56,6 +56,7 @@ What each module is compared with. Every row is a test that runs in CI.
 | `circuits.series_impedance` | a purely resistive load at resonance | 1e-12 relative or exact |
 | `circuits.loaded_divider` | power conservation for three equal resistors | 1e-12 relative or exact |
 | `elasticity.axial_bar` | a linear spring of stiffness 1000 N/m in compression | 1e-12 relative or exact |
+| `elasticity.cantilever_tip` | the integral of triangular bending curvature | 1e-12 relative or exact |
 
 ## Known limits
 

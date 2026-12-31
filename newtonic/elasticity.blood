@@ -31,3 +31,32 @@ pub fn axial_bar(young: f64, area: f64, length: f64, force: f64) -> AxialBarResu
         energy: newtonic.finite_result("energy", 0.5 * force * extension)?,
     }
 }
+
+/// cantilever tip deflection and rotation.
+@derive(Copy)
+pub struct CantileverTipResult {
+    /// Tip displacement along the load axis. (m)
+    pub deflection: f64
+    /// Tip slope in the small-angle limit. (rad)
+    pub rotation: f64
+    /// Signed bending moment at the root. (N m)
+    pub moment: f64
+    /// Elastic energy. (J)
+    pub energy: f64
+}
+
+/// Evaluate a slender clamped beam carrying a transverse point load at its free end.
+/// Inputs in order are young (Pa), second_moment (m^4), length (m), force (N).
+pub fn cantilever_tip(young: f64, second_moment: f64, length: f64, force: f64) -> CantileverTipResult fails { newtonic.Error } {
+    newtonic.require_positive("young", young)?
+    newtonic.require_positive("second_moment", second_moment)?
+    newtonic.require_positive("length", length)?
+    newtonic.require_finite("force", force)?
+    let slope = 0.5 * (force / young) * length / second_moment * length
+    CantileverTipResult {
+        deflection: newtonic.finite_result("deflection", slope * (2.0 / 3.0) * length)?,
+        rotation: newtonic.finite_result("rotation", slope)?,
+        moment: newtonic.finite_result("moment", force * length)?,
+        energy: newtonic.finite_result("energy", force * length * (slope / 3.0))?,
+    }
+}

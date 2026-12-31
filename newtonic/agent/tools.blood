@@ -697,6 +697,24 @@ pub fn tools() -> Vec<Tool> {
             example: r#"{"young":200000000000.0,"area":0.001,"length":2.0,"force":1000.0}"#,
             run: { a => try run_axial_bar(a) },
         },
+        Tool {
+            name: "cantilever_tip",
+            doc: "Evaluate a slender clamped beam carrying a transverse point load at its free end.",
+            params: [
+                param("young", .Number, "Pa", "Young modulus. Must be positive."),
+                param("second_moment", .Number, "m^4", "Area moment about the bending axis. Must be positive."),
+                param("length", .Number, "m", "Undeformed length. Must be positive."),
+                param("force", .Number, "N", "Applied load."),
+            ],
+            outputs: [
+                output("deflection", .Number, "m", "Tip displacement along the load axis."),
+                output("rotation", .Number, "rad", "Tip slope in the small-angle limit."),
+                output("moment", .Number, "N m", "Signed bending moment at the root."),
+                output("energy", .Number, "J", "Elastic energy."),
+            ],
+            example: r#"{"young":200000000000.0,"second_moment":8e-06,"length":2.0,"force":1000.0}"#,
+            run: { a => try run_cantilever_tip(a) },
+        },
     ]
 }
 
@@ -1273,6 +1291,21 @@ priv fn run_axial_bar(a: Args) -> std.json.Value fails { newtonic.Error } {
         ("stress", result.stress),
         ("strain", result.strain),
         ("extension", result.extension),
+        ("energy", result.energy),
+    ])
+}
+
+priv fn run_cantilever_tip(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let result = newtonic.elasticity.cantilever_tip(
+        a.number("young")?,
+        a.number("second_moment")?,
+        a.number("length")?,
+        a.number("force")?,
+    )?
+    record([
+        ("deflection", result.deflection),
+        ("rotation", result.rotation),
+        ("moment", result.moment),
         ("energy", result.energy),
     ])
 }
