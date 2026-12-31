@@ -1,0 +1,54 @@
+/// Differential gravity and common three-body stability scales.
+namespace newtonic.agent
+
+priv fn run_tidal_acceleration(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mu = gravity_positive(a, "mu")?
+    let radius = gravity_positive(a, "orbital_radius")?
+    let half_span = gravity_nonnegative(a, "half_span")?
+    if !(half_span < radius) { fail newtonic.Error.invalid("half_span", "must be smaller than orbital_radius") }
+    let near = radius - half_span
+    let far = radius + half_span
+    gravity_record([("differential_acceleration", mu * (1.0 / (near * near) - 1.0 / (far * far)))])?
+}
+
+priv fn run_tidal_force(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let body_mass = gravity_positive(a, "body_mass")?
+    let mu = gravity_positive(a, "mu")?
+    let radius = gravity_positive(a, "orbital_radius")?
+    let half_span = gravity_nonnegative(a, "half_span")?
+    if !(half_span < radius) { fail newtonic.Error.invalid("half_span", "must be smaller than orbital_radius") }
+    let near = radius - half_span
+    let far = radius + half_span
+    let differential = mu * (1.0 / (near * near) - 1.0 / (far * far))
+    gravity_record([("differential_acceleration", differential), ("differential_force", body_mass * differential)])?
+}
+
+priv fn run_hill_radius(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let primary = gravity_positive(a, "primary_mass")?
+    let secondary = gravity_positive(a, "secondary_mass")?
+    let semimajor = gravity_positive(a, "semimajor")?
+    if !(secondary < primary) { fail newtonic.Error.invalid("secondary_mass", "small-secondary approximation requires secondary_mass < primary_mass") }
+    gravity_record([("radius", semimajor * std.f64.cbrt(secondary / (3.0 * primary)))])?
+}
+
+priv fn run_laplace_sphere_of_influence(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let primary = gravity_positive(a, "primary_mass")?
+    let secondary = gravity_positive(a, "secondary_mass")?
+    let semimajor = gravity_positive(a, "semimajor")?
+    if !(secondary < primary) { fail newtonic.Error.invalid("secondary_mass", "small-secondary approximation requires secondary_mass < primary_mass") }
+    gravity_record([("radius", semimajor * std.f64.pow(secondary / primary, 0.4))])?
+}
+
+priv fn run_fluid_roche_limit(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let primary_radius = gravity_positive(a, "primary_radius")?
+    let primary_density = gravity_positive(a, "primary_density")?
+    let satellite_density = gravity_positive(a, "satellite_density")?
+    gravity_record([("distance", 2.44 * primary_radius * std.f64.cbrt(primary_density / satellite_density))])?
+}
+
+priv fn run_roche_critical_density(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let primary_mass = gravity_positive(a, "primary_mass")?
+    let distance = gravity_positive(a, "orbital_distance")?
+    let shape_factor = gravity_positive(a, "shape_factor")?
+    gravity_record([("critical_density", 3.0 * primary_mass / (shape_factor * distance * distance * distance))])?
+}

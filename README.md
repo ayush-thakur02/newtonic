@@ -9,15 +9,15 @@
 [![CI](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-thakur02/newtonic-blood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-257de0)](LICENSE)
 [![Written in Blood 0.0.28](https://img.shields.io/badge/Blood-0.0.28-f47230)](https://github.com/anomalyco/blood)
-[![MCP server](https://img.shields.io/badge/MCP-433_tools-00b894)](docs/AGENTS_GUIDE.md)
+[![MCP server](https://img.shields.io/badge/MCP-463_tools-00b894)](docs/AGENTS_GUIDE.md)
 
 **A physics and chemistry engine you can call from code, a shell or a language model.**
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 433 tools](#the-433-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Speed](#speed) · [Contributing](#contributing)
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [The 463 tools](#the-463-tools) · [As a library](#as-a-library) · [Validation](#how-far-to-trust-it) · [Speed](#speed) · [Contributing](#contributing)
 
 </div>
 
-Newtonic runs **433 scientific tools across 40 categories**. Start with a single
+Newtonic runs **463 scientific tools across 40 categories**. Start with a single
 calculation, pass its output into a multi-step plan, or use the typed Blood library
 to control the integration yourself. The same catalog powers the CLI and MCP server.
 
@@ -247,13 +247,13 @@ related research. See [validation](docs/VALIDATION.md) for the checks performed 
 For an MCP client, call `cite` with `{"tool":"rabi_motion"}`. For a terminal, run
 `dist/newtonic cite rabi_motion`. Both return the same JSON without a simulation.
 
-The published v0.3.0 binary has 403 citation records; the current source catalog has 433. Research
+The published v0.3.0 binary has 403 citation records; the current source catalog has 463. Research
 papers can serve multiple tools. For response analyses the record distinguishes the numerical method
 from the paired domain publication. Publisher access terms vary.
 
-## The 433 tools
+## The 463 tools
 
-The catalog spans 40 categories with 168 base tools, 15 [additional simulations](docs/SIMULATIONS.md) and 250 [response analyses](docs/ANALYSIS.md).
+The catalog spans 40 categories with 198 base tools, 15 [additional simulations](docs/SIMULATIONS.md) and 250 [response analyses](docs/ANALYSIS.md).
 Combine any prefix below with one of ten suffixes, separated by an underscore.
 For example, `well_integral` integrates the ground-state probability density over a
 chosen part of a box, and `coverage_threshold` finds the pressure for a chosen coverage.
@@ -271,10 +271,10 @@ Expect half coverage at 1 Pa. The citation includes the numerical method and the
 underlying study under `model_paper`.
 The [half-power plan](examples/plans/half_power.json) passes a calculated distance to the optical model so you can verify the transmitted power is 0.5 W.
 
-| Area | Existing tools | Analysis prefix |
+| Area | Calculation tools | Analysis prefix |
 | --- | --- | --- |
 | Motion | `projectile` `projectile_drag` `damped_oscillator` `pendulum_period` `free_rotation` `charged_particle` `cyclotron`<br>`linear_kinematics` `relative_motion` `stopping_distance` `projectile_state` `horizontal_projectile` `free_fall`<br>`angular_kinematics` `circular_motion` `centripetal_force` `rotational_energy` `angular_acceleration` `parallel_axis` `rolling_motion` `gyroscopic_precession`<br>`spring_state` `spring_frequency` `harmonic_state` `pendulum_energy` `physical_pendulum_period` `torsion_pendulum_period`<br>`impulse` `momentum_balance` `center_of_mass` `reduced_mass` `restitution_coefficient` `collision_energy`<br>`circular_orbit_speed` `escape_speed` `vis_viva_speed` `orbital_angular_momentum` | `ringdown` |
-| Gravity | `orbit_elements` `orbit_propagate` `nbody` `orbit_transfer` | `kepler` |
+| Gravity | `orbit_elements` `orbit_propagate` `nbody` `orbit_transfer`<br>`gravitational_force` `gravitational_field` `gravitational_potential` `gravitational_potential_energy` `gravitational_parameter`<br>`surface_gravity` `mass_from_surface_gravity` `radius_from_surface_gravity` `mean_density` `mass_from_density_radius`<br>`uniform_sphere_field` `spherical_shell_field` `uniform_sphere_binding_energy` `uniform_sphere_central_pressure`<br>`tidal_acceleration` `tidal_force` `hill_radius` `laplace_sphere_of_influence` `fluid_roche_limit` `roche_critical_density`<br>`free_fall_collapse_time` `jeans_length` `jeans_mass` `kepler_period` `semimajor_axis_from_period`<br>`orbit_apsides` `elements_from_apsides` `kepler_equation` `true_anomaly` `orbital_radius` | `kepler` |
 | Collisions | `sphere_impact_time` `simulate_balls` `simulate_solids` `normal_impact` | `hertz` |
 | Heat and gases | `ideal_gas` `van_der_waals` `carnot` `entropy_change` `thermal_radiation` `planck_radiance` `molecular_speeds` `heat_rod` `blackbody_peak` | `planck` |
 | Waves and light | `vibrating_string` `vibrating_membrane` `film_reflection` `lens_image` `quarter_wave` | `polarization` |

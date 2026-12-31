@@ -6,9 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor ver
 
 - Added 30 Motion tools for kinematics, rigid-body rotation, oscillators, collisions and orbital state
   calculations.
+- Added 30 Gravity tools for Newtonian fields, bulk properties, tidal and Roche scales, collapse,
+  Jeans instability and elliptic-orbit relations.
 - Added independent formula, conservation and invalid-domain checks, with a DOI-backed source record
   for every new tool.
-- Organized the registry and implementations under `newtonic/agent/motion/`.
+- Organized the Motion and Gravity registries, implementations and tests under
+  `newtonic/agent/motion/` and `newtonic/agent/gravity/`.
 
 ## 0.3.0 — 2026-12-31
 

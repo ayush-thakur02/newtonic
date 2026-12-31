@@ -1,0 +1,191 @@
+/// Thirty additional Newtonian gravity and elliptic-orbit tools.
+namespace newtonic.agent
+
+priv fn gravity_tool(
+    name: str,
+    doc: str,
+    params: Vec<Param>,
+    outputs: Vec<Output>,
+    example: str,
+    run: fn(Args) -> Result<std.json.Value, newtonic.Error>,
+) -> Tool {
+    Tool { name: name.clone(), doc: doc.clone(), params: params.clone(), outputs: outputs.clone(), example: example.clone(), run }
+}
+
+priv fn append_gravity_tools(mut all: Vec<Tool>) {
+    all.push(gravity_tool("gravitational_force", "Magnitude of the Newtonian attraction between two point masses.", [
+        param("mass_a", .Number, "kg", "First point mass; must be positive."),
+        param("mass_b", .Number, "kg", "Second point mass; must be positive."),
+        param("separation", .Number, "m", "Distance between the point masses; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("force", .Number, "N", "Positive magnitude of the mutual gravitational force.")], r#"{"mass_a":5.9722e24,"mass_b":1000,"separation":7.0e6}"#, { a => try run_gravitational_force(a) }))
+
+    all.push(gravity_tool("gravitational_field", "Three-dimensional acceleration vector from a point source, with position measured from the source.", [
+        param("source_mass", .Number, "kg", "Mass of the point source; must be positive."),
+        param("position", .Vec3, "m", "Field-point displacement from the source centre; cannot be zero."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("acceleration", .Vec3, "m/s^2", "Acceleration vector pointing toward the source."), output("magnitude", .Number, "m/s^2", "Magnitude of the field acceleration.")], r#"{"source_mass":5.9722e24,"position":[7000000,0,0]}"#, { a => try run_gravitational_field(a) }))
+
+    all.push(gravity_tool("gravitational_potential", "Specific Newtonian potential of a point mass, with zero potential at infinity.", [
+        param("source_mass", .Number, "kg", "Mass of the point source; must be positive."),
+        param("distance", .Number, "m", "Distance from the source centre; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("potential", .Number, "J/kg", "Negative specific gravitational potential.")], r#"{"source_mass":5.9722e24,"distance":6371000}"#, { a => try run_gravitational_potential(a) }))
+
+    all.push(gravity_tool("gravitational_potential_energy", "Newtonian potential energy of two point masses separated by a finite distance.", [
+        param("mass_a", .Number, "kg", "First point mass; must be positive."),
+        param("mass_b", .Number, "kg", "Second point mass; must be positive."),
+        param("separation", .Number, "m", "Distance between the point masses; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("energy", .Number, "J", "Potential energy relative to infinite separation.")], r#"{"mass_a":5.9722e24,"mass_b":1000,"separation":7.0e6}"#, { a => try run_gravitational_potential_energy(a) }))
+
+    all.push(gravity_tool("gravitational_parameter", "Combined gravitational parameter G times the total mass of a two-body system.", [
+        param("primary_mass", .Number, "kg", "Primary mass; must be positive."),
+        param("secondary_mass", .Number, "kg", "Secondary mass; must be nonnegative."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("mu", .Number, "m^3/s^2", "Two-body standard gravitational parameter.")], r#"{"primary_mass":5.9722e24,"secondary_mass":7.342e22}"#, { a => try run_gravitational_parameter(a) }))
+
+    all.push(gravity_tool("surface_gravity", "Newtonian surface acceleration for a spherical body's mass and radius.", [
+        param("mass", .Number, "kg", "Body mass; must be positive."),
+        param("radius", .Number, "m", "Distance from the body's centre to its surface; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("gravity", .Number, "m/s^2", "Magnitude of the surface acceleration.")], r#"{"mass":5.9722e24,"radius":6371000}"#, { a => try run_surface_gravity(a) }))
+
+    all.push(gravity_tool("mass_from_surface_gravity", "Mass implied by a spherical body's measured surface gravity and radius.", [
+        param("gravity", .Number, "m/s^2", "Positive surface acceleration."),
+        param("radius", .Number, "m", "Distance from the body's centre to its surface; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("mass", .Number, "kg", "Mass implied by g R squared divided by G.")], r#"{"gravity":9.81,"radius":6371000}"#, { a => try run_mass_from_surface_gravity(a) }))
+
+    all.push(gravity_tool("radius_from_surface_gravity", "Spherical radius implied by a body's mass and positive surface gravity.", [
+        param("mass", .Number, "kg", "Body mass; must be positive."),
+        param("gravity", .Number, "m/s^2", "Positive surface acceleration."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("radius", .Number, "m", "Square root of G M divided by surface gravity.")], r#"{"mass":5.9722e24,"gravity":9.81}"#, { a => try run_radius_from_surface_gravity(a) }))
+
+    all.push(gravity_tool("mean_density", "Mean density of a spherical body from its total mass and radius.", [
+        param("mass", .Number, "kg", "Body mass; must be positive."),
+        param("radius", .Number, "m", "Spherical radius; must be positive."),
+    ], [output("density", .Number, "kg/m^3", "Mass divided by spherical volume.")], r#"{"mass":5.9722e24,"radius":6371000}"#, { a => try run_mean_density(a) }))
+
+    all.push(gravity_tool("mass_from_density_radius", "Mass of a homogeneous sphere from its bulk density and radius.", [
+        param("density", .Number, "kg/m^3", "Uniform density; must be positive."),
+        param("radius", .Number, "m", "Sphere radius; must be positive."),
+    ], [output("mass", .Number, "kg", "Density multiplied by spherical volume.")], r#"{"density":5514,"radius":6371000}"#, { a => try run_mass_from_density_radius(a) }))
+
+    all.push(gravity_tool("uniform_sphere_field", "Radial field acceleration and specific potential inside or outside a uniform-density sphere.", [
+        param("mass", .Number, "kg", "Total sphere mass; must be positive."),
+        param("body_radius", .Number, "m", "Sphere radius; must be positive."),
+        param("distance", .Number, "m", "Nonnegative distance from the centre."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("acceleration", .Number, "m/s^2", "Inward field magnitude; linear in distance inside the sphere."), output("potential", .Number, "J/kg", "Specific potential with zero at infinity.")], r#"{"mass":5.9722e24,"body_radius":6371000,"distance":3185500}"#, { a => try run_uniform_sphere_field(a) }))
+
+    all.push(gravity_tool("spherical_shell_field", "Radial field and potential of an infinitesimally thin spherical mass shell.", [
+        param("mass", .Number, "kg", "Total shell mass; must be positive."),
+        param("shell_radius", .Number, "m", "Shell radius; must be positive."),
+        param("distance", .Number, "m", "Nonnegative distance from the centre."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("acceleration", .Number, "m/s^2", "Inward field magnitude; zero strictly inside the shell."), output("potential", .Number, "J/kg", "Specific potential with zero at infinity.")], r#"{"mass":10,"shell_radius":2,"distance":1}"#, { a => try run_spherical_shell_field(a) }))
+
+    all.push(gravity_tool("uniform_sphere_binding_energy", "Positive energy required to disperse a uniform-density sphere to infinity.", [
+        param("mass", .Number, "kg", "Sphere mass; must be positive."),
+        param("radius", .Number, "m", "Sphere radius; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("energy", .Number, "J", "Magnitude 3 G M squared divided by 5 R.")], r#"{"mass":1e20,"radius":1e6}"#, { a => try run_uniform_sphere_binding_energy(a) }))
+
+    all.push(gravity_tool("uniform_sphere_central_pressure", "Central hydrostatic pressure of a nonrotating, incompressible uniform-density sphere.", [
+        param("mass", .Number, "kg", "Sphere mass; must be positive."),
+        param("radius", .Number, "m", "Sphere radius; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("pressure", .Number, "Pa", "Central pressure under the stated uniform-density hydrostatic model.")], r#"{"mass":1e20,"radius":1e6}"#, { a => try run_uniform_sphere_central_pressure(a) }))
+
+    all.push(gravity_tool("tidal_acceleration", "Exact radial near-side minus far-side acceleration difference across a finite span around a point-mass primary.", [
+        param("mu", .Number, "m^3/s^2", "Primary gravitational parameter; must be positive."),
+        param("orbital_radius", .Number, "m", "Distance from the primary centre to the body's centre; must be positive."),
+        param("half_span", .Number, "m", "Half the radial size of the body; must be nonnegative and smaller than orbital_radius."),
+    ], [output("differential_acceleration", .Number, "m/s^2", "Near-side acceleration magnitude minus far-side acceleration magnitude.")], r#"{"mu":3.986004418e14,"orbital_radius":7e6,"half_span":10}"#, { a => try run_tidal_acceleration(a) }))
+
+    all.push(gravity_tool("tidal_force", "Differential radial gravitational force across a finite body near a point-mass primary.", [
+        param("body_mass", .Number, "kg", "Mass experiencing the differential acceleration; must be positive."),
+        param("mu", .Number, "m^3/s^2", "Primary gravitational parameter; must be positive."),
+        param("orbital_radius", .Number, "m", "Distance from the primary centre to the body's centre; must be positive."),
+        param("half_span", .Number, "m", "Half the radial size of the body; must be nonnegative and smaller than orbital_radius."),
+    ], [output("differential_acceleration", .Number, "m/s^2", "Near-side minus far-side acceleration magnitude."), output("differential_force", .Number, "N", "Body mass multiplied by the differential acceleration.")], r#"{"body_mass":1000,"mu":3.986004418e14,"orbital_radius":7e6,"half_span":10}"#, { a => try run_tidal_force(a) }))
+
+    all.push(gravity_tool("hill_radius", "Circular-orbit Hill radius estimate for a secondary much less massive than its primary.", [
+        param("primary_mass", .Number, "kg", "Central mass; must be positive and exceed secondary_mass."),
+        param("secondary_mass", .Number, "kg", "Orbiting body's mass; must be positive and small compared with primary_mass."),
+        param("semimajor", .Number, "m", "Semimajor axis of the secondary's orbit; must be positive."),
+    ], [output("radius", .Number, "m", "Semimajor axis multiplied by the cube root of secondary mass over three times primary mass.")], r#"{"primary_mass":1.989e30,"secondary_mass":5.9722e24,"semimajor":1.496e11}"#, { a => try run_hill_radius(a) }))
+
+    all.push(gravity_tool("laplace_sphere_of_influence", "Laplace sphere-of-influence radius estimate for a low-mass secondary on an orbit about a primary.", [
+        param("primary_mass", .Number, "kg", "Central mass; must be positive and exceed secondary_mass."),
+        param("secondary_mass", .Number, "kg", "Orbiting body's mass; must be positive and small compared with primary_mass."),
+        param("semimajor", .Number, "m", "Semimajor axis of the secondary's orbit; must be positive."),
+    ], [output("radius", .Number, "m", "Semimajor axis multiplied by the two-fifths power of the mass ratio.")], r#"{"primary_mass":1.989e30,"secondary_mass":5.9722e24,"semimajor":1.496e11}"#, { a => try run_laplace_sphere_of_influence(a) }))
+
+    all.push(gravity_tool("fluid_roche_limit", "Classical fluid Roche distance for a strengthless satellite in a circular orbit.", [
+        param("primary_radius", .Number, "m", "Primary-body radius; must be positive."),
+        param("primary_density", .Number, "kg/m^3", "Primary mean density; must be positive."),
+        param("satellite_density", .Number, "kg/m^3", "Satellite mean density; must be positive."),
+    ], [output("distance", .Number, "m", "Approximate fluid Roche limit using coefficient 2.44.")], r#"{"primary_radius":6.371e6,"primary_density":5514,"satellite_density":3000}"#, { a => try run_fluid_roche_limit(a) }))
+
+    all.push(gravity_tool("roche_critical_density", "Roche-lobe critical density at a chosen orbital distance using a supplied dimensionless shape factor.", [
+        param("primary_mass", .Number, "kg", "Primary mass; must be positive."),
+        param("orbital_distance", .Number, "m", "Distance from the primary centre; must be positive."),
+        param("shape_factor", .Number, "", "Positive dimensionless Roche-lobe shape factor used in the density relation."),
+    ], [output("critical_density", .Number, "kg/m^3", "Critical satellite density 3 M divided by shape_factor times distance cubed.")], r#"{"primary_mass":5.683e26,"orbital_distance":1.4e8,"shape_factor":1.6}"#, { a => try run_roche_critical_density(a) }))
+
+    all.push(gravity_tool("free_fall_collapse_time", "Pressure-free collapse time of an initially uniform sphere from rest under its own Newtonian gravity.", [
+        param("density", .Number, "kg/m^3", "Initial uniform density; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("time", .Number, "s", "Time for the idealized homogeneous sphere to collapse to a point.")], r#"{"density":1000}"#, { a => try run_free_fall_collapse_time(a) }))
+
+    all.push(gravity_tool("jeans_length", "Classical Jeans wavelength for instability in an infinite, uniform, isothermal medium.", [
+        param("sound_speed", .Number, "m/s", "Effective sound speed; must be nonnegative."),
+        param("density", .Number, "kg/m^3", "Uniform medium density; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("length", .Number, "m", "Critical wavelength sqrt(pi c squared divided by G rho).")], r#"{"sound_speed":200,"density":1e-18}"#, { a => try run_jeans_length(a) }))
+
+    all.push(gravity_tool("jeans_mass", "Mass of a uniform sphere whose radius is half the classical Jeans wavelength.", [
+        param("sound_speed", .Number, "m/s", "Effective sound speed; must be nonnegative."),
+        param("density", .Number, "kg/m^3", "Uniform medium density; must be positive."),
+        optional("big_g", .Number, "m^3/(kg s^2)", "Newtonian gravitational constant in the selected unit system.", "6.6743e-11"),
+    ], [output("mass", .Number, "kg", "Classical Jeans mass coefficient pi to the five-halves divided by six.")], r#"{"sound_speed":200,"density":1e-18}"#, { a => try run_jeans_mass(a) }))
+
+    all.push(gravity_tool("kepler_period", "Period and mean motion of a bound two-body orbit from semimajor axis and gravitational parameter.", [
+        param("mu", .Number, "m^3/s^2", "Two-body gravitational parameter; must be positive."),
+        param("semimajor", .Number, "m", "Elliptic semimajor axis; must be positive."),
+    ], [output("period", .Number, "s", "Keplerian time for one revolution."), output("mean_motion", .Number, "rad/s", "Square root of mu divided by semimajor axis cubed.")], r#"{"mu":3.986004418e14,"semimajor":7e6}"#, { a => try run_kepler_period(a) }))
+
+    all.push(gravity_tool("semimajor_axis_from_period", "Elliptic semimajor axis implied by a Keplerian period and two-body gravitational parameter.", [
+        param("mu", .Number, "m^3/s^2", "Two-body gravitational parameter; must be positive."),
+        param("period", .Number, "s", "Orbital period; must be positive."),
+    ], [output("semimajor", .Number, "m", "Cube root of mu times period squared over four pi squared.")], r#"{"mu":3.986004418e14,"period":5828.5}"#, { a => try run_semimajor_axis_from_period(a) }))
+
+    all.push(gravity_tool("orbit_apsides", "Periapsis, apoapsis and semilatus rectum of a bound ellipse.", [
+        param("semimajor", .Number, "m", "Elliptic semimajor axis; must be positive."),
+        param("eccentricity", .Number, "", "Eccentricity in the range zero to less than one."),
+    ], [output("periapsis", .Number, "m", "Closest distance to the focus."), output("apoapsis", .Number, "m", "Farthest distance from the focus."), output("semi_latus_rectum", .Number, "m", "Semimajor axis times one minus eccentricity squared.")], r#"{"semimajor":1.5e11,"eccentricity":0.0167}"#, { a => try run_orbit_apsides(a) }))
+
+    all.push(gravity_tool("elements_from_apsides", "Semimajor axis, eccentricity and semilatus rectum from ellipse periapsis and apoapsis distances.", [
+        param("periapsis", .Number, "m", "Closest distance to the focus; must be positive."),
+        param("apoapsis", .Number, "m", "Farthest distance from the focus; must be at least periapsis."),
+    ], [output("semimajor", .Number, "m", "Mean of periapsis and apoapsis distances."), output("eccentricity", .Number, "", "Difference of apoapsis and periapsis over their sum."), output("semi_latus_rectum", .Number, "m", "Twice the product of the apsides divided by their sum.")], r#"{"periapsis":1.0e11,"apoapsis":2.0e11}"#, { a => try run_elements_from_apsides(a) }))
+
+    all.push(gravity_tool("kepler_equation", "Solve the elliptic Kepler equation for eccentric anomaly using a bracketed Newton iteration.", [
+        param("mean_anomaly", .Number, "rad", "Mean anomaly; any finite angle is accepted and reduced modulo one turn."),
+        param("eccentricity", .Number, "", "Elliptic eccentricity in the range zero to less than one."),
+    ], [output("eccentric_anomaly", .Number, "rad", "Reduced eccentric anomaly in the interval from negative pi to pi."), output("residual", .Number, "rad", "E minus eccentricity times sin E minus reduced mean anomaly.")], r#"{"mean_anomaly":1,"eccentricity":0.5}"#, { a => try run_kepler_equation(a) }))
+
+    all.push(gravity_tool("true_anomaly", "True anomaly from eccentric anomaly for an elliptic orbit.", [
+        param("eccentric_anomaly", .Number, "rad", "Eccentric anomaly in radians."),
+        param("eccentricity", .Number, "", "Elliptic eccentricity in the range zero to less than one."),
+    ], [output("true_anomaly", .Number, "rad", "Signed true anomaly in the interval from negative pi to pi.")], r#"{"eccentric_anomaly":1,"eccentricity":0.5}"#, { a => try run_true_anomaly(a) }))
+
+    all.push(gravity_tool("orbital_radius", "Radius at a true anomaly on a bound elliptic orbit.", [
+        param("semimajor", .Number, "m", "Elliptic semimajor axis; must be positive."),
+        param("eccentricity", .Number, "", "Elliptic eccentricity in the range zero to less than one."),
+        param("true_anomaly", .Number, "rad", "True anomaly from periapsis in radians."),
+    ], [output("radius", .Number, "m", "Distance from the focus at the requested anomaly."), output("semi_latus_rectum", .Number, "m", "Semimajor axis times one minus eccentricity squared.")], r#"{"semimajor":1.5e11,"eccentricity":0.5,"true_anomaly":1.0471975511965976}"#, { a => try run_orbital_radius(a) }))
+}

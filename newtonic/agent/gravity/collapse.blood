@@ -1,0 +1,21 @@
+/// Pressure-free collapse and classical Jeans instability scales.
+namespace newtonic.agent
+
+priv fn run_free_fall_collapse_time(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let density = gravity_positive(a, "density")?
+    gravity_record([("time", std.f64.sqrt(3.0 * std.f64.PI / (32.0 * gravity_g(a)? * density)))])?
+}
+
+priv fn run_jeans_length(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let sound_speed = gravity_nonnegative(a, "sound_speed")?
+    let density = gravity_positive(a, "density")?
+    gravity_record([("length", sound_speed * std.f64.sqrt(std.f64.PI / (gravity_g(a)? * density)))])?
+}
+
+priv fn run_jeans_mass(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let sound_speed = gravity_nonnegative(a, "sound_speed")?
+    let density = gravity_positive(a, "density")?
+    let g = gravity_g(a)?
+    let coefficient = std.f64.PI * std.f64.PI * std.f64.sqrt(std.f64.PI) / 6.0
+    gravity_record([("mass", coefficient * sound_speed * sound_speed * sound_speed / (g * std.f64.sqrt(g * density)))])?
+}

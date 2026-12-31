@@ -176,6 +176,23 @@ non-approaching pre-impact velocities, and invalid vis-viva inputs. These ideali
 include air resistance, friction, finite-size impacts or perturbing third bodies unless their schema
 explicitly says otherwise.
 
+## Gravity tools
+
+The 30 Gravity tools are checked against formula identities, shell and sphere limits, and independent
+Kepler relations. Their registry examples are schema checked and run by the catalog tests. Every
+Gravity example is also called twice to check deterministic output. Invalid radii, singular point
+fields, impossible finite spans and unbound eccentricities are rejected at the named argument.
+
+| Group | Tools | Independent check |
+| --- | --- | --- |
+| Point fields and bulk properties | `gravitational_force`, `gravitational_field`, `gravitational_potential`, `gravitational_potential_energy`, `gravitational_parameter`, `surface_gravity`, `mass_from_surface_gravity`, `radius_from_surface_gravity`, `mean_density`, `mass_from_density_radius` | Inverse-square field and potential; gravity and density conversions round-trip against the same mass and radius. |
+| Spheres and shells | `uniform_sphere_field`, `spherical_shell_field`, `uniform_sphere_binding_energy`, `uniform_sphere_central_pressure` | Interior linear field, exterior point-mass limit, constant shell potential inside, and closed-form uniform-sphere energy and pressure. |
+| Tides and disruption scales | `tidal_acceleration`, `tidal_force`, `hill_radius`, `laplace_sphere_of_influence`, `fluid_roche_limit`, `roche_critical_density` | Exact near-side minus far-side inverse-square acceleration; stated Hill, Laplace, fluid Roche and supplied-shape-factor density relations. |
+| Collapse and instability | `free_fall_collapse_time`, `jeans_length`, `jeans_mass` | Pressure-free homogeneous collapse time and the classical Jeans wavelength and associated half-wavelength sphere mass. |
+| Elliptic orbits | `kepler_period`, `semimajor_axis_from_period`, `orbit_apsides`, `elements_from_apsides`, `kepler_equation`, `true_anomaly`, `orbital_radius` | Kepler period inversion, apsis conversion, small-residual eccentric anomaly, and radius consistency across eccentric and true anomalies. |
+
+These are idealized Newtonian calculations. The homogeneous-sphere formulas assume constant density; the Roche and sphere-of-influence formulas are approximations with the stated model assumptions; the orbit conversions cover bound ellipses, not perturbed or dissipative trajectories. The Jeans calculation uses the classical infinite uniform-medium criterion.
+
 ## Additional tools by category
 
 See the [research index](research/README.md) for each tool's paper. The checks below use

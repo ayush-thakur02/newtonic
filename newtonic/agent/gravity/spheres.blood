@@ -1,0 +1,38 @@
+/// Gravity inside a homogeneous sphere, a thin spherical shell, and self-gravitating fluid.
+namespace newtonic.agent
+
+priv fn run_uniform_sphere_field(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let body_radius = gravity_positive(a, "body_radius")?
+    let distance = gravity_nonnegative(a, "distance")?
+    let mu = gravity_g(a)? * mass
+    let acceleration = if distance <= body_radius {
+        mu * distance / (body_radius * body_radius * body_radius)
+    } else { mu / (distance * distance) }
+    let potential = if distance <= body_radius {
+        -mu / (2.0 * body_radius) * (3.0 - distance * distance / (body_radius * body_radius))
+    } else { -mu / distance }
+    gravity_record([("acceleration", acceleration), ("potential", potential)])?
+}
+
+priv fn run_spherical_shell_field(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let shell_radius = gravity_positive(a, "shell_radius")?
+    let distance = gravity_nonnegative(a, "distance")?
+    let mu = gravity_g(a)? * mass
+    let acceleration = if distance < shell_radius { 0.0 } else { mu / (distance * distance) }
+    let potential = if distance < shell_radius { -mu / shell_radius } else { -mu / distance }
+    gravity_record([("acceleration", acceleration), ("potential", potential)])?
+}
+
+priv fn run_uniform_sphere_binding_energy(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("energy", 3.0 * gravity_g(a)? * mass * mass / (5.0 * radius))])?
+}
+
+priv fn run_uniform_sphere_central_pressure(a: Args) -> std.json.Value fails { newtonic.Error } {
+    let mass = gravity_positive(a, "mass")?
+    let radius = gravity_positive(a, "radius")?
+    gravity_record([("pressure", 3.0 * gravity_g(a)? * mass * mass / (8.0 * std.f64.PI * radius * radius * radius * radius))])?
+}
