@@ -17,7 +17,7 @@
 
 Language models are poor at arithmetic and worse at integrating equations of motion. Newtonic gives
 them, and ordinary programs, physics they can call: orbits, collisions, waves, light, quantum wells,
-relativity, gas flow and more.
+relativity, gas flow, electrical circuits, elasticity, acoustics and photon physics.
 
 - **Checked, not assumed.** Every module is compared with something other than itself: an exact
   solution, a conservation law, an independent method or a published value.
@@ -113,6 +113,18 @@ sequenceDiagram
 
 Try one with `dist/newtonic plan examples/plans/orbit_period.json`. The
 [agent guide](docs/AGENTS_GUIDE.md) covers errors, limits, exit codes and plans.
+
+### Try a complete calculation
+
+Run `dist/newtonic plan examples/plans/resonance.json` to find a circuit’s resonant frequency
+and check its power at two frequencies. With a 10 V RMS source and a 10 Ω resistor, the load
+dissipates 10 W at 159.15 Hz and 5 W at the upper band edge of 167.31 Hz.
+
+| Plan | What the next tool receives |
+| --- | --- |
+| [Resonance](examples/plans/resonance.json) | The center and upper half-power frequencies for a series circuit |
+| [Sound level](examples/plans/sound_level.json) | The predicted pressure 10 m from a source, converted to decibels |
+| [Filtered beam](examples/plans/filtered_beam.json) | Transmitted power for a photon count, then photon energy for a stopping voltage |
 
 ## The 53 tools
 

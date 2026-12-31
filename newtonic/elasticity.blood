@@ -1,7 +1,7 @@
 /// Linear elasticity in SI units.
 namespace newtonic.elasticity
 
-/// uniaxial deformation and strain energy.
+/// Uniaxial deformation and strain energy.
 @derive(Copy)
 pub struct AxialBarResult {
     /// Normal stress. (Pa)
@@ -32,7 +32,7 @@ pub fn axial_bar(young: f64, area: f64, length: f64, force: f64) -> AxialBarResu
     }
 }
 
-/// cantilever tip deflection and rotation.
+/// Cantilever tip deflection and rotation.
 @derive(Copy)
 pub struct CantileverTipResult {
     /// Tip displacement along the load axis. (m)
@@ -90,7 +90,7 @@ pub fn column_buckling(young: f64, second_moment: f64, length: f64, area: f64, f
     }
 }
 
-/// torsion of hollow and solid circular shafts.
+/// Torsion of hollow and solid circular shafts.
 @derive(Copy)
 pub struct ShaftTwistResult {
     /// Polar area moment. (m^4)
@@ -123,7 +123,7 @@ pub fn shaft_twist(shear: f64, outer: f64, inner: f64, length: f64, torque: f64)
     }
 }
 
-/// bulk and shear wave speeds.
+/// Bulk and shear wave speeds.
 @derive(Copy)
 pub struct ElasticSpeedsResult {
     /// Shear modulus. (Pa)

@@ -1,7 +1,7 @@
 /// Linear circuits in SI units.
 namespace newtonic.circuits
 
-/// capacitor step response.
+/// Capacitor step response.
 @derive(Copy)
 pub struct RcStepResult {
     /// Time to close 63.2 percent of the gap. (s)
@@ -34,7 +34,7 @@ pub fn rc_step(resistance: f64, capacitance: f64, voltage: f64, initial: f64, ti
     }
 }
 
-/// inductor switching transients.
+/// Inductor switching transients.
 @derive(Copy)
 pub struct RlStepResult {
     /// Current decay time. (s)
@@ -67,7 +67,7 @@ pub fn rl_step(resistance: f64, inductance: f64, voltage: f64, initial: f64, tim
     }
 }
 
-/// series resonance and half-power bandwidth.
+/// Series resonance and half-power bandwidth.
 @derive(Copy)
 pub struct SeriesResonanceResult {
     /// Resonance frequency. (Hz)
@@ -101,7 +101,7 @@ pub fn series_resonance(resistance: f64, inductance: f64, capacitance: f64) -> S
     }
 }
 
-/// sinusoidal impedance and power.
+/// Sinusoidal impedance and power.
 @derive(Copy)
 pub struct SeriesImpedanceResult {
     /// Magnitude of impedance. (ohm)
@@ -134,7 +134,7 @@ pub fn series_impedance(resistance: f64, inductance: f64, capacitance: f64, freq
     }
 }
 
-/// voltage divider loading and power loss.
+/// Voltage divider loading and power loss.
 @derive(Copy)
 pub struct LoadedDividerResult {
     /// Voltage across load. (V)

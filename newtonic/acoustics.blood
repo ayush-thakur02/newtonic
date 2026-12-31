@@ -1,7 +1,7 @@
 /// Acoustics in SI units.
 namespace newtonic.acoustics
 
-/// plane wave intensity and particle velocity.
+/// Plane wave intensity and particle velocity.
 @derive(Copy)
 pub struct PlaneSoundResult {
     /// Characteristic impedance. (Pa s/m)
@@ -32,7 +32,7 @@ pub fn plane_sound(density: f64, speed: f64, pressure: f64, reference: f64) -> P
     }
 }
 
-/// sound transmission across an interface.
+/// Sound transmission across an interface.
 @derive(Copy)
 pub struct SoundInterfaceResult {
     /// Reflected pressure over incident pressure. (dimensionless)
@@ -64,7 +64,7 @@ pub fn sound_interface(incident: f64, other: f64) -> SoundInterfaceResult fails 
     }
 }
 
-/// moving source and receiver Doppler shifts.
+/// Moving source and receiver Doppler shifts.
 @derive(Copy)
 pub struct SoundDopplerResult {
     /// Forward wavelength in the medium. (m)
@@ -116,7 +116,7 @@ pub fn helmholtz_resonator(speed: f64, area: f64, volume: f64, length: f64) -> H
     }
 }
 
-/// free-field spherical spreading.
+/// Free-field spherical spreading.
 @derive(Copy)
 pub struct SphericalSoundResult {
     /// Mean outward flux. (W/m^2)

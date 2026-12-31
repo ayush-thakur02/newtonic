@@ -74,6 +74,20 @@ References may copy at most a million values in all, and a plan stops once it ha
 four calls at their limits. The result maps each `id` to that step's output. The first failure stops the plan, and its `at` starts
 with the step's id: `later.time`.
 
+### How to connect tools
+
+A reference copies a number without changing its units. Use `describe` to check the output and
+input descriptions before connecting them. These examples include checks you can repeat.
+
+- [Resonance](../examples/plans/resonance.json) uses the same component values at both frequencies.
+  The ratio of `edge.power` to `peak.power` should be 0.5 within rounding.
+- [Sound level](../examples/plans/sound_level.json) uses the far-field approximation. Both steps
+  should give the same intensity. Doubling the radius lowers the level by about 6.02 dB.
+- [Filtered beam](../examples/plans/filtered_beam.json) gives about 3.68 mW after the filter.
+  Increasing absorption reduces the photon rate. At a fixed wavelength the energy per photon
+  stays constant, so the stopping voltage stays at about 0.607 V. The model does not predict
+  photocurrent.
+
 ## From Blood
 
 ```blood

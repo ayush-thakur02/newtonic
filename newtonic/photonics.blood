@@ -1,7 +1,7 @@
 /// Photon physics in SI units.
 namespace newtonic.photonics
 
-/// photon energy, momentum and flux.
+/// Photon energy, momentum and flux.
 @derive(Copy)
 pub struct PhotonBeamResult {
     /// Optical frequency. (Hz)
@@ -29,7 +29,7 @@ pub fn photon_beam(wavelength: f64, power: f64) -> PhotonBeamResult fails { newt
     }
 }
 
-/// photoelectric threshold and stopping voltage.
+/// Photoelectric threshold and stopping voltage.
 @derive(Copy)
 pub struct PhotoelectricEffectResult {
     /// Minimum photon frequency. (Hz)
@@ -86,7 +86,7 @@ pub fn compton_scattering(wavelength: f64, angle: f64) -> ComptonScatteringResul
     }
 }
 
-/// radiation force on an opaque target.
+/// Radiation force on an opaque target.
 @derive(Copy)
 pub struct RadiationPressureResult {
     /// Normal force. (N)
